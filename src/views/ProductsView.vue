@@ -36,7 +36,12 @@
             class="arch-card"
             v-reveal="(idx % 3) * 80"
           >
-            <RouterLink :to="lp(`/san-pham/${prd.slug}`)" class="arch-card__media arch-card__media--square">
+            <RouterLink
+              :to="lp(`/san-pham/${prd.slug}`)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="arch-card__media arch-card__media--square"
+            >
               <img :src="prd.coverImage" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" />
               <span class="arch-card__badge">{{ prd.categoryName }}</span>
             </RouterLink>
@@ -46,12 +51,19 @@
                 <span v-if="prd.colorTone">· {{ prd.colorTone }}</span>
               </div>
               <h2 class="arch-card__title">
-                <RouterLink :to="lp(`/san-pham/${prd.slug}`)">{{ field(prd, 'name') }}</RouterLink>
+                <RouterLink :to="lp(`/san-pham/${prd.slug}`)" target="_blank" rel="noopener noreferrer">
+                  {{ field(prd, 'name') }}
+                </RouterLink>
               </h2>
               <p class="arch-card__desc">{{ field(prd, 'summary') }}</p>
               <div class="arch-card__foot">
                 <span class="price-tag">{{ formatPriceVnd(prd.price, prd.priceText, lang) }}</span>
-                <RouterLink :to="lp(`/san-pham/${prd.slug}`)" class="btn btn--ghost">
+                <RouterLink
+                  :to="lp(`/san-pham/${prd.slug}`)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--ghost"
+                >
                   {{ t('ctaDetail') }} <ArrowRight :size="14" />
                 </RouterLink>
               </div>

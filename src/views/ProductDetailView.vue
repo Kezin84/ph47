@@ -113,13 +113,20 @@
           </div>
           <div class="grid-3">
             <article v-for="item in relatedProducts" :key="item.id" class="arch-card">
-              <RouterLink :to="lp(`/san-pham/${item.slug}`)" class="arch-card__media arch-card__media--square">
+              <RouterLink
+                :to="lp(`/san-pham/${item.slug}`)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="arch-card__media arch-card__media--square"
+              >
                 <img :src="item.coverImage" :alt="item.coverAlt || field(item, 'name')" loading="lazy" />
                 <span class="arch-card__badge">{{ item.categoryName }}</span>
               </RouterLink>
               <div class="arch-card__body">
                 <h3 class="arch-card__title">
-                  <RouterLink :to="lp(`/san-pham/${item.slug}`)">{{ field(item, 'name') }}</RouterLink>
+                  <RouterLink :to="lp(`/san-pham/${item.slug}`)" target="_blank" rel="noopener noreferrer">
+                    {{ field(item, 'name') }}
+                  </RouterLink>
                 </h3>
                 <div class="arch-card__foot">
                   <span class="price-tag">{{ formatPriceVnd(item.price, item.priceText, lang) }}</span>

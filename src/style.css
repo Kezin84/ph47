@@ -341,14 +341,23 @@ h4 {
 
 .btn--ghost {
   background: transparent;
-  color: var(--taupe);
+  color: var(--navy);
   padding: 6px 0;
   border: none;
+  font-weight: 800;
   letter-spacing: 0.1em;
 }
 
+.btn--ghost svg {
+  transition: transform 0.24s ease;
+}
+
 .btn--ghost:hover {
-  color: var(--navy);
+  color: var(--bronze);
+}
+
+.btn--ghost:hover svg {
+  transform: translateX(3px);
 }
 
 .btn--sm {
@@ -513,10 +522,31 @@ h4 {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.55s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.4s ease;
+}
+
+.arch-card__title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.arch-card__cat-link {
+  position: relative;
+  z-index: 2;
+}
+
+.arch-card:hover .arch-card__foot .btn--ghost {
+  color: var(--bronze);
+}
+
+.arch-card:hover .arch-card__foot .btn--ghost svg {
+  transform: translateX(3px);
 }
 
 .arch-card::after {

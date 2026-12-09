@@ -168,7 +168,12 @@
 
         <div class="grid-3">
           <article v-for="item in relatedPosts" :key="item.ID" class="arch-card">
-            <RouterLink :to="lp(`/blog/${item.Slug}`)" class="arch-card__media">
+            <RouterLink
+              :to="lp(`/blog/${item.Slug}`)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="arch-card__media"
+            >
               <img :src="item.Featured_Image" :alt="item.Featured_Alt || field(item, 'Title')" loading="lazy" />
               <span class="arch-card__badge">{{ item.Category_Name }}</span>
             </RouterLink>
@@ -178,7 +183,9 @@
                 <span>· ~{{ estimateReadingMinutes(field(item, 'Content_HTML')) }} {{ t('readMin') }}</span>
               </div>
               <h3 class="arch-card__title">
-                <RouterLink :to="lp(`/blog/${item.Slug}`)">{{ field(item, 'Title') }}</RouterLink>
+                <RouterLink :to="lp(`/blog/${item.Slug}`)" target="_blank" rel="noopener noreferrer">
+                  {{ field(item, 'Title') }}
+                </RouterLink>
               </h3>
               <p class="arch-card__desc">{{ field(item, 'Excerpt') }}</p>
             </div>

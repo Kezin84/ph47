@@ -100,7 +100,12 @@
               class="arch-card"
               v-reveal="(idx % 2) * 110"
             >
-              <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="arch-card__media">
+              <RouterLink
+                :to="lp(`/du-an/${prj.slug}`)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="arch-card__media"
+              >
                 <img :src="prj.coverImage" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" />
                 <span class="arch-card__badge">{{ prj.categoryName }}</span>
               </RouterLink>
@@ -111,12 +116,19 @@
                   <span v-if="prj.location">· {{ prj.location }}</span>
                 </div>
                 <h3 class="arch-card__title">
-                  <RouterLink :to="lp(`/du-an/${prj.slug}`)">{{ field(prj, 'title') }}</RouterLink>
+                  <RouterLink :to="lp(`/du-an/${prj.slug}`)" target="_blank" rel="noopener noreferrer">
+                    {{ field(prj, 'title') }}
+                  </RouterLink>
                 </h3>
                 <p class="arch-card__desc">{{ field(prj, 'summary') }}</p>
                 <div class="arch-card__foot">
                   <span style="color: var(--ink-subtle)">{{ prj.scale || '' }}</span>
-                  <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="btn btn--ghost">
+                  <RouterLink
+                    :to="lp(`/du-an/${prj.slug}`)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn--ghost"
+                  >
                     {{ t('ctaViewProject') }} <ArrowRight :size="14" />
                   </RouterLink>
                 </div>
@@ -147,7 +159,12 @@
               class="arch-card"
               v-reveal="(idx % 3) * 90"
             >
-              <RouterLink :to="lp(`/san-pham/${prd.slug}`)" class="arch-card__media arch-card__media--square">
+              <RouterLink
+                :to="lp(`/san-pham/${prd.slug}`)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="arch-card__media arch-card__media--square"
+              >
                 <img :src="prd.coverImage" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" />
                 <span class="arch-card__badge">{{ prd.categoryName }}</span>
               </RouterLink>
@@ -156,12 +173,19 @@
                   <span v-if="prd.colorTone">{{ prd.colorTone }}</span>
                 </div>
                 <h3 class="arch-card__title">
-                  <RouterLink :to="lp(`/san-pham/${prd.slug}`)">{{ field(prd, 'name') }}</RouterLink>
+                  <RouterLink :to="lp(`/san-pham/${prd.slug}`)" target="_blank" rel="noopener noreferrer">
+                    {{ field(prd, 'name') }}
+                  </RouterLink>
                 </h3>
                 <p class="arch-card__desc">{{ field(prd, 'summary') }}</p>
                 <div class="arch-card__foot">
                   <span class="price-tag">{{ formatPriceVnd(prd.price, prd.priceText, lang) }}</span>
-                  <RouterLink :to="lp(`/san-pham/${prd.slug}`)" class="btn btn--ghost">
+                  <RouterLink
+                    :to="lp(`/san-pham/${prd.slug}`)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn--ghost"
+                  >
                     {{ t('ctaDetail') }} <ArrowRight :size="14" />
                   </RouterLink>
                 </div>
@@ -384,7 +408,12 @@
               class="arch-card"
               v-reveal="idx * 95"
             >
-              <RouterLink :to="lp(`/blog/${post.Slug}`)" class="arch-card__media">
+              <RouterLink
+                :to="lp(`/blog/${post.Slug}`)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="arch-card__media"
+              >
                 <img :src="post.Featured_Image" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" />
                 <span class="arch-card__badge">{{ post.Category_Name }}</span>
               </RouterLink>
@@ -395,14 +424,25 @@
                   <span>· ~{{ estimateReadingMinutes(field(post, 'Content_HTML')) }} {{ t('readMin') }}</span>
                 </div>
                 <h3 class="arch-card__title">
-                  <RouterLink :to="lp(`/blog/${post.Slug}`)">{{ field(post, 'Title') }}</RouterLink>
+                  <RouterLink :to="lp(`/blog/${post.Slug}`)" target="_blank" rel="noopener noreferrer">
+                    {{ field(post, 'Title') }}
+                  </RouterLink>
                 </h3>
                 <p class="arch-card__desc">{{ field(post, 'Excerpt') }}</p>
                 <div class="arch-card__foot">
-                  <RouterLink :to="lp(`/blog/danh-muc/${post.Category_Slug}`)" style="color: var(--ink-subtle)">
+                  <RouterLink
+                    :to="lp(`/blog/danh-muc/${post.Category_Slug}`)"
+                    class="arch-card__cat-link"
+                    style="color: var(--ink-subtle)"
+                  >
                     {{ post.Category_Name }}
                   </RouterLink>
-                  <RouterLink :to="lp(`/blog/${post.Slug}`)" class="btn btn--ghost">
+                  <RouterLink
+                    :to="lp(`/blog/${post.Slug}`)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn--ghost"
+                  >
                     {{ t('ctaReadMore') }} <ArrowRight :size="14" />
                   </RouterLink>
                 </div>

@@ -129,13 +129,20 @@
           </div>
           <div class="grid-3">
             <article v-for="item in relatedProjects" :key="item.id" class="arch-card">
-              <RouterLink :to="lp(`/du-an/${item.slug}`)" class="arch-card__media">
+              <RouterLink
+                :to="lp(`/du-an/${item.slug}`)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="arch-card__media"
+              >
                 <img :src="item.coverImage" :alt="item.coverAlt || field(item, 'title')" loading="lazy" />
                 <span class="arch-card__badge">{{ item.categoryName }}</span>
               </RouterLink>
               <div class="arch-card__body">
                 <h3 class="arch-card__title">
-                  <RouterLink :to="lp(`/du-an/${item.slug}`)">{{ field(item, 'title') }}</RouterLink>
+                  <RouterLink :to="lp(`/du-an/${item.slug}`)" target="_blank" rel="noopener noreferrer">
+                    {{ field(item, 'title') }}
+                  </RouterLink>
                 </h3>
                 <p class="arch-card__desc">{{ field(item, 'summary') }}</p>
               </div>

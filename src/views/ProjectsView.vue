@@ -36,7 +36,12 @@
             class="arch-card"
             v-reveal="(idx % 2) * 90"
           >
-            <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="arch-card__media">
+            <RouterLink
+              :to="lp(`/du-an/${prj.slug}`)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="arch-card__media"
+            >
               <img :src="prj.coverImage" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" />
               <span class="arch-card__badge">{{ prj.categoryName }}</span>
             </RouterLink>
@@ -48,12 +53,19 @@
                 <span v-if="prj.year">· {{ prj.year }}</span>
               </div>
               <h2 class="arch-card__title">
-                <RouterLink :to="lp(`/du-an/${prj.slug}`)">{{ field(prj, 'title') }}</RouterLink>
+                <RouterLink :to="lp(`/du-an/${prj.slug}`)" target="_blank" rel="noopener noreferrer">
+                  {{ field(prj, 'title') }}
+                </RouterLink>
               </h2>
               <p class="arch-card__desc">{{ field(prj, 'summary') }}</p>
               <div class="arch-card__foot">
                 <span style="color: var(--ink-subtle)">{{ prj.scale }}</span>
-                <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="btn btn--ghost">
+                <RouterLink
+                  :to="lp(`/du-an/${prj.slug}`)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--ghost"
+                >
                   {{ t('ctaDetail') }} <ArrowRight :size="14" />
                 </RouterLink>
               </div>

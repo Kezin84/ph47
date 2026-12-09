@@ -37,7 +37,12 @@
             :class="{ 'is-pinned': post.Pinned }"
             v-reveal="(idx % 3) * 80"
           >
-            <RouterLink :to="lp(`/blog/${post.Slug}`)" class="arch-card__media">
+            <RouterLink
+              :to="lp(`/blog/${post.Slug}`)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="arch-card__media"
+            >
               <img :src="post.Featured_Image" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" />
               <span class="arch-card__badge">
                 {{ post.Pinned ? '★ ' : '' }}{{ post.Category_Name }}
@@ -50,17 +55,25 @@
                 <span>· ~{{ estimateReadingMinutes(field(post, 'Content_HTML')) }} {{ t('readMin') }}</span>
               </div>
               <h2 class="arch-card__title">
-                <RouterLink :to="lp(`/blog/${post.Slug}`)">{{ field(post, 'Title') }}</RouterLink>
+                <RouterLink :to="lp(`/blog/${post.Slug}`)" target="_blank" rel="noopener noreferrer">
+                  {{ field(post, 'Title') }}
+                </RouterLink>
               </h2>
               <p class="arch-card__desc">{{ field(post, 'Excerpt') }}</p>
               <div class="arch-card__foot">
                 <RouterLink
                   :to="lp(`/blog/danh-muc/${post.Category_Slug}`)"
+                  class="arch-card__cat-link"
                   style="color: var(--ink-subtle)"
                 >
                   {{ post.Category_Name }}
                 </RouterLink>
-                <RouterLink :to="lp(`/blog/${post.Slug}`)" class="btn btn--ghost">
+                <RouterLink
+                  :to="lp(`/blog/${post.Slug}`)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--ghost"
+                >
                   {{ t('ctaReadMore') }} <ArrowRight :size="14" />
                 </RouterLink>
               </div>
