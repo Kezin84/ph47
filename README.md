@@ -4,7 +4,8 @@ Website kết hợp **Portfolio Dự án Kiến trúc + Danh mục Sản phẩm 
 
 ## Tech Stack
 - **Frontend:** Vue 3 + Vite + Vue Router
-- **Database, Auth, Analytics:** Firebase (`ph47-a39c8` — Realtime Database `asia-southeast1`, Email/Password Auth, GA4 `G-9T9DZDFP3N`)
+- **Database & Auth:** Firebase (`ph47-a39c8` — Realtime Database `asia-southeast1`, Email/Password Auth)
+- **Analytics:** Google Analytics 4 (`G-HCYFJEY5JE`)
 - **Upload ảnh WebP:** Tự động nén & chuyển đổi sang WebP ngay trên trình duyệt Admin (`< 220KB`), lưu vào Firebase RTDB `/media/{id}` và phục vụ dưới dạng URL tĩnh cache Edge `/media/{id}.webp` (hoạt động miễn phí 100% không cần nâng gói Firebase Blaze, hỗ trợ chuẩn `og:image`, JSON-LD và Sitemap `<image:image>`).
 - **Edge SSR & SEO/GEO:** Cloudflare Worker (`worker/index.js` với `HTMLRewriter`) — bơm HTML thật + Meta + Canonical + JSON-LD cho Googlebot & AI Crawlers, kèm động `/robots.txt`, `/sitemap_index.xml`, `/*-sitemap.xml`, `/llms.txt` và `/llms-full.txt`.
 

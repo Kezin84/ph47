@@ -321,7 +321,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
-            firebase: ['firebase/app', 'firebase/database', 'firebase/auth', 'firebase/analytics'],
+            firebase: ['firebase/app', 'firebase/database', 'firebase/auth'],
             vue: ['vue', 'vue-router'],
             three: ['three'],
           },
