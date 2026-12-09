@@ -31,9 +31,15 @@
           </RouterLink>
         </div>
       </div>
+
+      <!-- Luxury Architectural Scroll Indicator -->
+      <div class="hero__scroll-cue" aria-hidden="true">
+        <span>Khám phá</span>
+        <i class="hero__scroll-line"></i>
+      </div>
     </section>
 
-    <!-- 2. Architectural Credibility Metrics Bar -->
+    <!-- 2. Architectural Credibility Ledger Bar -->
     <section class="metrics-bar">
       <div class="container metrics-grid">
         <div
@@ -45,6 +51,17 @@
           <strong class="metric-val">{{ item.value }}</strong>
           <span class="metric-lbl">{{ item.label }}</span>
         </div>
+      </div>
+    </section>
+
+    <!-- 2.5 Quiet Luxury Editorial Atelier Manifesto -->
+    <section class="manifesto-band">
+      <div class="container manifesto-inner" v-reveal>
+        <span class="manifesto-mark">PH_47 ATELIER · TRIẾT LÝ KHÔNG GIAN</span>
+        <blockquote class="manifesto-quote">
+          “Kiến trúc đích thực không phô trương bằng sự cầu kỳ — mà chinh phục bằng <em>tỷ lệ ánh sáng</em>, <em>chất liệu thật</em> và sự tĩnh tại bền bỉ qua từng thập kỷ.”
+        </blockquote>
+        <span class="manifesto-rule" aria-hidden="true"></span>
       </div>
     </section>
 
@@ -367,10 +384,10 @@ watchEffect(() => {
 .hero {
   position: relative;
   z-index: 2;
-  min-height: min(90vh, 820px);
+  min-height: min(94vh, 880px);
   display: flex;
   align-items: flex-end;
-  padding: calc(var(--header-h) + 56px) 0 76px;
+  padding: calc(var(--header-h) + 64px) 0 96px;
   background: var(--navy-deep);
   color: var(--ink-on-dark);
   overflow: hidden;
@@ -386,60 +403,64 @@ watchEffect(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.02);
+  transform: scale(1.03);
+  filter: saturate(0.84) contrast(1.05);
 }
 
 .hero__scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    105deg,
-    rgba(17, 27, 42, 0.88) 0%,
-    rgba(24, 37, 56, 0.72) 48%,
-    rgba(24, 37, 56, 0.36) 100%
-  );
+  background: radial-gradient(circle at 76% 48%, rgba(184, 142, 92, 0.14) 0%, transparent 46%),
+    linear-gradient(
+      106deg,
+      rgba(11, 19, 30, 0.93) 0%,
+      rgba(16, 26, 40, 0.8) 48%,
+      rgba(16, 26, 40, 0.5) 100%
+    );
 }
 
 .hero__content {
   position: relative;
   z-index: 2;
-  max-width: 1240px;
+  max-width: 1260px;
 }
 
 .hero__eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-size: 0.76rem;
+  gap: 14px;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--bronze-light);
-  margin-bottom: 18px;
+  color: var(--bronze-bright);
+  margin-bottom: 22px;
 }
 
 .hero__eyebrow::before {
   content: '';
-  width: 36px;
+  width: 44px;
   height: 1px;
-  background: var(--bronze-light);
+  background: var(--bronze-grad);
 }
 
 .hero__title {
   color: var(--ink-on-dark);
-  font-size: clamp(2.4rem, 5vw, 4.1rem);
-  font-weight: 600;
-  max-width: 780px;
+  font-size: clamp(2.55rem, 5vw, 4.2rem);
+  font-weight: 500;
+  max-width: 680px;
   line-height: 1.12;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+  text-shadow: 0 12px 40px rgba(8, 14, 22, 0.42);
 }
 
 .hero__sub {
-  max-width: 600px;
+  max-width: 540px;
   font-size: 1rem;
-  color: rgba(245, 242, 236, 0.86);
-  margin: 0 0 34px;
-  line-height: 1.75;
+  font-weight: 300;
+  color: rgba(244, 240, 232, 0.84);
+  margin: 0 0 38px;
+  line-height: 1.8;
 }
 
 .hero__actions {
@@ -448,60 +469,148 @@ watchEffect(() => {
   gap: 14px;
 }
 
-/* Metrics */
+.hero__scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(229, 201, 159, 0.76);
+}
+
+.hero__scroll-line {
+  display: block;
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(180deg, var(--bronze-light) 0%, transparent 100%);
+  animation: scrollDrop 2.4s ease-in-out infinite;
+}
+
+@keyframes scrollDrop {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+    transform-origin: top;
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+}
+
+/* Metrics Architectural Ledger */
 .metrics-bar {
   position: relative;
   z-index: 1;
-  background: rgba(251, 249, 245, 0.86);
-  backdrop-filter: blur(6px);
+  background: rgba(250, 247, 242, 0.88);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(184, 142, 92, 0.35);
   border-bottom: 1px solid var(--border);
-  padding: 34px 0;
+  padding: 42px 0;
+}
+
+/* Editorial Atelier Manifesto */
+.manifesto-band {
+  position: relative;
+  z-index: 1;
+  padding: 82px 0 36px;
+  background: rgba(244, 240, 232, 0.62);
+}
+
+.manifesto-inner {
+  max-width: 860px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.manifesto-mark {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--taupe);
+}
+
+.manifesto-quote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.7vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--navy);
+}
+
+.manifesto-quote em {
+  color: var(--taupe);
+  font-style: italic;
+}
+
+.manifesto-rule {
+  width: 68px;
+  height: 1px;
+  background: var(--bronze-grad);
+  margin-top: 8px;
 }
 
 .home-sec-cream {
   position: relative;
   z-index: 1;
-  background: rgba(245, 242, 236, 0.56);
+  background: rgba(244, 240, 232, 0.6);
 }
 
 .home-sec-greige {
   position: relative;
   z-index: 1;
-  background: rgba(236, 231, 223, 0.64);
+  background: rgba(234, 228, 218, 0.66);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 
 .home-sec-cream :deep(.arch-card),
 .home-sec-greige :deep(.arch-card) {
-  background: rgba(251, 249, 245, 0.92);
+  background: rgba(250, 247, 242, 0.93);
   backdrop-filter: blur(8px);
 }
 
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
+  gap: 28px;
 }
 
 .metric-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-left: 18px;
-  border-left: 2px solid var(--bronze);
+  gap: 6px;
+  padding-left: 22px;
+  border-left: 1px solid var(--border-bronze);
 }
 
 .metric-val {
   font-family: var(--font-display);
-  font-size: 2.3rem;
-  font-weight: 600;
+  font-size: 2.65rem;
+  font-weight: 500;
   color: var(--navy);
-  line-height: 1.05;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .metric-lbl {
-  font-size: 0.84rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
 
@@ -518,17 +627,19 @@ watchEffect(() => {
 }
 
 .process-card {
-  padding: 28px 24px;
-  background: rgba(17, 27, 42, 0.56);
-  backdrop-filter: blur(8px);
+  padding: 34px 26px;
+  background: rgba(13, 22, 34, 0.64);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border-dark);
-  border-radius: var(--radius-md);
-  transition: border-color 0.25s, transform 0.25s;
+  border-top: 2px solid rgba(212, 176, 130, 0.55);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.35s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.35s;
 }
 
 .process-card:hover {
-  border-color: var(--bronze-light);
-  transform: translateY(-4px);
+  border-color: var(--bronze-bright);
+  background: rgba(20, 32, 48, 0.8);
+  transform: translateY(-6px);
 }
 
 .process-num {

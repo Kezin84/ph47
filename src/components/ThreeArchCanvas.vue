@@ -49,24 +49,14 @@ onMounted(async () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isAmbientLight ? 1.5 : 1.75))
   renderer.setSize(width, height)
   renderer.setClearColor(0x000000, 0)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = isAmbientLight ? 1.06 : 1.18
   host.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(40, width / Math.max(1, height), 0.1, 120)
-  camera.position.set(0, isHero ? 1.55 : isAmbientLight ? 1.15 : 1.25, isAmbientLight ? 13.5 : 11.4)
+  const camera = new THREE.PerspectiveCamera(38, width / Math.max(1, height), 0.1, 120)
+  camera.position.set(0, isHero ? 1.65 : isAmbientLight ? 1.15 : 1.25, isAmbientLight ? 13.4 : 11.2)
   camera.lookAt(0, 0, 0)
-
-  // Architectural Studio Lighting
-  const ambientLight = new THREE.AmbientLight(0xf5efe6, isAmbientLight ? 1.35 : 0.95)
-  scene.add(ambientLight)
-
-  const keyLight = new THREE.DirectionalLight(0xffe6c7, isAmbientLight ? 1.2 : 1.7)
-  keyLight.position.set(8, 12, 9)
-  scene.add(keyLight)
-
-  const rimLight = new THREE.DirectionalLight(0x88a8cc, isAmbientLight ? 0.55 : 0.95)
-  rimLight.position.set(-9, 6, -6)
-  scene.add(rimLight)
 
   const reg = { THREE, geometries: [], materials: [] }
 
@@ -119,15 +109,15 @@ onMounted(async () => {
     reg.materials.push(pMat)
 
     updateLayout = (w) => {
-      const compact = w < 900
-      villa.position.set(compact ? 0.2 : 2.75, compact ? 0.5 : -0.1, compact ? -1.4 : 0)
-      villa.scale.setScalar(compact ? 0.68 : 0.96)
+      const compact = w < 960
+      villa.position.set(compact ? 0.3 : 3.35, compact ? 0.6 : -0.05, compact ? -1.8 : -0.3)
+      villa.scale.setScalar(compact ? 0.62 : 0.88)
     }
 
     updateScene = (t) => {
-      villa.rotation.y = -0.58 + Math.sin(t * 0.55) * 0.24 + mouse.x * 0.24
-      villa.rotation.x = 0.06 + mouse.y * 0.08
-      villa.position.y = (window.innerWidth < 900 ? 0.5 : -0.1) + Math.sin(t * 0.9) * 0.08
+      villa.rotation.y = -0.62 + Math.sin(t * 0.52) * 0.26 + mouse.x * 0.22
+      villa.rotation.x = 0.08 + mouse.y * 0.07
+      villa.position.y = (window.innerWidth < 960 ? 0.6 : -0.05) + Math.sin(t * 0.85) * 0.07
       particles.rotation.y = -t * 0.18 + mouse.x * 0.05
     }
   } else if (isAmbientLight) {
@@ -185,8 +175,8 @@ onMounted(async () => {
 
     updateLayout = (w) => {
       const compact = w < 900
-      officeModel.position.set(0, -0.15, compact ? -1.8 : -0.5)
-      officeModel.scale.setScalar(compact ? 0.72 : 1.05)
+      officeModel.position.set(compact ? 0 : 0.6, compact ? -0.1 : 0.05, compact ? -2.2 : -0.9)
+      officeModel.scale.setScalar(compact ? 0.72 : 1.08)
     }
 
     updateScene = (t) => {

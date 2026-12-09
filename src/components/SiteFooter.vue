@@ -102,10 +102,11 @@ const year = new Date().getFullYear()
 .site-footer {
   position: relative;
   z-index: 2;
-  background: var(--navy-deep);
+  background: radial-gradient(circle at 12% 0%, rgba(184, 142, 92, 0.12) 0%, transparent 42%),
+    linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
   color: var(--ink-on-dark-muted);
-  padding: 72px 0 32px;
-  border-top: 2px solid var(--bronze);
+  padding: 84px 0 36px;
+  border-top: 1px solid rgba(212, 176, 130, 0.45);
 }
 
 .footer-grid {
