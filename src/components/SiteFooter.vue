@@ -1,7 +1,7 @@
 <template>
   <footer ref="footerRef" class="site-footer">
     <div class="container">
-      <div class="footer-grid" :class="{ 'has-map': showMap }">
+      <div class="footer-grid">
         <div class="footer-brand">
           <RouterLink :to="lp('/')">
             <BrandLogo :light="true" :height="46" />
@@ -38,65 +38,71 @@
           </div>
         </div>
 
-        <div>
-          <h3 class="footer-heading">{{ t('footerProjects') }}</h3>
-          <ul class="footer-links">
-            <li><RouterLink :to="lp('/du-an')">{{ t('ctaAllProjects') }}</RouterLink></li>
-            <li v-for="cat in store.projectCategories" :key="cat.id">
-              <RouterLink :to="lp(`/du-an/danh-muc/${cat.slug}`)">{{ field(cat, 'name') }}</RouterLink>
-            </li>
-          </ul>
-        </div>
+        <div class="footer-right">
+          <div class="footer-cols">
+            <div>
+              <h3 class="footer-heading">{{ t('footerProjects') }}</h3>
+              <ul class="footer-links">
+                <li><RouterLink :to="lp('/du-an')">{{ t('ctaAllProjects') }}</RouterLink></li>
+                <li v-for="cat in store.projectCategories" :key="cat.id">
+                  <RouterLink :to="lp(`/du-an/danh-muc/${cat.slug}`)">{{ field(cat, 'name') }}</RouterLink>
+                </li>
+              </ul>
+            </div>
 
-        <div>
-          <h3 class="footer-heading">{{ t('footerProducts') }}</h3>
-          <ul class="footer-links">
-            <li><RouterLink :to="lp('/san-pham')">{{ t('ctaAllProducts') }}</RouterLink></li>
-            <li v-for="cat in store.productCategories" :key="cat.id">
-              <RouterLink :to="lp(`/san-pham/danh-muc/${cat.slug}`)">{{ field(cat, 'name') }}</RouterLink>
-            </li>
-          </ul>
-        </div>
+            <div>
+              <h3 class="footer-heading">{{ t('footerProducts') }}</h3>
+              <ul class="footer-links">
+                <li><RouterLink :to="lp('/san-pham')">{{ t('ctaAllProducts') }}</RouterLink></li>
+                <li v-for="cat in store.productCategories" :key="cat.id">
+                  <RouterLink :to="lp(`/san-pham/danh-muc/${cat.slug}`)">{{ field(cat, 'name') }}</RouterLink>
+                </li>
+              </ul>
+            </div>
 
-        <div>
-          <h3 class="footer-heading">{{ t('footerBlog') }}</h3>
-          <ul class="footer-links">
-            <li><RouterLink :to="lp('/blog')">{{ t('navBlog') }}</RouterLink></li>
-            <li v-for="cat in store.blogCategories" :key="cat.ID">
-              <RouterLink :to="lp(`/blog/danh-muc/${cat.Slug}`)">{{ cat.Name }}</RouterLink>
-            </li>
-            <li><RouterLink :to="lp('/gioi-thieu')">{{ t('footerAbout') }}</RouterLink></li>
-            <li><RouterLink :to="lp('/lien-he')">{{ t('footerContact') }}</RouterLink></li>
-          </ul>
-        </div>
-
-        <!-- Luxury Muted Lazy-Loaded Google Map -->
-        <div v-if="showMap" class="footer-map-col">
-          <h3 class="footer-heading">{{ t('mapTitle') }}</h3>
-          <div class="footer-map-frame">
-            <iframe
-              v-if="mapInView"
-              :src="mapEmbedSrc"
-              :title="`${store.settings.brandName} Google Maps`"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-              allowfullscreen
-            ></iframe>
-            <div v-else class="footer-map-placeholder">
-              <MapPin :size="18" />
-              <span>{{ store.settings.brandName }}</span>
+            <div>
+              <h3 class="footer-heading">{{ t('footerBlog') }}</h3>
+              <ul class="footer-links">
+                <li><RouterLink :to="lp('/blog')">{{ t('navBlog') }}</RouterLink></li>
+                <li v-for="cat in store.blogCategories" :key="cat.ID">
+                  <RouterLink :to="lp(`/blog/danh-muc/${cat.Slug}`)">{{ cat.Name }}</RouterLink>
+                </li>
+                <li><RouterLink :to="lp('/gioi-thieu')">{{ t('footerAbout') }}</RouterLink></li>
+                <li><RouterLink :to="lp('/lien-he')">{{ t('footerContact') }}</RouterLink></li>
+              </ul>
             </div>
           </div>
-          <a
-            v-if="store.settings.mapLink"
-            :href="store.settings.mapLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="footer-map-btn"
-          >
-            <span>{{ t('footerMap') }}</span>
-            <ExternalLink :size="13" />
-          </a>
+
+          <!-- Luxury Muted Lazy-Loaded Google Map spanning beneath the 3 columns -->
+          <div v-if="showMap" class="footer-map-box">
+            <div class="footer-map-head">
+              <h3 class="footer-heading footer-map-title">{{ t('mapTitle') }}</h3>
+              <a
+                v-if="store.settings.mapLink"
+                :href="store.settings.mapLink"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="footer-map-btn"
+              >
+                <span>{{ t('footerMap') }}</span>
+                <ExternalLink :size="13" />
+              </a>
+            </div>
+            <div class="footer-map-frame">
+              <iframe
+                v-if="mapInView"
+                :src="mapEmbedSrc"
+                :title="`${store.settings.brandName} Google Maps`"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
+              <div v-else class="footer-map-placeholder">
+                <MapPin :size="18" />
+                <span>{{ store.settings.brandName }}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -164,14 +170,23 @@ onUnmounted(() => {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr;
-  gap: 36px;
+  grid-template-columns: minmax(290px, 1.15fr) minmax(0, 2.35fr);
+  gap: 52px;
+  align-items: stretch;
   padding-bottom: 48px;
   border-bottom: 1px solid var(--border-dark);
 }
 
-.footer-grid.has-map {
-  grid-template-columns: 1.35fr 0.85fr 0.85fr 0.9fr 1.25fr;
+.footer-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 26px;
+}
+
+.footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
 }
 
@@ -251,16 +266,31 @@ onUnmounted(() => {
   color: var(--ink-on-dark);
 }
 
-/* Luxury Muted Architectural Mini Map */
-.footer-map-col {
+/* Luxury Muted Architectural Mini Map (spanning under the 3 link columns) */
+.footer-map-box {
   display: flex;
   flex-direction: column;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-dark);
+}
+
+.footer-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.footer-map-title {
+  margin: 0;
 }
 
 .footer-map-frame {
   position: relative;
   width: 100%;
-  height: 172px;
+  height: 156px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--border-bronze);
@@ -299,7 +329,6 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 11px;
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--bronze-light);
@@ -325,33 +354,23 @@ onUnmounted(() => {
   margin: 0;
 }
 
-@media (max-width: 1160px) {
-  .footer-grid.has-map {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px;
-  }
-  .footer-map-col {
-    grid-column: 1 / -1;
+@media (max-width: 1024px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
   }
   .footer-map-frame {
-    height: 210px;
+    height: 196px;
   }
 }
 
-@media (max-width: 960px) {
-  .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .footer-grid,
-  .footer-grid.has-map {
+@media (max-width: 640px) {
+  .footer-cols {
     grid-template-columns: 1fr;
     gap: 28px;
   }
   .footer-map-frame {
-    height: 190px;
+    height: 185px;
   }
 }
 </style>
