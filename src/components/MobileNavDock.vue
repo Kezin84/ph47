@@ -25,7 +25,7 @@
 <script setup>
 import { computed, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Home, Building2, Armchair, BookOpen, Compass, Phone } from 'lucide-vue-next'
+import { Home, Building2, Armchair, BookOpen, Info, Compass } from 'lucide-vue-next'
 import { useI18n } from '../composables/useI18n.js'
 import { useScrollDock } from '../composables/useScrollDock.js'
 import { extractLangAndPath } from '../../shared/i18n.js'
@@ -39,8 +39,8 @@ const navItems = computed(() => [
   { base: '/du-an', label: t('navProjects'), icon: Building2 },
   { base: '/san-pham', label: t('navProducts'), icon: Armchair },
   { base: '/blog', label: t('navBlog'), icon: BookOpen },
-  { base: '/gioi-thieu', label: t('navAbout'), icon: Compass },
-  { base: '/lien-he', label: t('navContact'), icon: Phone },
+  { base: '/gioi-thieu', label: t('navAbout'), icon: Info },
+  { base: '/phong-thuy', label: t('navFengShui'), icon: Compass },
 ])
 
 const cleanPath = computed(() => extractLangAndPath(route.path || '/').basePath)

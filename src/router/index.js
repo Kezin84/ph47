@@ -6,6 +6,7 @@ import ProductsView from '../views/ProductsView.vue'
 import BlogListView from '../views/BlogListView.vue'
 import AboutView from '../views/AboutView.vue'
 import ContactView from '../views/ContactView.vue'
+import FengShuiView from '../views/FengShuiView.vue'
 
 // Keep detail views & Admin lazy-loaded
 const ProjectDetailView = () => import('../views/ProjectDetailView.vue')
@@ -40,8 +41,9 @@ function buildPublicRoutes(prefix = '', suffix = '') {
     { path: p('/blog/danh-muc/:categorySlug'), name: n('blog-category'), component: BlogListView, meta: { hasDarkHero: true } },
     { path: p('/blog/:slug'), name: n('blog-detail'), component: BlogDetailView },
 
-    // Entity / Contact pages
+    // Entity / Feng Shui / Contact pages
     { path: p('/gioi-thieu'), name: n('about'), component: AboutView, meta: { hasDarkHero: true } },
+    { path: p('/phong-thuy'), name: n('feng-shui'), component: FengShuiView, meta: { hasDarkHero: true } },
     { path: p('/lien-he'), name: n('contact'), component: ContactView, meta: { hasDarkHero: true } },
   ]
 }

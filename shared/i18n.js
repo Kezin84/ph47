@@ -83,6 +83,7 @@ export const UI_DICT = {
     navProducts: 'Sản phẩm',
     navBlog: 'Blog',
     navAbout: 'Giới thiệu',
+    navFengShui: 'Phong thủy',
     navContact: 'Liên hệ',
     ctaConsult: 'Nhận tư vấn',
     ctaConsultNow: 'Đăng ký tư vấn ngay',
@@ -179,6 +180,7 @@ export const UI_DICT = {
     navProducts: 'Products',
     navBlog: 'Journal',
     navAbout: 'About',
+    navFengShui: 'Feng Shui',
     navContact: 'Contact',
     ctaConsult: 'Consultation',
     ctaConsultNow: 'Book Consultation',
@@ -275,6 +277,7 @@ export const UI_DICT = {
     navProducts: '定制产品',
     navBlog: '设计专栏',
     navAbout: '关于我们',
+    navFengShui: '建筑风水',
     navContact: '联系我们',
     ctaConsult: '预约咨询',
     ctaConsultNow: '立即预约咨询',
@@ -371,6 +374,7 @@ export const UI_DICT = {
     navProducts: '맞춤 제품',
     navBlog: '저널',
     navAbout: '스튜디오 소개',
+    navFengShui: '풍수',
     navContact: '문의하기',
     ctaConsult: '상담 예약',
     ctaConsultNow: '지금 상담 신청',
@@ -467,6 +471,7 @@ export const UI_DICT = {
     navProducts: 'オーダー製品',
     navBlog: 'コラム',
     navAbout: 'スタジオ紹介',
+    navFengShui: '風水',
     navContact: 'お問い合わせ',
     ctaConsult: '無料相談',
     ctaConsultNow: '今すぐ相談する',
@@ -563,6 +568,7 @@ export const UI_DICT = {
     navProducts: 'Produkte',
     navBlog: 'Journal',
     navAbout: 'Über uns',
+    navFengShui: 'Feng Shui',
     navContact: 'Kontakt',
     ctaConsult: 'Beratung',
     ctaConsultNow: 'Jetzt beraten lassen',
@@ -1083,6 +1089,34 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         'Đặt đóng Sản phẩm Nội thất May đo',
       ],
     },
+    fengShuiPage: {
+      eyebrow: 'PHONG THỦY KIẾN TRÚC ĐƯƠNG ĐẠI',
+      title: 'Xem Hướng Nhà & Phong Thủy Kiến Trúc',
+      subtitle:
+        'Tra cứu chuẩn Bát Trạch Minh Cảnh & Ngũ Hành Nạp Âm cho 1 gia chủ hoặc cặp đôi vợ chồng — tích hợp la bàn tương tác, gợi ý bố trí không gian, bảng màu vật liệu nội thất và kiểm tra năm đẹp xây nhà.',
+      seoTitle: 'Xem Hướng Nhà, Phong Thủy Tuổi Vợ Chồng & Nội Thất Hợp Mệnh — PH_47 DESIGN',
+      seoDescription:
+        'Công cụ xem hướng nhà theo tuổi 1 người hoặc cặp đôi vợ chồng chuẩn Bát Trạch, la bàn tương tác, gợi ý bảng màu vật liệu nội thất và kiểm tra Tam Tai – Kim Lâu – Hoang Ốc.',
+      ctaEyebrow: 'MẶT BẰNG KIẾN TRÚC HỢP TUỔI',
+      ctaTitle: 'Biến thông số phong thủy thành mặt bằng sống chuẩn mực',
+      ctaDesc:
+        'Đội ngũ kiến trúc sư PH_47 DESIGN hỗ trợ kết hợp hướng nắng gió thực tế, công năng sử dụng và cung mệnh gia chủ để bố trí cửa, bếp, phòng ngủ và bảng vật liệu hài hòa nhất.',
+      ctaBtn: 'Nhận tư vấn mặt bằng hợp tuổi miễn phí',
+      faqs: [
+        {
+          q: 'Vợ chồng khác nhóm Đông Tứ Mệnh và Tây Tứ Mệnh thì chọn hướng nhà thế nào?',
+          a: 'Trong kiến trúc phong thủy thực tế, hướng cửa chính thường ưu tiên theo gia chủ chính (hoặc người trụ cột đứng tên), còn hướng bếp, đầu giường phòng ngủ chính và bàn làm việc được bố trí quay về cung tốt của người còn lại để cả hai đều hài hòa.',
+        },
+        {
+          q: 'Nếu lỡ mua đất hoặc căn hộ hướng chưa hợp tuổi thì có hóa giải được không?',
+          a: 'Hoàn toàn có thể xử lý khoa học bằng giải pháp kiến trúc: tạo sảnh đệm (Foyer) kèm vách lam gỗ hoặc vách CNC điều hướng luồng khí, áp dụng nguyên tắc "tọa hung hướng cát" cho khu bếp và dùng bảng màu – vật liệu nội thất hợp bản mệnh để cân bằng.',
+        },
+        {
+          q: 'Năm dự kiến xây nhà phạm Kim Lâu hoặc Hoang Ốc thì phải làm sao?',
+          a: 'Với cặp đôi vợ chồng, trước hết nên kiểm tra tuổi người còn lại xem có đẹp năm đó không. Nếu cả hai đều phạm, có thể chọn thời điểm sang năm kế tiếp đẹp tuổi hoặc tiến hành khảo sát, thiết kế bản vẽ kỹ thuật trước để sẵn sàng khởi công đúng dịp đẹp.',
+        },
+      ],
+    },
   },
   en: {
     home: {
@@ -1185,6 +1219,34 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         'Bespoke Furniture & Millwork',
       ],
     },
+    fengShuiPage: {
+      eyebrow: 'CONTEMPORARY ARCHITECTURAL FENG SHUI',
+      title: 'House Orientation & Spatial Feng Shui',
+      subtitle:
+        'Authentic Eight Mansions (Bát Trạch) & Five Elements analysis for solo homeowners or couples — with an interactive compass, architectural zoning, material palette curation, and construction year checker.',
+      seoTitle: 'Architectural Feng Shui & House Orientation Calculator — PH_47 DESIGN',
+      seoDescription:
+        'Check optimal house facing directions, couple compatibility, bespoke interior color & material palettes, and auspicious construction years.',
+      ctaEyebrow: 'TAILORED ARCHITECTURAL FLOOR PLAN',
+      ctaTitle: 'Translate your Feng Shui profile into a serene living space',
+      ctaDesc:
+        'Our architects harmonize site solar-wind physics, modern ergonomics, and your personal Kua directions across entrance, kitchen, bedroom, and material finishes.',
+      ctaBtn: 'Book Free Floor-Plan Consultation',
+      faqs: [
+        {
+          q: 'How should a couple choose house orientation if one is East Group and the other is West Group?',
+          a: 'We align the main entrance with the primary homeowner while orienting the master bedhead, kitchen stove, and executive study to support the second partner, bridging Five Elements through neutral architectural materials.',
+        },
+        {
+          q: 'Can an existing apartment or land plot facing an unfavorable direction be balanced?',
+          a: 'Yes — contemporary architectural remedies such as a timber-slatted foyer screen, redirecting internal circulation, auspicious kitchen alignment, and balanced lighting & materials harmonize the space without superstition.',
+        },
+        {
+          q: 'What if the planned construction year is unfavorable?',
+          a: 'For couples, we first evaluate the partner’s auspiciousness. Otherwise, you can complete architectural design and technical documentation ahead of time to break ground on the next ideal year.',
+        },
+      ],
+    },
   },
   zh: {
     home: {
@@ -1272,6 +1334,27 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
       seoTitle: '联系 PH_47 DESIGN — 建筑与室内设计咨询',
       seoDescription: '联系 PH_47 DESIGN 获取透明建筑与室内设计报价及预约咨询。',
       serviceOptions: ['别墅 / 庭院住宅设计施工', '2-3层联排住宅设计', '花园咖啡馆 / 商业空间设计', '公寓 / 主卧室内设计', '总裁办公室室内设计', '高端定制家具木作'],
+    },
+    fengShuiPage: {
+      eyebrow: '当代建筑空间风水',
+      title: '住宅朝向与建筑风水测算',
+      subtitle: '专业八宅明镜与纳音五行分析，支持单人业主或夫妻双方合测 — 交互式建筑罗盘、空间动线布局、材质色彩搭配及建房吉年查询。',
+      seoTitle: '住宅朝向与夫妻建筑风水测算工具 — PH_47 DESIGN',
+      seoDescription: '在线测算住宅最佳朝向、夫妻八宅合盘、契合五行的室内色彩材质方案以及动土建房吉年。',
+      ctaEyebrow: '专属契合平面布局',
+      ctaTitle: '将风水参数转化为舒适优雅的现代居所',
+      ctaDesc: 'PH_47 DESIGN 建筑师团队结合真实日照通风、现代生活动线与业主命卦，为您定制和谐的平面与材质方案。',
+      ctaBtn: '预约免费户型风水设计咨询',
+      faqs: [
+        {
+          q: '夫妻一方东四命、一方西四命如何确定房屋朝向？',
+          a: '大门朝向可优先契合主要户主，同时通过主卧床头、厨房灶向与书房布局照顾另一方吉位，并借助通关色系材质调和空间气场。',
+        },
+        {
+          q: '已购地块或公寓朝向不理想，可以通过建筑设计化解吗？',
+          a: '完全可以。可通过增设玄关缓冲与木格栅隔断柔化气口，配合“坐凶朝吉”厨卫规划与契合五行的灯光材质实现科学平衡。',
+        },
+      ],
     },
   },
   ko: {
@@ -1361,6 +1444,27 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
       seoDescription: 'PH_47 DESIGN 건축·인테리어 상담 예약 및 설계 단가 문의.',
       serviceOptions: ['빌라 / 전원주택 설계·시공', '2~3층 타운하우스 설계', '가든 카페 / 상업 공간 설계', '아파트 / 마스터룸 인테리어', '임원실 오피스 인테리어', '맞춤 가구 제작'],
     },
+    fengShuiPage: {
+      eyebrow: '현대 건축 풍수 컨설팅',
+      title: '주택 방향 & 건축 풍수 진단',
+      subtitle: '1인 건축주 또는 부부(커플)를 위한 팔택(八宅)·오행 맞춤 진단 — 인터랙티브 나침반, 공간 배치, 인테리어 컬러·자재 추천 및 건축 길년 확인.',
+      seoTitle: '주택 방향 및 부부 건축 풍수 진단 — PH_47 DESIGN',
+      seoDescription: '생년월일 기반 팔택 길방 나침반, 부부 공간 조화, 오행 맞춤 인테리어 소재 및 건축 길년 체크 도구.',
+      ctaEyebrow: '맞춤형 평면 설계',
+      ctaTitle: '풍수 데이터를 품격 있는 주거 평면으로 완성합니다',
+      ctaDesc: 'PH_47 DESIGN 건축가들이 채광·통풍과 생활 동선, 건축주의 길방을 조화롭게 결합한 평면안을 제안합니다.',
+      ctaBtn: '무료 맞춤 평면 상담 신청',
+      faqs: [
+        {
+          q: '부부의 동사명과 서사명이 서로 다르면 집 방향은 어떻게 정하나요?',
+          a: '주출입구는 주 거주자 기준으로 맞추고, 안방 침대 방향·주방·서재는 배우자의 길방으로 보완 설계하여 두 분 모두 편안한 균형을 이룹니다.',
+        },
+        {
+          q: '이미 매입한 집 방향이 맞지 않아도 인테리어로 보완할 수 있나요?',
+          a: '현관 중문과 우드 루버 파티션으로 기류를 부드럽게 유도하고, 주방 배치와 오행 조화 마감재를 적용해 과학적으로 균형을 맞출 수 있습니다.',
+        },
+      ],
+    },
   },
   ja: {
     home: {
@@ -1448,6 +1552,23 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
       seoTitle: 'お問い合わせ — PH_47 DESIGN 建築スタジオ',
       seoDescription: 'PH_47 DESIGNへの建築・インテリア設計相談および見積もり依頼窓口。',
       serviceOptions: ['邸宅・ガーデンハウス設計施工', '2〜3階建都市型住宅設計', '庭園カフェ・商業施設設計', 'マンション・主寝室インテリア', 'エグゼクティブオフィス内装', 'オーダーメイド家具製作'],
+    },
+    fengShuiPage: {
+      eyebrow: '現代建築・空間風水',
+      title: '住居方位・建築風水診断',
+      subtitle: 'お一人またはご夫婦・カップル向けの本格八宅風水＆五行診断 — インタラクティブ方位盤、間取り指針、内装マテリアル提案、建築吉年チェック。',
+      seoTitle: '住居方位・夫婦の建築風水診断ツール — PH_47 DESIGN',
+      seoDescription: '生年から最適な玄関・キッチン・寝室の方位、調和する内装カラー素材、着工吉年を瞬時に診断します。',
+      ctaEyebrow: '最適な間取りプランニング',
+      ctaTitle: '風水バランスを心地よい現代建築の平面計画へ',
+      ctaDesc: '日照・通風と生活動線、そしてお住まいの吉方位を建築家が美しく統合した間取りをご提案します。',
+      ctaBtn: '無料の間取り相談を予約する',
+      faqs: [
+        {
+          q: 'ご夫婦で東四命と西四命が異なる場合、玄関はどう選ぶべきですか？',
+          a: '玄関は主たる世帯主様に合わせ、主寝室のベッド方位やキッチン・書斎の向きでパートナー様をサポートする空間バランス設計が理想的です。',
+        },
+      ],
     },
   },
   de: {
@@ -1537,6 +1658,23 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
       seoDescription: 'Vereinbaren Sie eine Architektur- oder Interior-Beratung mit PH_47 DESIGN.',
       serviceOptions: ['Villa & Gartenhaus Planung/Bau', '2–3-geschossiges Stadthaus', 'Gartencafé & Gewerbe', 'Apartment & Master-Suite Interior', 'Executive Office Interior', 'Maßgefertigte Möbel'],
     },
+    fengShuiPage: {
+      eyebrow: 'ZEITGENÖSSISCHES ARCHITEKTUR-FENG-SHUI',
+      title: 'Hausausrichtung & Raum-Feng-Shui',
+      subtitle: 'Fundierte Acht-Häuser- & Fünf-Elemente-Analyse für Einzelpersonen oder Paare — mit interaktivem Kompass, Raumzonierung, Materialpalette und Baujahr-Check.',
+      seoTitle: 'Architektur-Feng-Shui & Hausausrichtung Rechner — PH_47 DESIGN',
+      seoDescription: 'Prüfen Sie optimale Hausrichtungen, Paar-Harmonie, passende Interior-Materialpaletten und günstige Baujahre.',
+      ctaEyebrow: 'MASSGESCHNEIDERTER GRUNDRISS',
+      ctaTitle: 'Ihr Feng-Shui-Profil als harmonischer Architektur-Grundriss',
+      ctaDesc: 'Unsere Architekten verbinden Tageslicht, Querlüftung, Ergonomie und Ihre persönlichen Glücksrichtungen zu einem stimmigen Raumkonzept.',
+      ctaBtn: 'Kostenlose Grundriss-Beratung anfragen',
+      faqs: [
+        {
+          q: 'Wie wählen Paare mit Ost- und West-Gruppe die ideale Hausausrichtung?',
+          a: 'Der Haupteingang folgt dem Hauptbewohner, während Schlafzimmer, Küche und Arbeitsplatz die günstigen Sektoren des Partners gezielt stärken.',
+        },
+      ],
+    },
   },
 }
 
@@ -1592,6 +1730,7 @@ export function getLocalizedPageContent(settings = {}, lang = DEFAULT_LANG) {
     productsPage: mergeSection('productsPage'),
     blogPage: mergeSection('blogPage'),
     contactPage: mergeSection('contactPage'),
+    fengShuiPage: mergeSection('fengShuiPage'),
   }
 }
 

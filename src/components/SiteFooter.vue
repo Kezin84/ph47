@@ -77,6 +77,7 @@
                   <RouterLink :to="lp(`/blog/danh-muc/${cat.Slug}`)">{{ cat.Name }}</RouterLink>
                 </li>
                 <li><RouterLink :to="lp('/gioi-thieu')">{{ t('footerAbout') }}</RouterLink></li>
+                <li><RouterLink :to="lp('/phong-thuy')">{{ t('navFengShui') }}</RouterLink></li>
                 <li><RouterLink :to="lp('/lien-he')">{{ t('footerContact') }}</RouterLink></li>
               </ul>
             </div>

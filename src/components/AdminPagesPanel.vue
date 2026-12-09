@@ -474,6 +474,56 @@
             @input="curSimplePage.serviceOptions = $event.target.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)"
           ></textarea>
         </div>
+
+        <template v-if="activePage === 'fengShuiPage'">
+          <div class="form-grid-2" style="margin-top: 14px">
+            <div class="field" data-hl="fengShuiPage.ctaEyebrow" data-hl-label="Nhãn CTA Phong thủy">
+              <label>Nhãn phụ khối CTA cuối trang</label>
+              <input v-model="curSimplePage.ctaEyebrow" />
+            </div>
+            <div class="field" data-hl="fengShuiPage.ctaBtn" data-hl-label="Nút CTA Phong thủy">
+              <label>Chữ trên nút CTA tư vấn</label>
+              <input v-model="curSimplePage.ctaBtn" />
+            </div>
+          </div>
+          <div class="field" data-hl="fengShuiPage.ctaTitle" data-hl-label="Tiêu đề CTA Phong thủy">
+            <label>Tiêu đề khối CTA cuối trang</label>
+            <input v-model="curSimplePage.ctaTitle" />
+          </div>
+          <div class="field" data-hl="fengShuiPage.ctaDesc" data-hl-label="Mô tả CTA Phong thủy">
+            <label>Mô tả khối CTA cuối trang</label>
+            <textarea v-model="curSimplePage.ctaDesc" rows="2"></textarea>
+          </div>
+
+          <div class="sub-card" style="margin-top: 14px; margin-bottom: 0" data-hl="fengShuiPage.faqs" data-hl-label="FAQ Phong thủy">
+            <div class="sub-card__head">
+              <h4>Câu hỏi thường gặp FAQ (Schema FAQPage SEO)</h4>
+              <button
+                type="button"
+                class="btn btn--outline btn--sm"
+                @click="(curSimplePage.faqs = Array.isArray(curSimplePage.faqs) ? curSimplePage.faqs : []).push({ q: '', a: '' })"
+              >
+                + Thêm câu hỏi
+              </button>
+            </div>
+            <div
+              v-for="(fq, idx) in curSimplePage.faqs || []"
+              :key="idx"
+              style="display: grid; gap: 6px; padding: 10px; background: #fff; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px"
+            >
+              <input v-model="fq.q" placeholder="Câu hỏi phong thủy khách hay hỏi..." />
+              <textarea v-model="fq.a" rows="2" placeholder="Câu trả lời ngắn gọn chuẩn kiến trúc..."></textarea>
+              <button
+                type="button"
+                class="mini-ctrl mini-ctrl--danger"
+                style="justify-self: end"
+                @click="curSimplePage.faqs.splice(idx, 1)"
+              >
+                Xóa câu này
+              </button>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
       </div>
@@ -537,6 +587,7 @@ const PAGE_TABS = [
   { key: 'projectsPage', label: 'Trang Dự án' },
   { key: 'productsPage', label: 'Trang Sản phẩm' },
   { key: 'blogPage', label: 'Trang Blog' },
+  { key: 'fengShuiPage', label: 'Phong thủy' },
   { key: 'contactPage', label: 'Trang Liên hệ' },
 ]
 

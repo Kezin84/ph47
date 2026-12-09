@@ -675,3 +675,58 @@ export function buildProductJsonLd(product, settings, origin, lang = DEFAULT_LAN
     ],
   }
 }
+
+export function buildFengShuiJsonLd(pageData, settings, origin, lang = DEFAULT_LANG) {
+  const normLang = normalizeLang(lang)
+  const base = String(origin || '').replace(/\/+$/, '')
+  const canonical = `${base}${localizePath('/phong-thuy', normLang)}`
+  const inLanguage = LANG_META[normLang]?.htmlLang || 'vi'
+
+  const graph = [
+    {
+      '@type': 'WebApplication',
+      '@id': `${canonical}#app`,
+      name: pageData?.title || 'Xem Hướng Nhà & Phong Thủy Kiến Trúc — PH_47 DESIGN',
+      description: pageData?.seoDescription || pageData?.subtitle || '',
+      url: canonical,
+      applicationCategory: 'DesignApplication',
+      operatingSystem: 'All',
+      inLanguage,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'VND',
+      },
+      provider: {
+        '@type': 'Organization',
+        '@id': `${base}/#organization`,
+        name: settings.brandName,
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${canonical}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: settings.brandName, item: `${base}${localizePath('/', normLang)}` },
+        { '@type': 'ListItem', position: 2, name: tUi(normLang, 'navFengShui'), item: canonical },
+      ],
+    },
+  ]
+
+  const faqs = Array.isArray(pageData?.faqs)
+    ? pageData.faqs.filter((f) => f && f.q && f.a)
+    : []
+  if (faqs.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonical}#faq`,
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })
+  }
+
+  return { '@context': 'https://schema.org', '@graph': graph }
+}

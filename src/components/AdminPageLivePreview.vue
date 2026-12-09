@@ -104,6 +104,7 @@ const PAGE_BASE_PATHS = {
   projectsPage: '/du-an',
   productsPage: '/san-pham',
   blogPage: '/blog',
+  fengShuiPage: '/phong-thuy',
   contactPage: '/lien-he',
 }
 

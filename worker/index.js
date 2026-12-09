@@ -44,6 +44,7 @@ import {
   buildBlogJsonLd,
   buildProjectJsonLd,
   buildProductJsonLd,
+  buildFengShuiJsonLd,
 } from '../shared/blogSeo.js'
 
 function mapToArray(val) {
@@ -277,6 +278,7 @@ function buildLlmsTxt(data, origin, full = false) {
     `- [Sản phẩm Nội thất May đo](${origin}/san-pham): Bàn giám đốc, đảo bếp đá nung kết, tủ âm tường và vách ốp kiến trúc.`,
     `- [Blog & Cẩm nang Kiến trúc](${origin}/blog): Kiến thức chuyên sâu phối màu xám – đà – kem, thiết kế biệt thự và văn phòng.`,
     `- [Giới thiệu](${origin}/gioi-thieu): Hồ sơ năng lực và triết lý thiết kế ${settings.brandName}.`,
+    `- [Xem Hướng Nhà & Phong Thủy Kiến Trúc](${origin}/phong-thuy): Công cụ xem hướng nhà Bát Trạch cho 1 gia chủ hoặc cặp đôi vợ chồng, gợi ý màu vật liệu nội thất hợp mệnh và kiểm tra năm xây nhà.`,
     `- [Liên hệ](${origin}/lien-he): Đặt lịch khảo sát và nhận khái toán thiết kế thi công.`,
     '',
     '## Dự án tiêu biểu (Featured Projects)',
@@ -654,6 +656,32 @@ function resolveRouteSeo(pathname, data, origin) {
     }
   }
 
+  // Feng Shui Interactive Architectural Page
+  if (basePath === '/phong-thuy') {
+    const fsPg = pg.fengShuiPage
+    const faqHtml = (Array.isArray(fsPg.faqs) ? fsPg.faqs : [])
+      .filter((f) => f && f.q && f.a)
+      .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
+      .join('')
+    return {
+      ...common,
+      hreflangLinks: buildHreflangLinks('/phong-thuy', origin),
+      title: fsPg.seoTitle || fsPg.title,
+      description: fsPg.seoDescription || fsPg.subtitle,
+      canonical: `${origin}${lp('/phong-thuy')}`,
+      robots: 'index, follow',
+      ogType: 'website',
+      image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, origin),
+      jsonLd: buildFengShuiJsonLd(fsPg, settings, origin, lang),
+      ssrHtml: `<div class="seo-ssr-shell">
+        <h1>${escapeHtml(fsPg.title)}</h1>
+        <p>${escapeHtml(fsPg.subtitle)}</p>
+        ${faqHtml}
+        <p><strong>${escapeHtml(settings.brandName)}</strong> · ${escapeHtml(settings.address)}</p>
+      </div>`,
+    }
+  }
+
   // About / Contact / Home
   const isAbout = basePath === '/gioi-thieu'
   const isContact = basePath === '/lien-he'
@@ -950,6 +978,7 @@ export default {
         { base: '/san-pham', priority: '0.9' },
         { base: '/blog', priority: '0.9' },
         { base: '/gioi-thieu', priority: '0.7' },
+        { base: '/phong-thuy', priority: '0.85' },
         { base: '/lien-he', priority: '0.7' },
       ]
       const pages = []
