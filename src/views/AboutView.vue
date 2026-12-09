@@ -29,7 +29,7 @@
             <ul v-if="aboutValues.length" data-cms-field="about.values">
               <li v-for="(val, i) in aboutValues" :key="i">{{ val }}</li>
             </ul>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px">
+            <div class="about-actions">
               <RouterLink :to="lp('/du-an')" class="btn btn--primary">{{ t('ctaExploreProjects') }}</RouterLink>
               <RouterLink :to="lp('/lien-he')" class="btn btn--outline">{{ t('navContact') }}</RouterLink>
             </div>
@@ -109,8 +109,19 @@ watchEffect(() => {
 .about-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 48px;
+  gap: 34px;
   align-items: center;
+}
+
+.about-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.about-actions .btn {
+  font-weight: 800;
 }
 
 .about-media img {

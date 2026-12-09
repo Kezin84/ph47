@@ -178,16 +178,16 @@ onUnmounted(() => {
   background: radial-gradient(circle at 12% 0%, rgba(184, 142, 92, 0.12) 0%, transparent 42%),
     linear-gradient(180deg, var(--band-dark) 0%, var(--band-deep) 100%);
   color: var(--ink-on-dark-muted);
-  padding: 84px 0 36px;
+  padding: 56px 0 28px;
   border-top: 1px solid var(--border-bronze);
 }
 
 .footer-grid {
   display: grid;
   grid-template-columns: minmax(290px, 1.15fr) minmax(0, 2.35fr);
-  gap: 52px;
+  gap: 44px;
   align-items: stretch;
-  padding-bottom: 48px;
+  padding-bottom: 34px;
   border-bottom: 1px solid var(--border-dark);
 }
 

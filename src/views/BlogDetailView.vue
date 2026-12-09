@@ -464,8 +464,8 @@ watchEffect(() => {
 }
 
 .conversion-cta {
-  margin: 44px 0;
-  padding: 34px 30px;
+  margin: 30px 0;
+  padding: 26px 24px;
   background: var(--band-dark);
   color: var(--ink-on-dark);
   border-radius: var(--radius-md);

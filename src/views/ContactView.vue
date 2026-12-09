@@ -262,7 +262,7 @@ watchEffect(() => {
 .contact-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
-  gap: 48px;
+  gap: 34px;
   align-items: start;
 }
 
@@ -442,8 +442,8 @@ watchEffect(() => {
 }
 
 .map-section {
-  margin-top: 64px;
-  padding-top: 48px;
+  margin-top: 42px;
+  padding-top: 34px;
   border-top: 1px solid var(--border);
 }
 

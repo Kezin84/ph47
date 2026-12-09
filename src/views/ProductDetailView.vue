@@ -398,8 +398,8 @@ watchEffect(() => {
 }
 
 .related-block {
-  margin-top: 72px;
-  padding-top: 52px;
+  margin-top: 48px;
+  padding-top: 36px;
   border-top: 1px solid var(--border);
 }
 

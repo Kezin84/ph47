@@ -840,13 +840,13 @@ watchEffect(() => {
   background: var(--metrics-bg);
   border-top: 1px solid var(--border-bronze);
   border-bottom: 1px solid var(--border);
-  padding: 42px 0;
+  padding: 28px 0;
 }
 
 .manifesto-band {
   position: relative;
   z-index: 1;
-  padding: 82px 0 36px;
+  padding: 48px 0 22px;
   background: var(--sec-cream-bg);
 }
 
@@ -944,7 +944,7 @@ watchEffect(() => {
 }
 
 .process-card {
-  padding: 34px 26px;
+  padding: 24px 22px;
   background: var(--process-card-bg);
   border: 1px solid var(--border-dark);
   border-top: 2px solid var(--border-bronze);
@@ -990,7 +990,7 @@ watchEffect(() => {
 }
 
 .pricing-card {
-  padding: 32px 26px;
+  padding: 24px 22px;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1108,15 +1108,15 @@ watchEffect(() => {
 }
 
 .estimator-card {
-  margin-top: 34px;
-  padding: 34px 32px;
+  margin-top: 24px;
+  padding: 26px 26px;
   background: var(--bg-surface);
   border: 1px solid var(--border-bronze);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.85fr);
-  gap: 36px;
+  gap: 28px;
   align-items: center;
 }
 
@@ -1316,7 +1316,7 @@ watchEffect(() => {
   z-index: 1;
   background: var(--cta-band-bg);
   border-top: 1px solid var(--border);
-  padding: 68px 0;
+  padding: 48px 0;
 }
 
 .cta-band__inner {
@@ -1415,7 +1415,7 @@ watchEffect(() => {
     padding: 22px 18px;
   }
   .cta-band {
-    padding: 52px 0;
+    padding: 36px 0;
   }
   .cta-band__actions {
     width: 100%;

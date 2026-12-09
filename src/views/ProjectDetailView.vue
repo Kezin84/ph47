@@ -400,8 +400,8 @@ watchEffect(() => {
 }
 
 .project-video-block {
-  margin-top: 44px;
-  padding-top: 34px;
+  margin-top: 32px;
+  padding-top: 24px;
   border-top: 1px solid var(--border);
 }
 
@@ -432,8 +432,8 @@ watchEffect(() => {
 }
 
 .related-block {
-  margin-top: 76px;
-  padding-top: 56px;
+  margin-top: 48px;
+  padding-top: 36px;
   border-top: 1px solid var(--border);
 }
 

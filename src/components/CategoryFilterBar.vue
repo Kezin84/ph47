@@ -241,7 +241,7 @@ onUnmounted(() => {
 
 <style scoped>
 .cat-desktop-bar.is-no-search {
-  margin-bottom: 30px;
+  margin-bottom: 22px;
 }
 
 .cat-mobile-bar {
