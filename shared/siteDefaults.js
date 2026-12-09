@@ -81,6 +81,17 @@ export function resolveGoogleMapEmbedUrl(settings = {}) {
   const mapLink = String(settings.mapLink || '').trim()
   if (/google\.[^/]+\/maps\/embed/i.test(mapLink)) return mapLink
 
+  // Exact Google Business Profile CID (e.g. 0x0:0xb2be10f90f90c4e1) -> pins exact studio location!
+  const cidHexMatch = mapLink.match(/0x[0-9a-f]+:0x([0-9a-f]+)/i)
+  if (cidHexMatch?.[1]) {
+    try {
+      const cidDec = BigInt(`0x${cidHexMatch[1]}`).toString()
+      return `https://maps.google.com/maps?cid=${cidDec}&z=16&output=embed`
+    } catch {
+      // fallback below
+    }
+  }
+
   // Extract @lat,lng from a normal Google Maps URL
   const coordMatch = mapLink.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
   if (coordMatch) {
@@ -120,7 +131,8 @@ export const DEFAULT_SITE_SETTINGS = {
   address: 'Studio PH_47 DESIGN — Tư vấn & Thi công Kiến trúc Toàn quốc',
   serviceArea: 'TP.HCM, Phú Yên, Đà Nẵng, Hà Nội & các tỉnh thành toàn quốc',
   workingHours: 'Thứ 2 – Thứ 7: 08:00 – 18:00',
-  mapLink: 'https://maps.google.com/?q=Tuy+Hoa+Phu+Yen+Vietnam',
+  mapLink:
+    'https://www.google.com/maps/place/PH47+DESIGN/data=!4m2!3m1!1s0x0:0xb2be10f90f90c4e1?sa=X&ved=1t:2428&hl=vi&ictx=111',
   mapEmbedUrl: '',
   facebookUrl: 'https://facebook.com',
   instagramUrl: 'https://instagram.com',

@@ -31,8 +31,14 @@ export function buildOptimizedCloudinaryUrl(secureUrl = '') {
 
 export function extractCloudinaryPublicId(url = '') {
   const clean = String(url || '').trim()
-  if (!clean.includes('res.cloudinary.com') || !clean.includes('/image/upload/')) return ''
-  const afterUpload = clean.split('/image/upload/')[1] || ''
+  if (!clean.includes('res.cloudinary.com')) return ''
+  const marker = clean.includes('/video/upload/')
+    ? '/video/upload/'
+    : clean.includes('/image/upload/')
+      ? '/image/upload/'
+      : ''
+  if (!marker) return ''
+  const afterUpload = clean.split(marker)[1] || ''
   // Strip optional transform segment(s) and version segment (/v123456/)
   const withoutTransforms = afterUpload.replace(/^(?:[^/]*[,_][^/]*\/)+/, '')
   const withoutVersion = withoutTransforms.replace(/^v\d+\//, '')

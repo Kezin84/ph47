@@ -100,6 +100,38 @@ function ph47DevMediaProxy(env) {
           }
         }
 
+        // 1b. Local dev Cloudinary signature generator (for direct browser video upload with progress)
+        if (req.url === '/api/sign-upload' && req.method === 'POST') {
+          try {
+            const cloudName = env.CLOUDINARY_CLOUD_NAME || ''
+            const apiKey = env.CLOUDINARY_API_KEY || ''
+            const apiSecret = env.CLOUDINARY_API_SECRET || ''
+            const firebaseApiKey = env.FIREBASE_API_KEY || ''
+
+            if (!cloudName || !apiKey || !apiSecret) {
+              return sendJson(res, 503, {
+                code: 'CLOUDINARY_NOT_CONFIGURED',
+                error: 'Thiếu CLOUDINARY_API_SECRET trong .env.local',
+              })
+            }
+
+            const adminUser = await verifyFirebaseAdminToken(
+              req.headers.authorization,
+              firebaseApiKey,
+            )
+            if (!adminUser) return sendJson(res, 401, { error: 'Phiên đăng nhập Admin không hợp lệ.' })
+
+            const body = await readJsonBody(req)
+            const rawFolder = String(body?.folder || 'videos').replace(/[^a-z0-9/_-]/gi, '') || 'videos'
+            const folder = `ph47/${rawFolder}`
+            const timestamp = String(Math.floor(Date.now() / 1000))
+            const signature = await signCloudinaryParams({ folder, timestamp }, apiSecret)
+            return sendJson(res, 200, { cloudName, apiKey, folder, timestamp, signature })
+          } catch (err) {
+            return sendJson(res, 500, { error: err?.message || 'Sign Error' })
+          }
+        }
+
         // 2. Local dev Cloudinary signed delete
         if (req.url === '/api/delete-image' && req.method === 'POST') {
           try {
@@ -116,6 +148,7 @@ function ph47DevMediaProxy(env) {
             if (!adminUser) return sendJson(res, 401, { error: 'Unauthorized' })
 
             const body = await readJsonBody(req)
+            const resourceType = body?.resourceType === 'video' ? 'video' : 'image'
             const publicId = String(body?.publicId || extractCloudinaryPublicId(body?.url || '')).trim()
             if (!publicId) return sendJson(res, 200, { ok: true })
 
@@ -129,7 +162,7 @@ function ph47DevMediaProxy(env) {
             form.append('signature', signature)
 
             const resp = await fetch(
-              `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`,
+              `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/destroy`,
               { method: 'POST', body: form },
             )
             const data = await resp.json().catch(() => ({}))

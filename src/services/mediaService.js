@@ -124,7 +124,7 @@ export async function uploadWebPImage(file, { folder = 'general', alt = '' } = {
   }
 }
 
-export async function deleteUploadedMedia(url = '', publicId = '') {
+export async function deleteUploadedMedia(url = '', publicId = '', resourceType = 'image') {
   const cleanUrl = String(url || '').trim()
 
   // 1. Delete Cloudinary asset via signed Worker API
@@ -139,7 +139,7 @@ export async function deleteUploadedMedia(url = '', publicId = '') {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
         },
-        body: JSON.stringify({ url: cleanUrl, publicId }),
+        body: JSON.stringify({ url: cleanUrl, publicId, resourceType }),
       })
     } catch {
       // Non-fatal cleanup error
@@ -155,5 +155,69 @@ export async function deleteUploadedMedia(url = '', publicId = '') {
     } catch {
       // ignore
     }
+  }
+}
+
+/**
+ * Signed direct-to-Cloudinary video upload with real-time progress callback (supports up to 100MB).
+ */
+export async function uploadCloudinaryVideo(file, { folder = 'videos', onProgress } = {}) {
+  const user = auth.currentUser
+  if (!user) throw new Error('Vui lòng đăng nhập Admin để tải video lên Cloudinary.')
+  const idToken = await user.getIdToken()
+
+  if (file.size > 95 * 1024 * 1024) {
+    throw new Error('Video vượt quá 95MB — vui lòng nén nhẹ trước khi tải lên.')
+  }
+
+  const signResp = await fetch('/api/sign-upload', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ folder }),
+  })
+  const signData = await signResp.json().catch(() => ({}))
+  if (!signResp.ok || !signData.signature) {
+    throw new Error(signData?.error || 'Không thể lấy chữ ký upload Cloudinary.')
+  }
+
+  const form = new FormData()
+  form.append('file', file)
+  form.append('api_key', signData.apiKey)
+  form.append('timestamp', signData.timestamp)
+  form.append('folder', signData.folder)
+  form.append('signature', signData.signature)
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(signData.cloudName)}/video/upload`
+
+  const uploadJson = await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', endpoint)
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && typeof onProgress === 'function') {
+        onProgress(Math.round((evt.loaded / evt.total) * 100))
+      }
+    }
+    xhr.onload = () => {
+      try {
+        const json = JSON.parse(xhr.responseText || '{}')
+        if (xhr.status >= 200 && xhr.status < 300 && json.secure_url) resolve(json)
+        else reject(new Error(json?.error?.message || 'Cloudinary từ chối tải video.'))
+      } catch {
+        reject(new Error('Phản hồi không hợp lệ từ Cloudinary.'))
+      }
+    }
+    xhr.onerror = () => reject(new Error('Lỗi kết nối mạng khi tải video lên Cloudinary.'))
+    xhr.send(form)
+  })
+
+  const optimizedUrl = uploadJson.secure_url.replace('/video/upload/', '/video/upload/f_auto,q_auto/')
+  return {
+    url: optimizedUrl,
+    publicId: uploadJson.public_id || '',
+    bytes: uploadJson.bytes || file.size,
+    duration: uploadJson.duration || 0,
   }
 }

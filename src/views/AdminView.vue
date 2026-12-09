@@ -98,7 +98,7 @@
         <div>
           <strong>Database Firebase hiện chưa có dữ liệu!</strong>
           <span>
-            Website đang hiển thị bộ dữ liệu mẫu mặc định (4 Dự án, 6 Sản phẩm, 3 Bài Blog SEO 100/100). Bấm nút bên cạnh để lưu toàn bộ vào Firebase RTDB rồi tùy chỉnh thoải mái.
+            Website đang hiển thị bộ dữ liệu mẫu mặc định (12 Dự án, 6 Sản phẩm, 3 Bài Blog SEO 100/100). Bấm nút bên cạnh để lưu toàn bộ vào Firebase RTDB rồi tùy chỉnh thoải mái.
           </span>
         </div>
         <button type="button" class="btn btn--primary btn--sm" :disabled="seeding" @click="handleSeed">
@@ -444,16 +444,16 @@
             </div>
           </div>
 
-          <div class="form-grid-2">
-            <div class="field">
-              <label>Quy mô hạng mục</label>
-              <input v-model="editingProject.scale" placeholder="Thiết kế Kiến trúc & Thi công Nội thất trọn gói" />
-            </div>
-            <div class="field">
-              <label>Link Video phối cảnh (Cloudinary MP4 — tùy chọn)</label>
-              <input v-model="editingProject.videoUrl" placeholder="https://res.cloudinary.com/.../video/upload/..." />
-            </div>
+          <div class="field">
+            <label>Quy mô hạng mục</label>
+            <input v-model="editingProject.scale" placeholder="Thiết kế Kiến trúc & Thi công Nội thất trọn gói" />
           </div>
+
+          <VideoUploader
+            v-model="editingProject.videoUrl"
+            label="Video phối cảnh công trình (Tùy chọn — upload trực tiếp lên Cloudinary)"
+            folder="videos"
+          />
 
           <div class="field">
             <label>Tóm tắt dự án</label>
@@ -958,6 +958,66 @@
             <input v-model="settingsForm.designPricingRange" placeholder="100.000 – 200.000 ₫ / m²" />
           </div>
 
+          <!-- 3-Tier Design Packages Editor (powers Homepage Pricing Cards & Area Estimator) -->
+          <div class="sub-card" style="margin-bottom: 22px">
+            <div class="sub-card__head">
+              <div>
+                <h4>Bảng 3 Gói Đơn giá Thiết kế &amp; Công cụ Khái toán theo m² (Trang chủ)</h4>
+                <small style="color: var(--ink-subtle)">
+                  Thanh kéo khái toán trên trang chủ sẽ tự động lấy Đơn giá tối thiểu &amp; tối đa (VNĐ/m²) ở đây để nhân với diện tích sàn khách nhập.
+                </small>
+              </div>
+            </div>
+
+            <div class="pkg-edit-grid">
+              <div v-for="(pkg, idx) in settingsForm.designPackages" :key="pkg.id || idx" class="pkg-edit-card">
+                <div class="pkg-edit-head">
+                  <strong>Gói {{ pkg.code || `0${idx + 1}` }}</strong>
+                  <label class="toggle-inline" style="margin-right: 0">
+                    <input
+                      type="radio"
+                      name="recommendedPkg"
+                      :checked="pkg.recommended"
+                      style="width: auto"
+                      @change="setRecommendedPkg(idx)"
+                    />
+                    Phổ biến nhất
+                  </label>
+                </div>
+                <div class="field">
+                  <label>Tên gói thiết kế</label>
+                  <input v-model="pkg.name" />
+                </div>
+                <div class="field">
+                  <label>Nhãn giá hiển thị</label>
+                  <input v-model="pkg.priceLabel" placeholder="140.000 – 160.000 ₫ / m²" />
+                </div>
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label>Giá Min (₫/m²)</label>
+                    <input v-model.number="pkg.minRate" type="number" step="5000" min="0" />
+                  </div>
+                  <div class="field">
+                    <label>Giá Max (₫/m²)</label>
+                    <input v-model.number="pkg.maxRate" type="number" step="5000" min="0" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Phù hợp công trình</label>
+                  <input v-model="pkg.suitableFor" />
+                </div>
+                <div class="field" style="margin-bottom: 0">
+                  <label>Quyền lợi (mỗi dòng 1 ý)</label>
+                  <textarea
+                    :value="(pkg.features || []).join('\n')"
+                    rows="4"
+                    @input="pkg.features = $event.target.value.split(/\r?\n/).filter(Boolean)"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="field">
             <label>SEO Title Trang chủ</label>
             <input v-model="settingsForm.seoTitle" />
@@ -1023,6 +1083,7 @@ import { auth } from '../firebase.js'
 import AdminLoginView from './AdminLoginView.vue'
 import BrandLogo from '../components/BrandLogo.vue'
 import MultiImageUploader from '../components/MultiImageUploader.vue'
+import VideoUploader from '../components/VideoUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
 import {
   useSiteStore,
@@ -1045,6 +1106,7 @@ import { uploadWebPImage } from '../services/mediaService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { slugifyVi, formatPriceVnd, formatDateVi, auditSeoPost } from '../../shared/blogSeo.js'
 import {
+  DEFAULT_SITE_SETTINGS,
   SOCIAL_PLATFORM_OPTIONS,
   getActiveSocialLinks,
   resolveGoogleMapEmbedUrl,
@@ -1067,9 +1129,16 @@ const toast = reactive({ text: '', type: 'ok' })
 const editingProduct = ref(null)
 const editingProject = ref(null)
 const editingPost = ref(null)
+function clonePackages(list) {
+  const src =
+    Array.isArray(list) && list.length ? list : DEFAULT_SITE_SETTINGS.designPackages
+  return src.map((p) => ({ ...p, features: Array.isArray(p.features) ? [...p.features] : [] }))
+}
+
 const settingsForm = reactive({
   ...store.settings,
   socialLinks: getActiveSocialLinks(store.settings).map((x) => ({ ...x })),
+  designPackages: clonePackages(store.settings.designPackages),
 })
 
 const newProdCat = reactive({ name: '', description: '' })
@@ -1097,7 +1166,16 @@ function syncSettingsForm(val) {
   const socialList = Array.isArray(val?.socialLinks)
     ? val.socialLinks.map((x) => ({ ...x }))
     : getActiveSocialLinks(val || {}).map((x) => ({ ...x }))
-  Object.assign(settingsForm, val || {}, { socialLinks: socialList })
+  Object.assign(settingsForm, val || {}, {
+    socialLinks: socialList,
+    designPackages: clonePackages(val?.designPackages),
+  })
+}
+
+function setRecommendedPkg(activeIdx) {
+  settingsForm.designPackages.forEach((p, i) => {
+    p.recommended = i === activeIdx
+  })
 }
 
 const effectiveOrigin = computed(() => getEffectiveOrigin(store.settings))
@@ -1580,12 +1658,27 @@ async function submitSettings() {
       }))
       .filter((x) => x.url)
 
+    const cleanedPackages = (settingsForm.designPackages || []).map((p, i) => ({
+      id: p.id || `pkg-${i + 1}`,
+      code: p.code || `0${i + 1}`,
+      name: String(p.name || '').trim(),
+      priceLabel: String(p.priceLabel || '').trim(),
+      minRate: Number(p.minRate) || 100000,
+      maxRate: Number(p.maxRate) || 200000,
+      recommended: Boolean(p.recommended),
+      suitableFor: String(p.suitableFor || '').trim(),
+      features: Array.isArray(p.features)
+        ? p.features.map((f) => String(f || '').trim()).filter(Boolean)
+        : [],
+    }))
+
     const zaloEntry = cleanedLinks.find((x) => x.platform === 'zalo' && x.enabled)
     const payload = {
       ...settingsForm,
       mapEmbedUrl: extractEmbedSrc(settingsForm.mapEmbedUrl || ''),
       zaloUrl: zaloEntry?.url || settingsForm.zaloUrl || '',
       socialLinks: cleanedLinks,
+      designPackages: cleanedPackages,
     }
     await saveSettings(payload)
     syncSettingsForm(store.settings)
@@ -1810,9 +1903,32 @@ async function submitSettings() {
 }
 
 .admin-body {
-  padding: 26px 28px 64px;
-  max-width: 1220px;
+  padding: 28px 34px 64px;
+  max-width: 100%;
   width: 100%;
+}
+
+.pkg-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pkg-edit-card {
+  padding: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.pkg-edit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--navy);
 }
 
 .admin-map-preview {
@@ -2150,8 +2266,8 @@ async function submitSettings() {
 
 .blog-editor-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 22px;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 26px;
   align-items: start;
 }
 
@@ -2265,6 +2381,12 @@ async function submitSettings() {
   margin: 4px 0 0;
   font-size: 0.84rem;
   color: var(--ink-muted);
+}
+
+@media (max-width: 1180px) {
+  .pkg-edit-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1080px) {

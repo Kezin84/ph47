@@ -707,6 +707,42 @@ async function handleCloudinaryUpload(request, env) {
   })
 }
 
+async function handleCloudinarySign(request, env) {
+  if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
+
+  const cloudName = String(env?.CLOUDINARY_CLOUD_NAME || '').trim()
+  const apiKey = String(env?.CLOUDINARY_API_KEY || '').trim()
+  const apiSecret = String(env?.CLOUDINARY_API_SECRET || '').trim()
+  const firebaseApiKey = String(env?.FIREBASE_API_KEY || '').trim()
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    return jsonResp(
+      {
+        code: 'CLOUDINARY_NOT_CONFIGURED',
+        error:
+          'Chưa cấu hình Secret CLOUDINARY_API_SECRET trên Cloudflare Workers (Settings → Variables and Secrets → Add Secret).',
+      },
+      503,
+    )
+  }
+
+  const adminUser = await verifyFirebaseAdminToken(
+    request.headers.get('Authorization'),
+    firebaseApiKey,
+  )
+  if (!adminUser) {
+    return jsonResp({ error: 'Phiên đăng nhập Admin không hợp lệ hoặc đã hết hạn.' }, 401)
+  }
+
+  const body = await request.json().catch(() => ({}))
+  const rawFolder = String(body?.folder || 'videos').replace(/[^a-z0-9/_-]/gi, '') || 'videos'
+  const folder = `ph47/${rawFolder}`
+  const timestamp = String(Math.floor(Date.now() / 1000))
+  const signature = await signCloudinaryParams({ folder, timestamp }, apiSecret)
+
+  return jsonResp({ cloudName, apiKey, folder, timestamp, signature })
+}
+
 async function handleCloudinaryDelete(request, env) {
   if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
 
@@ -726,6 +762,7 @@ async function handleCloudinaryDelete(request, env) {
   if (!adminUser) return jsonResp({ error: 'Unauthorized' }, 401)
 
   const body = await request.json().catch(() => ({}))
+  const resourceType = body?.resourceType === 'video' ? 'video' : 'image'
   const publicId = String(body?.publicId || extractCloudinaryPublicId(body?.url || '')).trim()
   if (!publicId) return jsonResp({ ok: true, skipped: true })
 
@@ -738,10 +775,13 @@ async function handleCloudinaryDelete(request, env) {
   form.append('timestamp', timestamp)
   form.append('signature', signature)
 
-  const resp = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`, {
-    method: 'POST',
-    body: form,
-  })
+  const resp = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/destroy`,
+    {
+      method: 'POST',
+      body: form,
+    },
+  )
   const data = await resp.json().catch(() => ({}))
   return jsonResp({ ok: resp.ok, result: data?.result || 'done' })
 }
@@ -751,9 +791,12 @@ export default {
     const url = new URL(request.url)
     const pathname = url.pathname
 
-    // 0. Authenticated Admin Media API (Signed Cloudinary Upload & Delete)
+    // 0. Authenticated Admin Media API (Signed Cloudinary Upload, Sign & Delete)
     if (pathname === '/api/upload-image') {
       return handleCloudinaryUpload(request, env)
+    }
+    if (pathname === '/api/sign-upload') {
+      return handleCloudinarySign(request, env)
     }
     if (pathname === '/api/delete-image') {
       return handleCloudinaryDelete(request, env)
