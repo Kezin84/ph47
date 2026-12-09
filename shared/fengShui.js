@@ -1,8 +1,10 @@
 /**
- * PH_47 DESIGN — Architectural Feng Shui (Bát Trạch Minh Cảnh & Ngũ Hành Nạp Âm) Engine
- * Supports Solo (1 homeowner) & Couple (2 partners) analysis with 6-language localization:
- *   vi, en, zh, ko, ja, de
- * Pure JS — zero external dependencies, 0ms runtime calculation.
+ * PH_47 DESIGN — Architectural Feng Shui (Bát Trạch Minh Cảnh, Ngũ Hành Nạp Âm & Hà Đồ) Engine
+ * Supports:
+ * - Exact Gregorian Date of Birth (Day/Month/Year) adjusted by Start of Spring (Lập Xuân ~ Feb 4)
+ * - Solo homeowner OR Couple with 3 ownership roles: Primary Partner 1, Primary Partner 2, or Co-owners (50/50)
+ * - Both Landed House (Villa / Townhouse) AND Apartment / Condo (Balcony + Entry Door + Floor Number Element)
+ * - 6 Languages: vi, en, zh, ko, ja, de
  */
 
 const CAN_LIST = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ']
@@ -26,7 +28,6 @@ const CHI_INTL = {
   de: ['Affe', 'Hahn', 'Hund', 'Schwein', 'Ratte', 'Büffel', 'Tiger', 'Hase', 'Drache', 'Schlange', 'Pferd', 'Ziege'],
 }
 
-// 30 Nạp Âm pairs covering the 60-year Sexagenary Cycle (starting from Giáp Tý = index 0)
 const NAP_AM_PAIRS = [
   { el: 'kim', vi: 'Hải Trung Kim', en: 'Gold in the Sea', zh: '海中金', ko: '해중금', ja: '海中金', de: 'Meeresgold (Metall)' },
   { el: 'hoa', vi: 'Lư Trung Hỏa', en: 'Fire in the Furnace', zh: '炉中火', ko: '노중화', ja: '炉中火', de: 'Ofenfeuer (Feuer)' },
@@ -63,6 +64,7 @@ const NAP_AM_PAIRS = [
 export const ELEMENTS = {
   kim: {
     key: 'kim',
+    floorDigits: [4, 9],
     label: { vi: 'Kim', en: 'Metal', zh: '金', ko: '금 (Metal)', ja: '金', de: 'Metall' },
     generates: 'thuy',
     generatedBy: 'tho',
@@ -93,6 +95,7 @@ export const ELEMENTS = {
   },
   moc: {
     key: 'moc',
+    floorDigits: [3, 8],
     label: { vi: 'Mộc', en: 'Wood', zh: '木', ko: '목 (Wood)', ja: '木', de: 'Holz' },
     generates: 'hoa',
     generatedBy: 'thuy',
@@ -113,16 +116,17 @@ export const ELEMENTS = {
       de: 'Zu viel kaltes Weiß mit spiegelndem Metall vermeiden (Metall schneidet Holz)',
     },
     materials: {
-      vi: 'Gỗ sồi / gỗ óc chó veneer tự nhiên, vải linen, mây đan tinh tế, đá xanh rêu, cây xanh giếng trời và hồ nước cảnh quan.',
-      en: 'Natural oak & walnut timber, raw linen textiles, refined rattan, forest-green stone, courtyard greenery & water features.',
-      zh: '天然橡木与胡桃木饰面、亚麻织物、精致藤编、墨绿石材、中庭绿植与水景。',
-      ko: '천연 오크·월넛 우드, 리넨 패브릭, 라탄 디테일, 딥그린 스톤, 실내 조경 및 수공간.',
-      ja: '天然オーク・ウォールナット材、リネン、ラタン、深緑の石材、中庭の植栽と水盤。',
-      de: 'Natur-Eiche & Nussbaum, Leinenstoffe, edles Rattan, Naturstein in Moosgrün, Innenhof-Grün.',
+      vi: 'Gỗ sồi / gỗ óc chó veneer tự nhiên, vải linen, mây đan tinh tế, đá xanh rêu, cây xanh giếng trời / ban công.',
+      en: 'Natural oak & walnut timber, raw linen textiles, refined rattan, forest-green stone, courtyard or balcony greenery.',
+      zh: '天然橡木与胡桃木饰面、亚麻织物、精致藤编、墨绿石材、中庭或阳台绿植。',
+      ko: '천연 오크·월넛 우드, 리넨 패브릭, 라탄 디테일, 딥그린 스톤, 실내·발코니 조경.',
+      ja: '天然オーク・ウォールナット材、リネン、ラタン、深緑の石材、中庭やバルコニーの植栽。',
+      de: 'Natur-Eiche & Nussbaum, Leinenstoffe, edles Rattan, Naturstein in Moosgrün, Balkon- & Innenhofgrün.',
     },
   },
   thuy: {
     key: 'thuy',
+    floorDigits: [1, 6],
     label: { vi: 'Thủy', en: 'Water', zh: '水', ko: '수 (Water)', ja: '水', de: 'Wasser' },
     generates: 'moc',
     generatedBy: 'kim',
@@ -153,6 +157,7 @@ export const ELEMENTS = {
   },
   hoa: {
     key: 'hoa',
+    floorDigits: [2, 7],
     label: { vi: 'Hỏa', en: 'Fire', zh: '火', ko: '화 (Fire)', ja: '火', de: 'Feuer' },
     generates: 'tho',
     generatedBy: 'moc',
@@ -183,6 +188,7 @@ export const ELEMENTS = {
   },
   tho: {
     key: 'tho',
+    floorDigits: [5, 0],
     label: { vi: 'Thổ', en: 'Earth', zh: '土', ko: '토 (Earth)', ja: '土', de: 'Erde' },
     generates: 'kim',
     generatedBy: 'hoa',
@@ -213,7 +219,14 @@ export const ELEMENTS = {
   },
 }
 
-// 8 Compass Directions clockwise from North (0 deg)
+const FLOOR_DIGIT_ELEMENT = {
+  1: 'thuy', 6: 'thuy',
+  2: 'hoa', 7: 'hoa',
+  3: 'moc', 8: 'moc',
+  4: 'kim', 9: 'kim',
+  5: 'tho', 0: 'tho',
+}
+
 export const DIRECTIONS = [
   { key: 'N', angle: 0, label: { vi: 'Bắc', en: 'North', zh: '正北', ko: '북쪽', ja: '北', de: 'Norden' }, short: { vi: 'B', en: 'N', zh: '北', ko: '북', ja: '北', de: 'N' } },
   { key: 'NE', angle: 45, label: { vi: 'Đông Bắc', en: 'Northeast', zh: '东北', ko: '북동쪽', ja: '北東', de: 'Nordost' }, short: { vi: 'ĐB', en: 'NE', zh: '东北', ko: '북동', ja: '北東', de: 'NO' } },
@@ -233,12 +246,12 @@ export const STAR_META = {
     label: { vi: 'Sinh Khí', en: 'Sheng Qi (Prosperity)', zh: '生气 (大吉)', ko: '생기 (대길)', ja: '生気 (大吉)', de: 'Sheng Qi (Wohlstand)' },
     short: { vi: 'Sinh Khí', en: 'Prosperity', zh: '生气', ko: '생기', ja: '生気', de: 'Wohlstand' },
     desc: {
-      vi: 'Cung tốt nhất — thu hút tài lộc, thăng tiến sự nghiệp, vượng khí cho cửa chính & phòng khách.',
-      en: 'Top auspicious sector — attracts prosperity, career growth, ideal for main entrance & living room.',
-      zh: '第一吉位 — 旺财运与事业晋升，最宜作大门与客厅朝向。',
-      ko: '최상 길방 — 재물운과 커리어 성장을 이끌며 현관·거실에 가장 좋습니다.',
-      ja: '最良の吉方位 — 財運と仕事運を高め、玄関・リビングに最適です。',
-      de: 'Beste Richtung — fördert Wohlstand & Erfolg, ideal für Haupteingang & Wohnzimmer.',
+      vi: 'Cung tốt nhất — thu hút tài lộc, thăng tiến sự nghiệp, vượng khí cho cửa chính, ban công & phòng khách.',
+      en: 'Top auspicious sector — attracts prosperity, career growth, ideal for main entrance, balcony & living room.',
+      zh: '第一吉位 — 旺财运与事业晋升，最宜作大门、主阳台与客厅朝向。',
+      ko: '최상 길방 — 재물운과 커리어 성장을 이끌며 현관·발코니·거실에 가장 좋습니다.',
+      ja: '最良の吉方位 — 財運と仕事運を高め、玄関・バルコニー・リビングに最適です。',
+      de: 'Beste Richtung — fördert Wohlstand & Erfolg, ideal für Eingang, Balkon & Wohnzimmer.',
     },
   },
   thienY: {
@@ -248,7 +261,7 @@ export const STAR_META = {
     label: { vi: 'Thiên Y', en: 'Tian Yi (Health)', zh: '天医 (上吉)', ko: '천의 (상길)', ja: '天医 (上吉)', de: 'Tian Yi (Gesundheit)' },
     short: { vi: 'Thiên Y', en: 'Health', zh: '天医', ko: '천의', ja: '天医', de: 'Gesundheit' },
     desc: {
-      vi: 'Cung sức khỏe & quý nhân — lý tưởng cho phòng ngủ chính, không gian nghỉ dưỡng và hướng cửa.',
+      vi: 'Cung sức khỏe & quý nhân — lý tưởng cho phòng ngủ chính, không gian nghỉ dưỡng và hướng đón nắng.',
       en: 'Health & benefactor sector — ideal for master bedroom, restorative rest & positive support.',
       zh: '健康与贵人位 — 最宜主卧与休憩空间，助身心安康。',
       ko: '건강·귀인 방위 — 안방과 휴식 공간, 침대 방향에 탁월합니다.',
@@ -294,7 +307,7 @@ export const STAR_META = {
     short: { vi: 'Họa Hại', en: 'Friction', zh: '祸害', ko: '화해', ja: '禍害', de: 'Reibung' },
     desc: {
       vi: 'Cung xấu nhẹ — dễ phát sinh chuyện vặt, nên dùng làm kho, nhà vệ sinh hoặc đặt tọa bếp.',
-      en: 'Minor unfavorable sector — better assigned to storage, utility room, or stove placement (facing good).',
+      en: 'Minor unfavorable sector — better assigned to storage, utility room, or stove base.',
       zh: '轻微不利位 — 宜规划为储藏室、卫生间或灶台坐位（坐凶朝吉）。',
       ko: '가벼운 흉방 — 수납공간·욕실 또는 주방 조리대 배치로 활용하기 좋습니다.',
       ja: '軽微な凶方位 — 収納・水回り、または「坐凶向吉」のキッチン配置に適します。',
@@ -309,7 +322,7 @@ export const STAR_META = {
     short: { vi: 'Lục Sát', en: 'Disruption', zh: '六煞', ko: '육살', ja: '六殺', de: 'Unruhe' },
     desc: {
       vi: 'Cung dễ xáo trộn cảm xúc — hạn chế mở cửa chính/đầu giường, phù hợp bố trí khu kỹ thuật & WC.',
-      en: 'Emotional disruption sector — avoid main door or bedhead; ideal for WC, laundry & service zones.',
+      en: 'Emotional disruption sector — avoid main door or bedhead; ideal for WC & service zones.',
       zh: '易生口舌波折位 — 不宜主门与床头，适合卫生间及功能区。',
       ko: '갈등 유발 방위 — 현관·침실은 피하고 욕실·다용도실 배치에 적합합니다.',
       ja: '不和を招きやすい方位 — 玄関・寝室は避け、水回りや設備室に配置します。',
@@ -324,7 +337,7 @@ export const STAR_META = {
     short: { vi: 'Ngũ Quỷ', en: 'Turbulence', zh: '五鬼', ko: '오귀', ja: '五鬼', de: 'Turbulenz' },
     desc: {
       vi: 'Cung hao tài & bất an — rất tốt khi đặt tọa bếp (lửa áp hung) quay miệng về hướng Sinh Khí / Thiên Y.',
-      en: 'Turbulence sector — avoid entrances, yet ideal for stove base ("suppressing bad with fire") facing good.',
+      en: 'Turbulence sector — avoid entrances, yet ideal for stove base facing an auspicious direction.',
       zh: '易耗财动荡位 — 忌开正门，最宜灶台坐压并朝向吉方以化煞。',
       ko: '손재·불안 방위 — 주출입구는 피하되 주방 화구 좌향(좌흉향길)으로 제압하면 좋습니다.',
       ja: '不安定な方位 — 玄関は避け、キッチンを配置して吉方位へ向けると調和します。',
@@ -338,81 +351,27 @@ export const STAR_META = {
     label: { vi: 'Tuyệt Mệnh', en: 'Jue Ming (Severe Block)', zh: '绝命 (最凶)', ko: '절명 (최흉)', ja: '絶命 (最凶)', de: 'Jue Ming (Blockade)' },
     short: { vi: 'Tuyệt Mệnh', en: 'Avoid', zh: '绝命', ko: '절명', ja: '絶命', de: 'Meiden' },
     desc: {
-      vi: 'Cung xấu nhất — tránh hướng cửa chính & phòng ngủ; nếu lỡ mua đất hướng này cần hóa giải kiến trúc kỹ.',
-      en: 'Most unfavorable sector — avoid main door & bedroom; if land faces here, apply architectural remedies.',
+      vi: 'Cung xấu nhất — tránh hướng cửa chính & phòng ngủ; nếu nhà/căn hộ hướng này cần hóa giải kiến trúc kỹ.',
+      en: 'Most unfavorable sector — avoid main door & bedroom; apply architectural remedies if unavoidable.',
       zh: '最不利方位 — 避免大门与主卧朝此方向；若已购房需通过玄关与布局化解。',
-      ko: '최악의 흉방 — 현관과 침실을 피하고, 불가피할 경우 중문·파티션 등 건축적 보완이 필요합니다.',
+      ko: '최악의 흉방 — 현관과 침실을 피하고, 불가피할 경우 건축적 보완이 필요합니다.',
       ja: '最も避けるべき方位 — 玄関・寝室を避け、既存物件では間取り・パーティションで調整します。',
       de: 'Ungünstigste Richtung — Eingang & Schlafzimmer meiden; bei Bestand architektonisch ausgleichen.',
     },
   },
 }
 
-// Bát Trạch Minh Cảnh exact lookup table per Kua number (1,2,3,4,6,7,8,9)
 const KUA_DATA = {
-  1: {
-    kua: 1,
-    group: 'east',
-    trigram: { vi: 'Khảm', en: 'Kan (Water)', zh: '坎卦', ko: '감궁 (坎)', ja: '坎 (かん)', de: 'Kan (Wasser)' },
-    el: 'thuy',
-    dirs: { SE: 'sinhKhi', E: 'thienY', S: 'dienNien', N: 'phucVi', W: 'hoaHai', NW: 'lucSat', NE: 'nguQuy', SW: 'tuyetMenh' },
-  },
-  2: {
-    kua: 2,
-    group: 'west',
-    trigram: { vi: 'Khôn', en: 'Kun (Earth)', zh: '坤卦', ko: '곤궁 (坤)', ja: '坤 (こん)', de: 'Kun (Erde)' },
-    el: 'tho',
-    dirs: { NE: 'sinhKhi', W: 'thienY', NW: 'dienNien', SW: 'phucVi', E: 'hoaHai', S: 'lucSat', SE: 'nguQuy', N: 'tuyetMenh' },
-  },
-  3: {
-    kua: 3,
-    group: 'east',
-    trigram: { vi: 'Chấn', en: 'Zhen (Wood)', zh: '震卦', ko: '진궁 (震)', ja: '震 (しん)', de: 'Zhen (Holz)' },
-    el: 'moc',
-    dirs: { S: 'sinhKhi', N: 'thienY', SE: 'dienNien', E: 'phucVi', SW: 'hoaHai', NE: 'lucSat', NW: 'nguQuy', W: 'tuyetMenh' },
-  },
-  4: {
-    kua: 4,
-    group: 'east',
-    trigram: { vi: 'Tốn', en: 'Xun (Wood)', zh: '巽卦', ko: '손궁 (巽)', ja: '巽 (そん)', de: 'Xun (Holz)' },
-    el: 'moc',
-    dirs: { N: 'sinhKhi', S: 'thienY', E: 'dienNien', SE: 'phucVi', NW: 'hoaHai', W: 'lucSat', SW: 'nguQuy', NE: 'tuyetMenh' },
-  },
-  6: {
-    kua: 6,
-    group: 'west',
-    trigram: { vi: 'Càn', en: 'Qian (Metal)', zh: '乾卦', ko: '건궁 (乾)', ja: '乾 (けん)', de: 'Qian (Metall)' },
-    el: 'kim',
-    dirs: { W: 'sinhKhi', NE: 'thienY', SW: 'dienNien', NW: 'phucVi', SE: 'hoaHai', N: 'lucSat', E: 'nguQuy', S: 'tuyetMenh' },
-  },
-  7: {
-    kua: 7,
-    group: 'west',
-    trigram: { vi: 'Đoài', en: 'Dui (Metal)', zh: '兑卦', ko: '태궁 (兌)', ja: '兌 (だ)', de: 'Dui (Metall)' },
-    el: 'kim',
-    dirs: { NW: 'sinhKhi', SW: 'thienY', NE: 'dienNien', W: 'phucVi', N: 'hoaHai', SE: 'lucSat', S: 'nguQuy', E: 'tuyetMenh' },
-  },
-  8: {
-    kua: 8,
-    group: 'west',
-    trigram: { vi: 'Cấn', en: 'Gen (Earth)', zh: '艮卦', ko: '간궁 (艮)', ja: '艮 (ごん)', de: 'Gen (Erde)' },
-    el: 'tho',
-    dirs: { SW: 'sinhKhi', NW: 'thienY', W: 'dienNien', NE: 'phucVi', S: 'hoaHai', E: 'lucSat', N: 'nguQuy', SE: 'tuyetMenh' },
-  },
-  9: {
-    kua: 9,
-    group: 'east',
-    trigram: { vi: 'Ly', en: 'Li (Fire)', zh: '离卦', ko: '이궁 (離)', ja: '離 (り)', de: 'Li (Feuer)' },
-    el: 'hoa',
-    dirs: { E: 'sinhKhi', SE: 'thienY', N: 'dienNien', S: 'phucVi', NE: 'hoaHai', SW: 'lucSat', W: 'nguQuy', NW: 'tuyetMenh' },
-  },
+  1: { kua: 1, group: 'east', trigram: { vi: 'Khảm', en: 'Kan (Water)', zh: '坎卦', ko: '감궁 (坎)', ja: '坎 (かん)', de: 'Kan (Wasser)' }, el: 'thuy', dirs: { SE: 'sinhKhi', E: 'thienY', S: 'dienNien', N: 'phucVi', W: 'hoaHai', NW: 'lucSat', NE: 'nguQuy', SW: 'tuyetMenh' } },
+  2: { kua: 2, group: 'west', trigram: { vi: 'Khôn', en: 'Kun (Earth)', zh: '坤卦', ko: '곤궁 (坤)', ja: '坤 (こん)', de: 'Kun (Erde)' }, el: 'tho', dirs: { NE: 'sinhKhi', W: 'thienY', NW: 'dienNien', SW: 'phucVi', E: 'hoaHai', S: 'lucSat', SE: 'nguQuy', N: 'tuyetMenh' } },
+  3: { kua: 3, group: 'east', trigram: { vi: 'Chấn', en: 'Zhen (Wood)', zh: '震卦', ko: '진궁 (震)', ja: '震 (しん)', de: 'Zhen (Holz)' }, el: 'moc', dirs: { S: 'sinhKhi', N: 'thienY', SE: 'dienNien', E: 'phucVi', SW: 'hoaHai', NE: 'lucSat', NW: 'nguQuy', W: 'tuyetMenh' } },
+  4: { kua: 4, group: 'east', trigram: { vi: 'Tốn', en: 'Xun (Wood)', zh: '巽卦', ko: '손궁 (巽)', ja: '巽 (そん)', de: 'Xun (Holz)' }, el: 'moc', dirs: { N: 'sinhKhi', S: 'thienY', E: 'dienNien', SE: 'phucVi', NW: 'hoaHai', W: 'lucSat', SW: 'nguQuy', NE: 'tuyetMenh' } },
+  6: { kua: 6, group: 'west', trigram: { vi: 'Càn', en: 'Qian (Metal)', zh: '乾卦', ko: '건궁 (乾)', ja: '乾 (けん)', de: 'Qian (Metall)' }, el: 'kim', dirs: { W: 'sinhKhi', NE: 'thienY', SW: 'dienNien', NW: 'phucVi', SE: 'hoaHai', N: 'lucSat', E: 'nguQuy', S: 'tuyetMenh' } },
+  7: { kua: 7, group: 'west', trigram: { vi: 'Đoài', en: 'Dui (Metal)', zh: '兑卦', ko: '태궁 (兌)', ja: '兌 (だ)', de: 'Dui (Metall)' }, el: 'kim', dirs: { NW: 'sinhKhi', SW: 'thienY', NE: 'dienNien', W: 'phucVi', N: 'hoaHai', SE: 'lucSat', S: 'nguQuy', E: 'tuyetMenh' } },
+  8: { kua: 8, group: 'west', trigram: { vi: 'Cấn', en: 'Gen (Earth)', zh: '艮卦', ko: '간궁 (艮)', ja: '艮 (ごん)', de: 'Gen (Erde)' }, el: 'tho', dirs: { SW: 'sinhKhi', NW: 'thienY', W: 'dienNien', NE: 'phucVi', S: 'hoaHai', E: 'lucSat', N: 'nguQuy', SE: 'tuyetMenh' } },
+  9: { kua: 9, group: 'east', trigram: { vi: 'Ly', en: 'Li (Fire)', zh: '离卦', ko: '이궁 (離)', ja: '離 (り)', de: 'Li (Feuer)' }, el: 'hoa', dirs: { E: 'sinhKhi', SE: 'thienY', N: 'dienNien', S: 'phucVi', NE: 'hoaHai', SW: 'lucSat', W: 'nguQuy', NW: 'tuyetMenh' } },
 }
 
-// Tam Tai lookup by Chi index (0=Thân .. 11=Mùi)
-// Thân(0)-Tý(4)-Thìn(8) -> Dần(6), Mão(7), Thìn(8)
-// Dần(6)-Ngọ(10)-Tuất(2) -> Thân(0), Dậu(1), Tuất(2)
-// Tỵ(9)-Dậu(1)-Sửu(5) -> Hợi(3), Tý(4), Sửu(5)
-// Hợi(3)-Mão(7)-Mùi(11) -> Tỵ(9), Ngọ(10), Mùi(11)
 const TAM_TAI_MAP = {
   0: [6, 7, 8], 4: [6, 7, 8], 8: [6, 7, 8],
   6: [0, 1, 2], 10: [0, 1, 2], 2: [0, 1, 2],
@@ -421,12 +380,12 @@ const TAM_TAI_MAP = {
 }
 
 const HOANG_OC_PALACES = [
-  { good: true, label: { vi: 'Nhất Cát (Tốt — an cư hanh thông)', en: 'First Auspicious (Great for homebuilding)', zh: '一吉（宜建宅安居）', ko: '일길 (건축 길년)', ja: '一吉（新築に最適）', de: 'Sehr günstig (Guter Hausbau)' } },
-  { good: true, label: { vi: 'Nhị Nghi (Tốt — hưng vượng giàu sang)', en: 'Second Prosperity (Thriving household)', zh: '二宜（家宅兴旺）', ko: '이의 (번영의 해)', ja: '二宜（繁栄の年）', de: 'Günstig (Wohlstand)' } },
-  { good: false, label: { vi: 'Tam Địa Sát (Phạm — bất lợi sức khỏe)', en: 'Third Restriction (Unfavorable for health)', zh: '三地煞（不利健康）', ko: '삼지살 (건강 주의)', ja: '三地殺（健康面に注意）', de: 'Ungünstig (Gesundheit achten)' } },
+  { good: true, label: { vi: 'Nhất Cát (Tốt — an cư hanh thông)', en: 'First Auspicious (Great)', zh: '一吉（宜建宅安居）', ko: '일길 (건축 길년)', ja: '一吉（新築に最適）', de: 'Sehr günstig' } },
+  { good: true, label: { vi: 'Nhị Nghi (Tốt — hưng vượng giàu sang)', en: 'Second Prosperity (Thriving)', zh: '二宜（家宅兴旺）', ko: '이의 (번영의 해)', ja: '二宜（繁栄の年）', de: 'Günstig (Wohlstand)' } },
+  { good: false, label: { vi: 'Tam Địa Sát (Phạm — bất lợi sức khỏe)', en: 'Third Restriction (Health caution)', zh: '三地煞（不利健康）', ko: '삼지살 (건강 주의)', ja: '三地殺（健康面に注意）', de: 'Ungünstig (Gesundheit)' } },
   { good: true, label: { vi: 'Tứ Tấn Tài (Tốt — phúc lộc tràn đầy)', en: 'Fourth Wealth (Abundant fortune)', zh: '四进财（福禄盈门）', ko: '사진재 (재물운 상승)', ja: '四進財（財運上昇）', de: 'Sehr günstig (Wohlstand)' } },
-  { good: false, label: { vi: 'Ngũ Thọ Tử (Phạm — dễ chia rẽ bất hòa)', en: 'Fifth Friction (Prone to disharmony)', zh: '五受死（易生分歧）', ko: '오수사 (불화 주의)', ja: '五受死（不和に注意）', de: 'Ungünstig (Spannungen)' } },
-  { good: false, label: { vi: 'Lục Hoang Ốc (Phạm — khó thành đạt)', en: 'Sixth Barren House (Avoid groundbreaking)', zh: '六荒屋（不宜动土）', ko: '육황옥 (착공 피함)', ja: '六荒屋（着工は控えめに）', de: 'Ungünstig (Baubeginn meiden)' } },
+  { good: false, label: { vi: 'Ngũ Thọ Tử (Phạm — dễ chia rẽ bất hòa)', en: 'Fifth Friction (Disharmony risk)', zh: '五受死（易生分歧）', ko: '오수사 (불화 주의)', ja: '五受死（不和に注意）', de: 'Ungünstig (Spannungen)' } },
+  { good: false, label: { vi: 'Lục Hoang Ốc (Phạm — khó thành đạt)', en: 'Sixth Barren House (Avoid)', zh: '六荒屋（不宜动土）', ko: '육황옥 (착공 피함)', ja: '六荒屋（着工控えめ）', de: 'Ungünstig (Meiden)' } },
 ]
 
 const KIM_LAU_TYPES = {
@@ -447,11 +406,52 @@ export function getDirectionLabel(dirKey, lang = 'vi') {
   return found ? pickLang(found.label, lang) : dirKey
 }
 
+export function daysInGregorianMonth(month, year) {
+  return new Date(Number(year) || 1990, Number(month) || 1, 0).getDate()
+}
+
 /**
- * Computes full personal Bát Trạch & Ngũ Hành profile from Gregorian birth year & gender.
+ * In traditional Bát Trạch / Four Pillars Feng Shui, the energy year transitions at
+ * Start of Spring (Lập Xuân, approx. February 4 Gregorian).
  */
-export function calculatePersonProfile(birthYear, gender = 'male', lang = 'vi') {
-  const year = Math.min(2050, Math.max(1920, Math.round(Number(birthYear) || 1990)))
+export function resolveFengShuiYear(day, month, year) {
+  const y = Math.min(2050, Math.max(1920, Math.round(Number(year) || 1990)))
+  const m = Math.min(12, Math.max(1, Math.round(Number(month) || 6)))
+  const maxD = daysInGregorianMonth(m, y)
+  const d = Math.min(maxD, Math.max(1, Math.round(Number(day) || 15)))
+  const beforeLapXuan = m === 1 || (m === 2 && d < 4)
+  return {
+    birthDay: d,
+    birthMonth: m,
+    birthYear: y,
+    effectiveYear: beforeLapXuan ? y - 1 : y,
+    adjustedByLapXuan: beforeLapXuan,
+    birthDateText: `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`,
+  }
+}
+
+/**
+ * Computes full personal Bát Trạch & Ngũ Hành profile from exact birth date (or year) & gender.
+ */
+export function calculatePersonProfile(input, genderArg = 'male', langArg = 'vi') {
+  let birthDay = 15
+  let birthMonth = 6
+  let birthYear = 1990
+  let gender = genderArg
+  let lang = langArg
+
+  if (input && typeof input === 'object') {
+    birthDay = input.day ?? 15
+    birthMonth = input.month ?? 6
+    birthYear = input.year ?? 1990
+    gender = input.gender || genderArg || 'male'
+    lang = typeof genderArg === 'string' && !['male', 'female'].includes(genderArg) ? genderArg : langArg
+  } else {
+    birthYear = Number(input) || 1990
+  }
+
+  const resolved = resolveFengShuiYear(birthDay, birthMonth, birthYear)
+  const year = resolved.effectiveYear
   const isMale = gender !== 'female'
 
   const canIdx = ((year % 10) + 10) % 10
@@ -465,8 +465,7 @@ export function calculatePersonProfile(birthYear, gender = 'male', lang = 'vi') 
   const napAmObj = NAP_AM_PAIRS[Math.floor(cycle60 / 2)] || NAP_AM_PAIRS[0]
   const element = ELEMENTS[napAmObj.el]
 
-  // Exact universal Kua formula valid across 1900–2099
-  const digitSum = (((year - 1) % 9) + 9) % 9 + 1
+  const digitSum = ((((year - 1) % 9) + 9) % 9) + 1
   let kuaNum
   if (isMale) {
     kuaNum = (11 - digitSum) % 9
@@ -504,6 +503,7 @@ export function calculatePersonProfile(birthYear, gender = 'male', lang = 'vi') 
       : pickLang({ vi: 'Tây Tứ Mệnh', en: 'West Life Group', zh: '西四命', ko: '서사명 (西四命)', ja: '西四命', de: 'West-Lebensgruppe' }, lang)
 
   return {
+    ...resolved,
     year,
     gender: isMale ? 'male' : 'female',
     canIdx,
@@ -528,11 +528,8 @@ export function calculatePersonProfile(birthYear, gender = 'male', lang = 'vi') 
   }
 }
 
-/**
- * Checks traditional Vietnamese construction auspiciousness (Tam Tai, Kim Lâu, Hoang Ốc).
- */
-export function evaluateBuildYear(birthYear, buildYear, lang = 'vi') {
-  const bYear = Number(birthYear) || 1990
+export function evaluateBuildYear(effectiveBirthYear, buildYear, lang = 'vi') {
+  const bYear = Number(effectiveBirthYear) || 1990
   const targetYear = Number(buildYear) || new Date().getFullYear()
   const lunarAge = Math.max(1, targetYear - bYear + 1)
 
@@ -549,8 +546,6 @@ export function evaluateBuildYear(birthYear, buildYear, lang = 'vi') {
   const hoangOcBad = !hoPalace.good
 
   const violations = (tamTaiBad ? 1 : 0) + (kimLauBad ? 1 : 0) + (hoangOcBad ? 1 : 0)
-  const isGreat = violations === 0
-
   return {
     targetYear,
     lunarAge,
@@ -560,24 +555,26 @@ export function evaluateBuildYear(birthYear, buildYear, lang = 'vi') {
     hoangOcBad,
     hoangOcLabel: pickLang(hoPalace.label, lang),
     violations,
-    isGreat,
+    isGreat: violations === 0,
   }
 }
 
-export function findNextGoodBuildYears(birthYear, startYear, count = 3, lang = 'vi') {
+export function findNextGoodBuildYears(effectiveBirthYear, startYear, count = 3, lang = 'vi') {
   const results = []
   const base = Number(startYear) || new Date().getFullYear()
   for (let y = base; y <= base + 20 && results.length < count; y += 1) {
-    const check = evaluateBuildYear(birthYear, y, lang)
-    if (check.isGreat) results.push(y)
+    if (evaluateBuildYear(effectiveBirthYear, y, lang).isGreat) results.push(y)
   }
   return results
 }
 
 /**
- * Analyzes Five-Element compatibility and Bát Trạch directional synergy for a Couple (2 partners).
+ * Analyzes Couple compatibility with 3 explicit ownership roles:
+ *   'p1'   -> Partner 1 is Primary Homeowner
+ *   'p2'   -> Partner 2 is Primary Homeowner
+ *   'both' -> Co-owners (50/50 balanced priority, strictly penalizing Tuyệt Mệnh for either partner)
  */
-export function analyzeCoupleCompatibility(p1, p2, lang = 'vi') {
+export function analyzeCoupleCompatibility(p1, p2, lang = 'vi', ownerRole = 'p1') {
   const e1 = ELEMENTS[p1.elementKey]
   const e2 = ELEMENTS[p2.elementKey]
 
@@ -594,37 +591,61 @@ export function analyzeCoupleCompatibility(p1, p2, lang = 'vi') {
   } else if (e1.overcomes === e2.key || e2.overcomes === e1.key) {
     elementRelation = 'clashing'
     elementScore = 68
-    // Find mediating bridge element (A overcomes B -> C where A generates C and C generates B)
     const dominant = e1.overcomes === e2.key ? e1 : e2
     bridgeElementKey = dominant.generates
   }
 
   const sameGroup = p1.group === p2.group
   const totalScore = Math.round((elementScore + (sameGroup ? 98 : 74)) / 2)
+  const primary = ownerRole === 'p2' ? p2 : p1
+  const secondary = ownerRole === 'p2' ? p1 : p2
 
-  // Combine directional rankings across both partners
   const combinedDirections = DIRECTIONS.map((d) => {
     const d1 = p1.directions.find((x) => x.key === d.key)
     const d2 = p2.directions.find((x) => x.key === d.key)
-    const combinedRank = (d1?.rank || 0) + (d2?.rank || 0)
+    const r1 = d1?.rank || 0
+    const r2 = d2?.rank || 0
     const bothGood = Boolean(d1?.good && d2?.good)
     const oneGood = Boolean(d1?.good || d2?.good)
+    const hasSevereClash = d1?.starKey === 'tuyetMenh' || d2?.starKey === 'tuyetMenh'
+
+    let priorityScore = r1 + r2
+    if (ownerRole === 'p1') {
+      priorityScore = r1 * 2.2 + r2 * 0.8 + (d1?.good ? 8 : 0)
+    } else if (ownerRole === 'p2') {
+      priorityScore = r2 * 2.2 + r1 * 0.8 + (d2?.good ? 8 : 0)
+    } else {
+      // Co-owners 50/50: heavily reward bothGood, penalize Tuyệt Mệnh for either person
+      priorityScore = r1 + r2 + (bothGood ? 12 : 0) - (hasSevereClash ? 6 : 0)
+    }
+
+    const isRecommended =
+      ownerRole === 'both'
+        ? sameGroup
+          ? bothGood
+          : oneGood && !hasSevereClash
+        : ownerRole === 'p2'
+          ? Boolean(d2?.good)
+          : Boolean(d1?.good)
+
     return {
       ...d,
       dirLabel: pickLang(d.label, lang),
       dirShort: pickLang(d.short, lang),
       p1Star: d1,
       p2Star: d2,
-      combinedRank,
+      combinedRank: r1 + r2,
+      priorityScore,
       bothGood,
       oneGood,
-      good: sameGroup ? bothGood : Boolean(d1?.good),
+      hasSevereClash,
+      good: isRecommended,
     }
   })
 
   const bestSharedDirs = [...combinedDirections]
-    .filter((d) => (sameGroup ? d.bothGood : d.p1Star.good))
-    .sort((a, b) => b.combinedRank - a.combinedRank)
+    .sort((a, b) => b.priorityScore - a.priorityScore)
+    .slice(0, 4)
 
   const elementRelationLabel = {
     generating: pickLang({ vi: 'Tương Sinh Đại Cát', en: 'Mutually Generating (Ideal)', zh: '五行相生（大吉）', ko: '오행 상생 (최상)', ja: '五行相生（大吉）', de: 'Harmonisch Nährend (Ideal)' }, lang),
@@ -634,12 +655,10 @@ export function analyzeCoupleCompatibility(p1, p2, lang = 'vi') {
   }[elementRelation]
 
   const bridgeEl = bridgeElementKey ? ELEMENTS[bridgeElementKey] : null
-
   const paletteSwatches = bridgeEl
     ? [...bridgeEl.swatches.slice(0, 2), e1.swatches[0], e2.swatches[0]]
     : [...e1.swatches.slice(0, 2), ...e2.swatches.slice(0, 2)]
 
-  // Deduplicate swatches by hex
   const uniqueSwatches = []
   const seenHex = new Set()
   for (const sw of paletteSwatches) {
@@ -650,6 +669,9 @@ export function analyzeCoupleCompatibility(p1, p2, lang = 'vi') {
   }
 
   return {
+    ownerRole,
+    primary,
+    secondary,
     sameGroup,
     elementRelation,
     elementRelationLabel,
@@ -663,117 +685,303 @@ export function analyzeCoupleCompatibility(p1, p2, lang = 'vi') {
 }
 
 /**
- * Evaluates a specific existing house/land facing direction and provides non-superstitious
- * contemporary architectural remedies if unfavorable.
+ * Evaluates a Landed House facing direction (Main Door / Facade).
  */
-export function evaluateHouseDirection(dirKey, p1, p2 = null, lang = 'vi') {
+export function evaluateHouseDirection(dirKey, p1, p2 = null, lang = 'vi', ownerRole = 'p1') {
   if (!dirKey) return null
+  const primary = p2 && ownerRole === 'p2' ? p2 : p1
+  const secondary = p2 ? (ownerRole === 'p2' ? p1 : p2) : null
+
   const d1 = p1.directions.find((d) => d.key === dirKey)
   if (!d1) return null
   const d2 = p2 ? p2.directions.find((d) => d.key === dirKey) : null
+  const dPrimary = primary.directions.find((d) => d.key === dirKey)
   const dirLabel = getDirectionLabel(dirKey, lang)
 
   const bothGood = d2 ? d1.good && d2.good : d1.good
   const splitMatch = d2 ? d1.good !== d2.good : false
+  const hasTuyetMenh = d1.starKey === 'tuyetMenh' || d2?.starKey === 'tuyetMenh'
 
   let status = 'great'
   let stars = 5
   if (bothGood) {
-    status = d1.rank >= 3 ? 'great' : 'good'
-    stars = d1.rank >= 3 ? 5 : 4
+    status = dPrimary.rank >= 3 ? 'great' : 'good'
+    stars = dPrimary.rank >= 3 ? 5 : 4
   } else if (splitMatch) {
-    status = 'mixed'
-    stars = 3
+    if (ownerRole === 'both') {
+      status = hasTuyetMenh ? 'remedy' : 'mixed'
+      stars = hasTuyetMenh ? 3 : 4
+    } else {
+      status = dPrimary.good ? 'good' : 'mixed'
+      stars = dPrimary.good ? 4 : 3
+    }
   } else {
-    status = d1.rank <= -3 ? 'remedy-strong' : 'remedy'
-    stars = d1.rank <= -3 ? 2 : 3
+    status = dPrimary.rank <= -3 ? 'remedy-strong' : 'remedy'
+    stars = dPrimary.rank <= -3 ? 2 : 3
   }
 
   const remedyTips = []
   if (status === 'great' || status === 'good') {
     remedyTips.push(
       pickLang({
-        vi: `Hướng ${dirLabel} rơi vào cung ${d1.starLabel} — rất thuận lợi để mở cửa chính đón sinh khí tự nhiên, tối ưu thông gió chéo và ánh sáng ban ngày.`,
-        en: `${dirLabel} aligns with ${d1.starLabel} — ideal for opening the main entrance to welcome natural ventilation, daylight, and positive energy flow.`,
-        zh: `${dirLabel}落入${d1.starLabel} — 非常适合作为主入口，最大化自然采光与穿堂通风。`,
-        ko: `${dirLabel} 방향은 ${d1.starLabel}에 해당해 주출입구·자연 채광·맞통풍 설계에 매우 유리합니다.`,
-        ja: `${dirLabel}は${d1.starLabel}にあたり、玄関配置・自然採光・通風計画に非常に好適です。`,
-        de: `${dirLabel} liegt im Sektor ${d1.starLabel} — ideal für Haupteingang, Tageslicht & Querlüftung.`,
+        vi: `Mặt tiền / cửa chính hướng ${dirLabel} rơi vào cung ${dPrimary.starLabel} — rất thuận đón gió tự nhiên, ánh sáng và vượng khí cho ngôi nhà.`,
+        en: `Main facade facing ${dirLabel} aligns with ${dPrimary.starLabel} — welcoming natural ventilation, daylight, and auspicious momentum.`,
+        zh: `大门朝向${dirLabel}落入${dPrimary.starLabel} — 非常契合自然采光、穿堂通风与旺宅格局。`,
+        ko: `${dirLabel} 방향 주출입구는 ${dPrimary.starLabel}에 해당해 채광·통풍과 공간 활력이 매우 좋습니다.`,
+        ja: `${dirLabel}向きの玄関は${dPrimary.starLabel}にあたり、自然採光と心地よい通風に最適です。`,
+        de: `Haupteingang Richtung ${dirLabel} liegt im Sektor ${dPrimary.starLabel} — ideal für Tageslicht & Raumfluss.`,
       }, lang),
     )
     remedyTips.push(
       pickLang({
-        vi: `Đặt tọa bếp tại cung ${p1.kitchenBaseDir.dirLabel} (${p1.kitchenBaseDir.starShort}) và xoay hướng bếp nhìn về ${p1.bestDir.dirLabel} để giữ vượng khí lâu dài.`,
-        en: `Anchor the kitchen stove in ${p1.kitchenBaseDir.dirLabel} (${p1.kitchenBaseDir.starShort}) facing ${p1.bestDir.dirLabel} to maintain sustained balance.`,
-        zh: `建议灶台坐落${p1.kitchenBaseDir.dirLabel}（${p1.kitchenBaseDir.starShort}）并朝向${p1.bestDir.dirLabel}，实现坐凶朝吉。`,
-        ko: `주방 화구는 ${p1.kitchenBaseDir.dirLabel}(${p1.kitchenBaseDir.starShort})에 두고 ${p1.bestDir.dirLabel} 방향을 바라보도록 배치하세요.`,
-        ja: `キッチンは${p1.kitchenBaseDir.dirLabel}（${p1.kitchenBaseDir.starShort}）に配置し、${p1.bestDir.dirLabel}を向く構成が理想です。`,
-        de: `Platzieren Sie den Kochbereich im Sektor ${p1.kitchenBaseDir.dirLabel} mit Ausrichtung nach ${p1.bestDir.dirLabel}.`,
+        vi: `Đặt tọa bếp tại cung ${primary.kitchenBaseDir.dirLabel} (${primary.kitchenBaseDir.starShort}) và xoay hướng mặt bếp nhìn về ${primary.bestDir.dirLabel} để giữ vượng khí bền vững.`,
+        en: `Anchor the kitchen stove in ${primary.kitchenBaseDir.dirLabel} (${primary.kitchenBaseDir.starShort}) facing ${primary.bestDir.dirLabel} to lock in lasting harmony.`,
+        zh: `建议灶台坐落${primary.kitchenBaseDir.dirLabel}（${primary.kitchenBaseDir.starShort}）并朝向${primary.bestDir.dirLabel}，坐凶朝吉。`,
+        ko: `주방 화구는 ${primary.kitchenBaseDir.dirLabel}(${primary.kitchenBaseDir.starShort})에 두고 ${primary.bestDir.dirLabel}을 향하도록 배치하세요.`,
+        ja: `キッチンは${primary.kitchenBaseDir.dirLabel}（${primary.kitchenBaseDir.starShort}）に配置し、${primary.bestDir.dirLabel}を向く構成が理想です。`,
+        de: `Kochbereich im Sektor ${primary.kitchenBaseDir.dirLabel} mit Blickrichtung ${primary.bestDir.dirLabel} anlegen.`,
       }, lang),
     )
-  } else if (status === 'mixed' && d2) {
+  } else if (status === 'mixed' && d2 && secondary) {
     const favored = d1.good ? p1 : p2
     const other = d1.good ? p2 : p1
     remedyTips.push(
       pickLang({
-        vi: `Hướng ${dirLabel} hợp cung tốt cho gia chủ sinh năm ${favored.year} nhưng cần hỗ trợ thêm cho người sinh năm ${other.year} bằng bố trí nội thất phân vùng.`,
-        en: `${dirLabel} strongly favors the ${favored.year} partner; balance the ${other.year} partner through dedicated interior orientation.`,
-        zh: `${dirLabel}对${favored.year}年一方大吉，可通过室内分区朝向精准补足${other.year}年一方的气场。`,
-        ko: `${dirLabel} 방향은 ${favored.year}년생에게 길하며, ${other.year}년생을 위해 침실·서재 방향을 보완 설계하세요.`,
-        ja: `${dirLabel}は${favored.year}年生まれに好適。${other.year}年生まれの方は寝室・書斎の向きで調和させます。`,
-        de: `${dirLabel} begünstigt den Jahrgang ${favored.year}; den Partner (${other.year}) über Schlafzimmer & Arbeitsplatz ausgleichen.`,
+        vi: `Hướng ${dirLabel} hợp cung tốt cho người sinh năm ${favored.birthYear} (${favored.trigram}), cần hỗ trợ cân bằng cho người sinh năm ${other.birthYear} (${other.trigram}) qua bố trí nội thất phân vùng.`,
+        en: `${dirLabel} empowers the ${favored.birthYear} partner (${favored.trigram}); balance the ${other.birthYear} partner (${other.trigram}) through tailored interior orientation.`,
+        zh: `${dirLabel}对${favored.birthYear}年一方大吉，建议通过卧室与书房朝向精准补足${other.birthYear}年一方。`,
+        ko: `${dirLabel} 방향은 ${favored.birthYear}년생에게 길하며, ${other.birthYear}년생을 위해 침실·서재 방향으로 균형을 맞추세요.`,
+        ja: `${dirLabel}は${favored.birthYear}年生まれに好適。${other.birthYear}年生まれの方は寝室・書斎の向きで調和させます。`,
+        de: `${dirLabel} stärkt ${favored.birthYear}; ${other.birthYear} gezielt über Schlafzimmer & Arbeitsplatz ausgleichen.`,
       }, lang),
     )
     remedyTips.push(
       pickLang({
-        vi: `Giải pháp kiến trúc: xoay đầu giường phòng ngủ chính hoặc bàn làm việc của người sinh năm ${other.year} về hướng ${other.bestDir.dirLabel} (${other.bestDir.starShort}) hoặc ${other.healthDir.dirLabel}.`,
-        en: `Architectural balance: orient the master bedhead or study desk for the ${other.year} partner toward ${other.bestDir.dirLabel} (${other.bestDir.starShort}) or ${other.healthDir.dirLabel}.`,
-        zh: `建筑平衡方案：将${other.year}年一方的床头或办公桌朝向${other.bestDir.dirLabel}（${other.bestDir.starShort}）或${other.healthDir.dirLabel}。`,
-        ko: `건축 균형 해법: ${other.year}년생의 침대 헤드나 책상을 ${other.bestDir.dirLabel}(${other.bestDir.starShort}) 또는 ${other.healthDir.dirLabel} 방향으로 배치하세요.`,
-        ja: `設計バランス策：${other.year}年生まれの方のベッドヘッドやデスクを${other.bestDir.dirLabel}または${other.healthDir.dirLabel}向きに。`,
-        de: `Architektur-Lösung: Bettkopf oder Schreibtisch für ${other.year} nach ${other.bestDir.dirLabel} oder ${other.healthDir.dirLabel} ausrichten.`,
+        vi: `Giải pháp kiến trúc: xoay đầu giường phòng ngủ chính hoặc bàn làm việc của người sinh năm ${other.birthYear} về hướng ${other.bestDir.dirLabel} (${other.bestDir.starShort}) hoặc ${other.healthDir.dirLabel}.`,
+        en: `Architectural balance: orient the master bedhead or desk for ${other.birthYear} toward ${other.bestDir.dirLabel} (${other.bestDir.starShort}) or ${other.healthDir.dirLabel}.`,
+        zh: `建筑平衡方案：将${other.birthYear}年一方的床头或书桌朝向${other.bestDir.dirLabel}（${other.bestDir.starShort}）或${other.healthDir.dirLabel}。`,
+        ko: `건축 보완: ${other.birthYear}년생의 침대 헤드나 책상을 ${other.bestDir.dirLabel} 또는 ${other.healthDir.dirLabel} 방향으로 배치하세요.`,
+        ja: `設計提案：${other.birthYear}年生まれの方のベッドやデスクを${other.bestDir.dirLabel}または${other.healthDir.dirLabel}向きに。`,
+        de: `Architektur-Lösung: Bettkopf oder Schreibtisch für ${other.birthYear} nach ${other.bestDir.dirLabel} oder ${other.healthDir.dirLabel} ausrichten.`,
       }, lang),
     )
   } else {
     remedyTips.push(
       pickLang({
-        vi: `Thiết kế sảnh đệm (Foyer) + vách lam gỗ / CNC nghệ thuật ngay sau cửa chính để bẻ dòng khí vào nhà hướng mềm mại về cung ${p1.bestDir.dirLabel} (${p1.bestDir.starShort}).`,
-        en: `Design an architectural foyer with timber slats or bespoke screen right inside the entry to gently redirect airflow toward ${p1.bestDir.dirLabel} (${p1.bestDir.starShort}).`,
-        zh: `在入户处增设玄关缓冲与木格栅隔断，将入室气流柔和引导至${p1.bestDir.dirLabel}（${p1.bestDir.starShort}）吉方。`,
-        ko: `현관에 중문과 우드 루버 파티션을 설계해 실내 동선과 기류를 ${p1.bestDir.dirLabel}(${p1.bestDir.starShort}) 방향으로 부드럽게 유도하세요.`,
-        ja: `玄関に前室と木製ルーバーを設け、室内の気流を${p1.bestDir.dirLabel}（${p1.bestDir.starShort}）方向へ穏やかに導きます。`,
-        de: `Schaffen Sie ein Entrée mit Holzlamellen-Raumteiler, um den Raumfluss sanft Richtung ${p1.bestDir.dirLabel} zu lenken.`,
+        vi: `Thiết kế sảnh đệm (Foyer) + vách lam gỗ / CNC nghệ thuật ngay sau cửa chính để bẻ dòng khí vào nhà hướng mềm mại về cung ${primary.bestDir.dirLabel} (${primary.bestDir.starShort}).`,
+        en: `Design an architectural foyer with timber slats or bespoke screen inside the entry to redirect airflow gently toward ${primary.bestDir.dirLabel} (${primary.bestDir.starShort}).`,
+        zh: `在入户处增设玄关缓冲与木格栅隔断，将气流柔和引导至${primary.bestDir.dirLabel}（${primary.bestDir.starShort}）吉方。`,
+        ko: `현관 중문과 우드 루버 파티션으로 실내 동선과 기류를 ${primary.bestDir.dirLabel}(${primary.bestDir.starShort}) 방향으로 부드럽게 유도하세요.`,
+        ja: `玄関に前室と木製ルーバーを設け、室内の気流を${primary.bestDir.dirLabel}（${primary.bestDir.starShort}）方向へ導きます。`,
+        de: `Entrée mit Holzlamellen-Raumteiler planen, um den Raumfluss sanft Richtung ${primary.bestDir.dirLabel} zu lenken.`,
       }, lang),
     )
     remedyTips.push(
       pickLang({
-        vi: `Áp dụng nguyên tắc "Đa cát thắng tiểu hung": xoay mặt bếp về ${p1.bestDir.dirLabel}, đặt phòng ngủ chính hướng ${p1.healthDir.dirLabel} (${p1.healthDir.starShort}) và dùng bảng vật liệu hợp mệnh ${p1.elementLabel}.`,
-        en: `Apply "Multiple Auspicious Zones": face the kitchen toward ${p1.bestDir.dirLabel}, anchor the master bedroom in ${p1.healthDir.dirLabel} (${p1.healthDir.starShort}), and use ${p1.elementLabel}-harmonious materials.`,
-        zh: `运用“多吉胜小凶”原则：厨房朝${p1.bestDir.dirLabel}，主卧置于${p1.healthDir.dirLabel}（${p1.healthDir.starShort}），并搭配契合${p1.elementLabel}命的材质色系。`,
-        ko: `'다길승소흉' 원칙 적용: 주방은 ${p1.bestDir.dirLabel}향, 안방은 ${p1.healthDir.dirLabel}(${p1.healthDir.starShort}) 배치 및 ${p1.elementLabel} 오행 마감재를 활용하세요.`,
-        ja: `「多吉勝小凶」の原則：キッチンは${p1.bestDir.dirLabel}向き、主寝室は${p1.healthDir.dirLabel}、さらに${p1.elementLabel}に調和する素材を採用します。`,
-        de: `Prinzip des Ausgleichs: Küche nach ${p1.bestDir.dirLabel}, Hauptschlafzimmer nach ${p1.healthDir.dirLabel} und passende ${p1.elementLabel}-Materialien einsetzen.`,
+        vi: `Áp dụng nguyên tắc "Đa cát thắng tiểu hung": xoay bếp về ${primary.bestDir.dirLabel}, bố trí phòng ngủ chính hướng ${primary.healthDir.dirLabel} và ưu tiên vật liệu hợp mệnh ${primary.elementLabel}.`,
+        en: `Apply "Multiple Auspicious Zones": face kitchen toward ${primary.bestDir.dirLabel}, anchor master bedroom in ${primary.healthDir.dirLabel}, and use ${primary.elementLabel}-aligned finishes.`,
+        zh: `运用“多吉胜小凶”原则：厨房朝${primary.bestDir.dirLabel}，主卧置于${primary.healthDir.dirLabel}，搭配${primary.elementLabel}行材质。`,
+        ko: `'다길승소흉' 원칙 적용: 주방은 ${primary.bestDir.dirLabel}, 안방은 ${primary.healthDir.dirLabel} 배치 및 ${primary.elementLabel} 마감재 활용.`,
+        ja: `「多吉勝小凶」の原則：キッチンは${primary.bestDir.dirLabel}、主寝室は${primary.healthDir.dirLabel}とし、${primary.elementLabel}に調和する素材を採用。`,
+        de: `Ausgleichsprinzip: Küche nach ${primary.bestDir.dirLabel}, Schlafzimmer nach ${primary.healthDir.dirLabel} und passende ${primary.elementLabel}-Materialien.`,
       }, lang),
     )
     remedyTips.push(
       pickLang({
-        vi: `Nếu là nhà phố/biệt thự có 2 mặt thoáng hoặc sân vườn, ưu tiên thiết kế cửa phụ / lối đi sân vườn mở về hướng ${p1.bestDir.dirLabel} hoặc ${p1.harmonyDir.dirLabel} để tăng cường vượng khí.`,
-        en: `For townhouses or villas with garden access, elevate secondary courtyard openings toward ${p1.bestDir.dirLabel} or ${p1.harmonyDir.dirLabel} to amplify natural positive flow.`,
-        zh: `若为带庭院的别墅或联排住宅，可在${p1.bestDir.dirLabel}或${p1.harmonyDir.dirLabel}侧设计庭院入户门与大面采光窗。`,
-        ko: `정원이나 측면 개방이 가능한 단독·타운하우스라면 ${p1.bestDir.dirLabel} 또는 ${p1.harmonyDir.dirLabel} 방향으로 보조 출입구·창호를 계획하세요.`,
-        ja: `庭付きの戸建て・ヴィラでは、${p1.bestDir.dirLabel}または${p1.harmonyDir.dirLabel}側にサブエントランスや大開口を計画すると効果的です。`,
-        de: `Bei Villen oder Gartenhäusern lohnt ein Nebenzugang oder großes Fenster Richtung ${p1.bestDir.dirLabel} bzw. ${p1.harmonyDir.dirLabel}.`,
+        vi: `Với nhà phố/biệt thự có sân vườn hoặc 2 mặt thoáng, ưu tiên mở thêm cửa phụ / cửa trượt sân vườn hướng ${primary.bestDir.dirLabel} hoặc ${primary.harmonyDir.dirLabel} để tăng cường nạp sinh khí.`,
+        en: `For villas or corner townhouses, open secondary garden sliders toward ${primary.bestDir.dirLabel} or ${primary.harmonyDir.dirLabel} to amplify auspicious airflow.`,
+        zh: `若带庭院或双面采光，可在${primary.bestDir.dirLabel}或${primary.harmonyDir.dirLabel}侧增设庭院移门与采光窗。`,
+        ko: `정원이나 측면 개방이 가능하면 ${primary.bestDir.dirLabel} 또는 ${primary.harmonyDir.dirLabel} 방향으로 보조 출입구·창호를 계획하세요.`,
+        ja: `庭や二面採光がある場合は、${primary.bestDir.dirLabel}または${primary.harmonyDir.dirLabel}側に大開口を計画すると効果的です。`,
+        de: `Bei Garten- oder Eckgrundstücken große Öffnungen Richtung ${primary.bestDir.dirLabel} oder ${primary.harmonyDir.dirLabel} vorsehen.`,
       }, lang),
     )
   }
 
   return {
+    propertyType: 'house',
     dirKey,
     dirLabel,
     status,
     stars,
     p1Star: d1,
     p2Star: d2,
+    remedyTips,
+  }
+}
+
+/**
+ * Evaluates Floor Number according to traditional Hà Đồ Five-Element numerology for Apartments.
+ */
+export function evaluateFloorElement(floorInput, p1, p2 = null, ownerRole = 'p1', lang = 'vi') {
+  const primary = p2 && ownerRole === 'p2' ? p2 : p1
+  const elKey = primary.elementKey
+  const el = ELEMENTS[elKey]
+  const supportEl = ELEMENTS[el.generatedBy]
+
+  const bestDigits = [...supportEl.floorDigits, ...el.floorDigits]
+  const floorNum = Number(floorInput)
+  if (!Number.isFinite(floorNum) || floorNum < 1) {
+    return {
+      hasFloor: false,
+      bestDigits,
+      bestDigitsText: bestDigits.join(', '),
+      primaryElLabel: primary.elementLabel,
+      supportElLabel: pickLang(supportEl.label, lang),
+    }
+  }
+
+  const lastDigit = Math.floor(floorNum) % 10
+  const floorElKey = FLOOR_DIGIT_ELEMENT[lastDigit]
+  const floorEl = ELEMENTS[floorElKey]
+
+  let relation = 'neutral'
+  let good = true
+  if (floorElKey === el.generatedBy) {
+    relation = 'generating'
+    good = true
+  } else if (floorElKey === elKey) {
+    relation = 'same'
+    good = true
+  } else if (floorElKey === el.overcomeBy) {
+    relation = 'clashing'
+    good = false
+  } else if (floorElKey === el.generates) {
+    relation = 'draining'
+    good = true
+  }
+
+  const verdictMap = {
+    generating: pickLang({ vi: `Tương Sinh Đại Cát (Tầng hành ${pickLang(floorEl.label, 'vi')} sinh mệnh ${primary.elementLabel})`, en: `Ideal Generating Match (${pickLang(floorEl.label, 'en')} nourishes ${primary.elementLabel})`, zh: `五行相生大吉（${pickLang(floorEl.label, 'zh')}生${primary.elementLabel}）`, ko: `오행 상생 대길 (${pickLang(floorEl.label, 'ko')} → ${primary.elementLabel})`, ja: `相生・大吉（${pickLang(floorEl.label, 'ja')}生${primary.elementLabel}）`, de: `Ideal Nährend (${pickLang(floorEl.label, 'de')} stärkt ${primary.elementLabel})` }, lang),
+    same: pickLang({ vi: `Bình Hòa Đồng Mệnh (Tầng hành ${pickLang(floorEl.label, 'vi')} hỗ trợ bền vững)`, en: `Harmonious Match (Same ${pickLang(floorEl.label, 'en')} element)`, zh: `同气比和（吉）`, ko: `동일 오행 조화 (길)`, ja: `比和・良好`, de: `Ausgeglichen (Gleiches Element)` }, lang),
+    draining: pickLang({ vi: `Bình Ổn — Có thể bổ trợ nhẹ bằng màu sắc nội thất hành ${pickLang(supportEl.label, 'vi')}`, en: `Balanced — gently reinforce with ${pickLang(supportEl.label, 'en')} interior accents`, zh: `平稳可用 — 搭配${pickLang(supportEl.label, 'zh')}色系软装更佳`, ko: `무난함 — ${pickLang(supportEl.label, 'ko')} 계열 인테리어 포인트 추천`, ja: `安定 — ${pickLang(supportEl.label, 'ja')}系カラーで補強すると好適`, de: `Ausgewogen — mit ${pickLang(supportEl.label, 'de')}-Akzenten abrunden` }, lang),
+    neutral: pickLang({ vi: `Khá Tốt — Dễ tối ưu bằng bảng vật liệu nội thất hợp bản mệnh`, en: `Favorable — easily elevated with element-matched interior materials`, zh: `良好 — 配合契合命理的室内材质即可锦上添花`, ko: `양호 — 맞춤 인테리어 자재로 완성도 향상`, ja: `良好 — 調和する内装素材で心地よく整います`, de: `Gut — mit passenden Interior-Materialien optimal` }, lang),
+    clashing: pickLang({ vi: `Tầng hành ${pickLang(floorEl.label, 'vi')} hơi khắc mệnh ${primary.elementLabel} — hóa giải nhẹ bằng vật liệu hành ${pickLang(supportEl.label, 'vi')} trong nội thất`, en: `Floor (${pickLang(floorEl.label, 'en')}) slightly contrasts ${primary.elementLabel} — easily balanced via ${pickLang(supportEl.label, 'en')} interior finishes`, zh: `楼层属${pickLang(floorEl.label, 'zh')}略克${primary.elementLabel} — 室内融入${pickLang(supportEl.label, 'zh')}系材质即可化解`, ko: `층수(${pickLang(floorEl.label, 'ko')})가 다소 상극 — ${pickLang(supportEl.label, 'ko')} 계열 마감재로 부드럽게 중화하세요`, ja: `階層（${pickLang(floorEl.label, 'ja')}）がやや相克 — ${pickLang(supportEl.label, 'ja')}要素の内装材で調和可能です`, de: `Etage (${pickLang(floorEl.label, 'de')}) leicht kontrastierend — über ${pickLang(supportEl.label, 'de')}-Materialien ausgleichen` }, lang),
+  }
+
+  return {
+    hasFloor: true,
+    floorNum: Math.floor(floorNum),
+    lastDigit,
+    floorElKey,
+    floorElLabel: pickLang(floorEl.label, lang),
+    relation,
+    good,
+    verdict: verdictMap[relation],
+    bestDigits,
+    bestDigitsText: bestDigits.join(', '),
+    primaryElLabel: primary.elementLabel,
+    supportElLabel: pickLang(supportEl.label, lang),
+  }
+}
+
+/**
+ * Dedicated Contemporary Apartment / Condo Feng Shui Evaluator:
+ * Weighs Balcony/Logia Orientation (60% — daylight & fresh air intake) + Apartment Entry Door (40%) + Floor Number.
+ */
+export function evaluateApartmentDirection(balconyDirKey, doorDirKey, p1, p2 = null, ownerRole = 'p1', lang = 'vi') {
+  const primary = p2 && ownerRole === 'p2' ? p2 : p1
+  const balKey = balconyDirKey || primary.bestDir.key
+  const entryKey = doorDirKey || ''
+
+  const balP1 = p1.directions.find((d) => d.key === balKey)
+  const balP2 = p2 ? p2.directions.find((d) => d.key === balKey) : null
+  const balPrim = primary.directions.find((d) => d.key === balKey)
+
+  const doorP1 = entryKey ? p1.directions.find((d) => d.key === entryKey) : null
+  const doorP2 = entryKey && p2 ? p2.directions.find((d) => d.key === entryKey) : null
+  const doorPrim = entryKey ? primary.directions.find((d) => d.key === entryKey) : null
+
+  const balLabel = getDirectionLabel(balKey, lang)
+  const doorLabel = entryKey ? getDirectionLabel(entryKey, lang) : ''
+
+  // Combined weighted score for apartment (Balcony 60% + Door 40%)
+  const balScore = balPrim.good ? (balPrim.rank >= 3 ? 5 : 4) : balPrim.rank <= -3 ? 2 : 3
+  const doorScore = doorPrim ? (doorPrim.good ? (doorPrim.rank >= 3 ? 5 : 4) : doorPrim.rank <= -3 ? 2 : 3) : balScore
+  const avg = Math.round(balScore * 0.6 + doorScore * 0.4)
+
+  let status = 'good'
+  if (avg >= 5) status = 'great'
+  else if (avg === 4) status = 'good'
+  else if (avg === 3) status = balPrim.good || doorPrim?.good ? 'mixed' : 'remedy'
+  else status = 'remedy-strong'
+
+  const remedyTips = []
+  if (balPrim.good) {
+    remedyTips.push(
+      pickLang({
+        vi: `Ban công hướng ${balLabel} đạt cung ${balPrim.starLabel} — điểm cộng rất lớn cho căn hộ chung cư, giúp phòng khách luôn tràn ngập sinh khí và ánh sáng tự nhiên.`,
+        en: `Balcony facing ${balLabel} aligns with ${balPrim.starLabel} — a major strength for high-rise living, flooding the living space with daylight and fresh air.`,
+        zh: `主阳台朝向${balLabel}落入${balPrim.starLabel} — 高层公寓核心优势，客厅纳气采光极佳。`,
+        ko: `발코니가 ${balLabel}(${balPrim.starLabel})을 향해 아파트 채광과 자연 환기 기류가 매우 뛰어납니다.`,
+        ja: `バルコニーが${balLabel}（${balPrim.starLabel}）向きで、高層マンションの採光・通風に大きな強みとなります。`,
+        de: `Balkon Richtung ${balLabel} (${balPrim.starLabel}) — ideal für viel Tageslicht und frische Luft in der Wohnung.`,
+      }, lang),
+    )
+  } else {
+    remedyTips.push(
+      pickLang({
+        vi: `Ban công hướng ${balLabel} rơi vào cung ${balPrim.starLabel} — với chung cư không đổi được kết cấu, hãy bố trí rèm 2 lớp (voan + vải cản sáng), cây xanh lọc khí và ánh sáng ấm 3000K để điều tiết luồng khí.`,
+        en: `Balcony faces ${balLabel} (${balPrim.starLabel}) — balance effortlessly without structural changes using sheer + blackout layered drapes, air-purifying greenery, and 3000K warm lighting.`,
+        zh: `阳台朝${balLabel}（${balPrim.starLabel}）— 无需改动结构，建议采用双层窗帘（纱帘+遮光帘）、绿植缓冲及3000K暖光柔化气场。`,
+        ko: `발코니가 ${balLabel}(${balPrim.starLabel}) 향 — 구조 변경 없이 쉬어·암막 이중 커튼, 실내 식재, 3000K 간접 조명으로 기류를 부드럽게 조절하세요.`,
+        ja: `バルコニーが${balLabel}（${balPrim.starLabel}）向き — レース＋遮光の二重カーテン、観葉植物、3000K照明で穏やかに整えられます。`,
+        de: `Balkon Richtung ${balLabel} (${balPrim.starLabel}) — mit doppellagigen Vorhängen, Grünpflanzen und 3000K-Licht harmonisch ausgleichen.`,
+      }, lang),
+    )
+  }
+
+  if (doorPrim) {
+    if (doorPrim.good) {
+      remedyTips.push(
+        pickLang({
+          vi: `Cửa ra vào căn hộ hướng ${doorLabel} thuộc cung ${doorPrim.starLabel} — tạo sảnh vào gọn sạch, đặt tủ giày kịch trần giấu cánh và đèn cảm biến ấm đón khí tốt từ hành lang.`,
+          en: `Entry door facing ${doorLabel} (${doorPrim.starLabel}) — keep the foyer uncluttered with a flush full-height shoe cabinet and warm sensor lighting.`,
+          zh: `入户门朝${doorLabel}（${doorPrim.starLabel}）— 建议定制通顶隐形玄关柜与暖色感应灯，保持入户整洁纳吉。`,
+          ko: `현관문 ${doorLabel}(${doorPrim.starLabel}) — 깔끔한 빌트인 신발장과 따뜻한 센서등으로 쾌적한 진입 공간을 연출하세요.`,
+          ja: `玄関ドアは${doorLabel}（${doorPrim.starLabel}）— 天井高のシューズ収納と暖色センサー照明ですっきり整えます。`,
+          de: `Wohnungseingang ${doorLabel} (${doorPrim.starLabel}) — klares Entrée mit flächenbündigem Schrank und warmem Licht gestalten.`,
+        }, lang),
+      )
+    } else {
+      remedyTips.push(
+        pickLang({
+          vi: `Cửa căn hộ hướng ${doorLabel} (${doorPrim.starLabel}) — dùng vách lam gỗ/kính sọc kết hợp tủ giày tại lối vào để chặn tầm nhìn xuyên thẳng từ hành lang ra ban công ("xuyên tâm sát"), chuyển hướng di chuyển về cung ${primary.bestDir.dirLabel}.`,
+          en: `Entry door faces ${doorLabel} (${doorPrim.starLabel}) — install a slim fluted-glass or timber-slat screen with entry cabinetry to prevent direct door-to-balcony rush and guide flow toward ${primary.bestDir.dirLabel}.`,
+          zh: `入户门朝${doorLabel}（${doorPrim.starLabel}）— 在玄关增设长虹玻璃或木格栅隔断，化解“穿堂煞”，柔和引导动线朝向${primary.bestDir.dirLabel}。`,
+          ko: `현관문 ${doorLabel}(${doorPrim.starLabel}) — 현관에 플루티드 글래스나 우드 루버 가벽을 설치해 복도~발코니 직선 기류를 완화하고 ${primary.bestDir.dirLabel} 방향으로 유도하세요.`,
+          ja: `玄関ドアが${doorLabel}（${doorPrim.starLabel}）— リブガラスや木格子パーティションで廊下からバルコニーへの直進気流を和らげます。`,
+          de: `Eingang ${doorLabel} (${doorPrim.starLabel}) — Riffelglas- oder Holzlamellen-Trennwand im Flur verhindert direkten Durchzug zum Balkon.`,
+        }, lang),
+      )
+    }
+  }
+
+  remedyTips.push(
+    pickLang({
+      vi: `Nội thất căn hộ: xoay đầu giường phòng ngủ chính về ${primary.healthDir.dirLabel} (${primary.healthDir.starShort}), khu bếp điện từ ưu tiên nhìn về ${primary.bestDir.dirLabel} hoặc ${primary.harmonyDir.dirLabel}.`,
+      en: `Apartment interior tuning: orient the master bedhead toward ${primary.healthDir.dirLabel} (${primary.healthDir.starShort}) and align kitchen worktop sightlines toward ${primary.bestDir.dirLabel}.`,
+      zh: `公寓室内精调：主卧床头朝向${primary.healthDir.dirLabel}（${primary.healthDir.starShort}），开放式厨房操作面优先朝向${primary.bestDir.dirLabel}或${primary.harmonyDir.dirLabel}。`,
+      ko: `아파트 인테리어 팁: 안방 침대 헤드는 ${primary.healthDir.dirLabel}(${primary.healthDir.starShort}), 주방은 ${primary.bestDir.dirLabel} 방향으로 계획하세요.`,
+      ja: `室内調整：主寝室ベッドは${primary.healthDir.dirLabel}（${primary.healthDir.starShort}）向き、キッチンは${primary.bestDir.dirLabel}向きを優先します。`,
+      de: `Interior-Feinschliff: Hauptbett Richtung ${primary.healthDir.dirLabel}, Küchenausrichtung Richtung ${primary.bestDir.dirLabel}.`,
+    }, lang),
+  )
+
+  return {
+    propertyType: 'apartment',
+    dirKey: balKey,
+    dirLabel: balLabel,
+    balconyDirKey: balKey,
+    balconyLabel: balLabel,
+    doorDirKey: entryKey,
+    doorLabel,
+    status,
+    stars: avg,
+    p1Star: balP1,
+    p2Star: balP2,
+    doorP1Star: doorP1,
+    doorP2Star: doorP2,
     remedyTips,
   }
 }

@@ -15,7 +15,7 @@
         :class="{ 'is-active': viewMode === 'p1' }"
         @click="$emit('update:viewMode', 'p1')"
       >
-        {{ labels.person1 }} ({{ p1.year }})
+        {{ labels.person1 }} ({{ p1.birthYear || p1.year }})
       </button>
       <button
         type="button"
@@ -23,7 +23,7 @@
         :class="{ 'is-active': viewMode === 'p2' }"
         @click="$emit('update:viewMode', 'p2')"
       >
-        {{ labels.person2 }} ({{ p2.year }})
+        {{ labels.person2 }} ({{ p2.birthYear || p2.year }})
       </button>
     </div>
 
@@ -150,6 +150,7 @@ const props = defineProps({
   p2: { type: Object, default: null },
   couple: { type: Object, default: null },
   isCouple: { type: Boolean, default: false },
+  ownerRole: { type: String, default: 'p1' },
   viewMode: { type: String, default: 'couple' },
   selectedDir: { type: String, default: '' },
   labels: { type: Object, required: true },
@@ -186,6 +187,7 @@ const ticks = Array.from({ length: 72 }, (_, i) => {
 
 const activeProfile = computed(() => {
   if (props.isCouple && props.viewMode === 'p2' && props.p2) return props.p2
+  if (props.isCouple && props.viewMode === 'couple' && props.ownerRole === 'p2' && props.p2) return props.p2
   return props.p1
 })
 
@@ -206,8 +208,14 @@ const sectors = computed(() => {
         tier = cd.combinedRank >= 6 ? 'great' : 'good'
         subText = '★ 2/2'
       } else if (cd?.oneGood) {
-        tier = 'mixed'
-        subText = '1/2'
+        if (props.ownerRole === 'both') {
+          tier = cd.hasSevereClash ? 'bad' : 'mixed'
+          subText = cd.hasSevereClash ? '!' : '1/2'
+        } else {
+          const primaryGood = props.ownerRole === 'p2' ? cd.p2Star?.good : cd.p1Star?.good
+          tier = primaryGood ? 'good' : 'mixed'
+          subText = primaryGood ? (props.ownerRole === 'p2' ? cd.p2Star.starShort : cd.p1Star.starShort) : '1/2'
+        }
       }
       return {
         key: dir.key,
