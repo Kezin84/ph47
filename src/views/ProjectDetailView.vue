@@ -27,19 +27,56 @@
             class="gallery-hero"
             :class="{ 'is-video': activeMedia?.type === 'video' }"
             @click="onHeroClick"
+            @touchstart.passive="onHeroTouchStart"
+            @touchend.passive="onHeroTouchEnd"
           >
+            <transition :name="slideDir === 'prev' ? 'gallery-prev' : 'gallery-next'">
+              <div
+                v-if="activeMedia"
+                :key="`${activeMedia.type}-${activeMedia.url}-${activeImgIdx}`"
+                class="gallery-slide"
+              >
+                <video
+                  v-if="activeMedia.type === 'video'"
+                  ref="heroVideoRef"
+                  :src="activeMedia.url"
+                  :poster="activeMedia.poster"
+                  class="gallery-hero__video"
+                  controls
+                  autoplay
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <img
+                  v-else
+                  :src="activeMedia.url"
+                  :alt="activeMedia.alt || field(project, 'title')"
+                  loading="eager"
+                  fetchpriority="high"
+                />
+              </div>
+            </transition>
+
+            <template v-if="galleryMedia.length > 1">
+              <button
+                type="button"
+                class="gallery-nav-btn gallery-nav-btn--prev"
+                aria-label="Ảnh trước"
+                @click.stop="stepSlide(-1)"
+              >
+                <ChevronLeft :size="20" />
+              </button>
+              <button
+                type="button"
+                class="gallery-nav-btn gallery-nav-btn--next"
+                aria-label="Ảnh tiếp theo"
+                @click.stop="stepSlide(1)"
+              >
+                <ChevronRight :size="20" />
+              </button>
+            </template>
+
             <template v-if="activeMedia?.type === 'video'">
-              <video
-                ref="heroVideoRef"
-                :key="activeMedia.url"
-                :src="activeMedia.url"
-                :poster="activeMedia.poster"
-                class="gallery-hero__video"
-                controls
-                autoplay
-                playsinline
-                preload="metadata"
-              ></video>
               <span class="video-stage-badge">
                 <Play :size="13" /> {{ t('videoEyebrow') }}
               </span>
@@ -53,17 +90,11 @@
             </template>
 
             <template v-else-if="activeMedia">
-              <img
-                :src="activeMedia.url"
-                :alt="activeMedia.alt || field(project, 'title')"
-                loading="eager"
-                fetchpriority="high"
-              />
               <button
                 v-if="videoSlideIdx >= 0"
                 type="button"
                 class="video-jump-pill"
-                @click.stop="activeImgIdx = videoSlideIdx"
+                @click.stop="selectSlide(videoSlideIdx)"
               >
                 <span class="video-jump-pill__icon"><Play :size="12" /></span>
                 <span>{{ t('videoTitle') }}</span>
@@ -82,7 +113,7 @@
                 :class="{ 'is-active': i === activeImgIdx, 'is-video': item.type === 'video' }"
                 :data-thumb-idx="i"
                 :aria-label="item.alt || field(project, 'title')"
-                @click="activeImgIdx = i"
+                @click="selectSlide(i)"
               >
                 <img
                   :src="item.type === 'video' ? item.poster : item.url"
@@ -207,7 +238,7 @@
 <script setup>
 import { ref, computed, watch, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Maximize2, Phone, Play } from 'lucide-vue-next'
+import { Maximize2, Phone, Play, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import { useSiteStore, openConsultation, ensureProjectFull } from '../services/cmsService.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
@@ -219,9 +250,13 @@ const route = useRoute()
 const store = useSiteStore()
 const { lang, pricingConfig, t, lp, field } = useI18n()
 const activeImgIdx = ref(0)
+const slideDir = ref('next')
 const lightboxOpen = ref(false)
 const heroVideoRef = ref(null)
 const thumbsListRef = ref(null)
+let touchStartX = 0
+let touchStartY = 0
+let dirLocked = false
 
 const project = computed(
   () => store.projects.find((p) => p.slug === String(route.params.slug || '')) || null,
@@ -242,12 +277,64 @@ watch(
   },
 )
 
-watch(activeImgIdx, (idx) => {
+watch(activeImgIdx, (idx, oldIdx) => {
+  if (!dirLocked && typeof oldIdx === 'number' && idx !== oldIdx) {
+    slideDir.value = idx > oldIdx ? 'next' : 'prev'
+  }
+  dirLocked = false
   const el = thumbsListRef.value?.querySelector(`[data-thumb-idx="${idx}"]`)
   if (el && typeof el.scrollIntoView === 'function') {
     el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   }
+  preloadAdjacentSlides(idx)
 })
+
+function preloadAdjacentSlides(idx) {
+  if (typeof window === 'undefined') return
+  const list = galleryMedia.value
+  if (list.length <= 1) return
+  const targets = [list[(idx + 1) % list.length], list[(idx - 1 + list.length) % list.length]]
+  for (const item of targets) {
+    if (item && item.type === 'image' && item.url) {
+      const img = new Image()
+      img.src = item.url
+    }
+  }
+}
+
+function selectSlide(idx) {
+  const total = galleryMedia.value.length
+  if (!total || idx === activeImgIdx.value) return
+  slideDir.value = idx > activeImgIdx.value ? 'next' : 'prev'
+  dirLocked = true
+  activeImgIdx.value = idx
+}
+
+function stepSlide(delta) {
+  const total = galleryMedia.value.length
+  if (total <= 1) return
+  slideDir.value = delta < 0 ? 'prev' : 'next'
+  dirLocked = true
+  activeImgIdx.value = (activeImgIdx.value + delta + total) % total
+}
+
+function onHeroTouchStart(e) {
+  const pt = e.touches?.[0]
+  if (!pt) return
+  touchStartX = pt.clientX
+  touchStartY = pt.clientY
+}
+
+function onHeroTouchEnd(e) {
+  if (galleryMedia.value.length <= 1 || activeMedia.value?.type === 'video') return
+  const pt = e.changedTouches?.[0]
+  if (!pt) return
+  const dx = pt.clientX - touchStartX
+  const dy = pt.clientY - touchStartY
+  if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    stepSlide(dx < 0 ? 1 : -1)
+  }
+}
 
 const galleryMedia = computed(() => {
   if (!project.value) return []
@@ -371,6 +458,91 @@ watchEffect(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+.gallery-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: opacity, transform;
+}
+
+.gallery-next-enter-active,
+.gallery-next-leave-active,
+.gallery-prev-enter-active,
+.gallery-prev-leave-active {
+  transition:
+    opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gallery-next-enter-from {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0) scale(1.03);
+}
+
+.gallery-next-leave-to {
+  opacity: 0;
+  transform: translate3d(-22px, 0, 0) scale(0.985);
+}
+
+.gallery-prev-enter-from {
+  opacity: 0;
+  transform: translate3d(-28px, 0, 0) scale(1.03);
+}
+
+.gallery-prev-leave-to {
+  opacity: 0;
+  transform: translate3d(22px, 0, 0) scale(0.985);
+}
+
+.gallery-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 176, 130, 0.45);
+  background: rgba(13, 22, 34, 0.62);
+  color: var(--ink-on-dark);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.25s ease, background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.gallery-hero:hover .gallery-nav-btn,
+.gallery-nav-btn:focus-visible {
+  opacity: 1;
+}
+
+.gallery-nav-btn:hover {
+  background: var(--bronze);
+  border-color: var(--bronze-bright);
+  color: #fff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.gallery-nav-btn--prev {
+  left: 14px;
+}
+
+.gallery-nav-btn--next {
+  right: 14px;
+}
+
+@media (any-hover: none) {
+  .gallery-nav-btn {
+    opacity: 0.82;
+    width: 34px;
+    height: 34px;
+  }
 }
 
 .gallery-hero__video {

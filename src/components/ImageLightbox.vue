@@ -1,53 +1,69 @@
 <template>
   <Teleport to="body">
-    <div v-if="open && current" class="lightbox" @click.self="$emit('close')">
-      <button type="button" class="lb-btn lb-close" aria-label="Đóng" @click="$emit('close')">
-        <X :size="24" />
-      </button>
-
-      <button
-        v-if="images.length > 1"
-        type="button"
-        class="lb-btn lb-prev"
-        aria-label="Ảnh trước"
-        @click="step(-1)"
+    <transition name="lb-modal">
+      <div
+        v-if="open && current"
+        class="lightbox"
+        @click.self="$emit('close')"
+        @touchstart.passive="onTouchStart"
+        @touchend.passive="onTouchEnd"
       >
-        <ChevronLeft :size="28" />
-      </button>
+        <button type="button" class="lb-btn lb-close" aria-label="Đóng" @click="$emit('close')">
+          <X :size="24" />
+        </button>
 
-      <figure class="lb-figure">
-        <video
-          v-if="current.type === 'video'"
-          :key="current.url"
-          :src="current.url"
-          :poster="current.poster"
-          class="lb-video"
-          controls
-          autoplay
-          playsinline
-        ></video>
-        <img v-else :src="current.url" :alt="current.alt || ''" />
-        <figcaption v-if="current.alt || images.length > 1">
-          <span>{{ current.alt }}</span>
-          <span class="lb-count">{{ activeIndex + 1 }} / {{ images.length }}</span>
-        </figcaption>
-      </figure>
+        <button
+          v-if="images.length > 1"
+          type="button"
+          class="lb-btn lb-prev"
+          aria-label="Ảnh trước"
+          @click="step(-1)"
+        >
+          <ChevronLeft :size="28" />
+        </button>
 
-      <button
-        v-if="images.length > 1"
-        type="button"
-        class="lb-btn lb-next"
-        aria-label="Ảnh tiếp"
-        @click="step(1)"
-      >
-        <ChevronRight :size="28" />
-      </button>
-    </div>
+        <figure class="lb-figure">
+          <div class="lb-stage">
+            <transition :name="slideDir === 'prev' ? 'lb-prev' : 'lb-next'">
+              <div
+                :key="`${current.type || 'img'}-${current.url}-${activeIndex}`"
+                class="lb-slide"
+              >
+                <video
+                  v-if="current.type === 'video'"
+                  :src="current.url"
+                  :poster="current.poster"
+                  class="lb-video"
+                  controls
+                  autoplay
+                  playsinline
+                ></video>
+                <img v-else :src="current.url" :alt="current.alt || ''" />
+              </div>
+            </transition>
+          </div>
+          <figcaption v-if="current.alt || images.length > 1">
+            <span>{{ current.alt }}</span>
+            <span class="lb-count">{{ activeIndex + 1 }} / {{ images.length }}</span>
+          </figcaption>
+        </figure>
+
+        <button
+          v-if="images.length > 1"
+          type="button"
+          class="lb-btn lb-next"
+          aria-label="Ảnh tiếp"
+          @click="step(1)"
+        >
+          <ChevronRight :size="28" />
+        </button>
+      </div>
+    </transition>
   </Teleport>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { X, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 
 const props = defineProps({
@@ -57,12 +73,47 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'update:activeIndex'])
 
+const slideDir = ref('next')
+let dirLocked = false
+let touchStartX = 0
+let touchStartY = 0
+
 const current = computed(() => props.images[props.activeIndex] || null)
+
+watch(
+  () => props.activeIndex,
+  (idx, oldIdx) => {
+    if (!dirLocked && typeof oldIdx === 'number' && idx !== oldIdx) {
+      slideDir.value = idx > oldIdx ? 'next' : 'prev'
+    }
+    dirLocked = false
+  },
+)
 
 function step(delta) {
   if (!props.images.length) return
+  slideDir.value = delta < 0 ? 'prev' : 'next'
+  dirLocked = true
   const next = (props.activeIndex + delta + props.images.length) % props.images.length
   emit('update:activeIndex', next)
+}
+
+function onTouchStart(e) {
+  const pt = e.touches?.[0]
+  if (!pt) return
+  touchStartX = pt.clientX
+  touchStartY = pt.clientY
+}
+
+function onTouchEnd(e) {
+  if (props.images.length <= 1 || current.value?.type === 'video') return
+  const pt = e.changedTouches?.[0]
+  if (!pt) return
+  const dx = pt.clientX - touchStartX
+  const dy = pt.clientY - touchStartY
+  if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    step(dx < 0 ? 1 : -1)
+  }
 }
 
 function onKey(e) {
@@ -96,6 +147,59 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.lb-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.lb-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: opacity, transform;
+}
+
+.lb-modal-enter-active,
+.lb-modal-leave-active {
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lb-modal-enter-from,
+.lb-modal-leave-to {
+  opacity: 0;
+}
+
+.lb-next-enter-active,
+.lb-next-leave-active,
+.lb-prev-enter-active,
+.lb-prev-leave-active {
+  transition:
+    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lb-next-enter-from {
+  opacity: 0;
+  transform: translate3d(38px, 0, 0) scale(0.98);
+}
+
+.lb-next-leave-to {
+  opacity: 0;
+  transform: translate3d(-32px, 0, 0) scale(0.97);
+}
+
+.lb-prev-enter-from {
+  opacity: 0;
+  transform: translate3d(-38px, 0, 0) scale(0.98);
+}
+
+.lb-prev-leave-to {
+  opacity: 0;
+  transform: translate3d(32px, 0, 0) scale(0.97);
 }
 
 .lb-figure img,

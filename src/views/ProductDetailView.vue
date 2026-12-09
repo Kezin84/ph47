@@ -16,13 +16,43 @@
 
         <div class="product-hero-grid">
           <div>
-            <div class="product-stage" @click="openLightbox(activeImgIdx)">
-              <img
-                :src="galleryImages[activeImgIdx]?.url"
-                :alt="galleryImages[activeImgIdx]?.alt || field(product, 'name')"
-                loading="eager"
-                fetchpriority="high"
-              />
+            <div
+              class="product-stage"
+              @click="openLightbox(activeImgIdx)"
+              @touchstart.passive="onStageTouchStart"
+              @touchend.passive="onStageTouchEnd"
+            >
+              <transition :name="slideDir === 'prev' ? 'gallery-prev' : 'gallery-next'">
+                <img
+                  v-if="galleryImages[activeImgIdx]"
+                  :key="`${galleryImages[activeImgIdx].url}-${activeImgIdx}`"
+                  :src="galleryImages[activeImgIdx].url"
+                  :alt="galleryImages[activeImgIdx].alt || field(product, 'name')"
+                  class="product-stage__img"
+                  loading="eager"
+                  fetchpriority="high"
+                />
+              </transition>
+
+              <template v-if="galleryImages.length > 1">
+                <button
+                  type="button"
+                  class="stage-nav-btn stage-nav-btn--prev"
+                  aria-label="Ảnh trước"
+                  @click.stop="stepSlide(-1)"
+                >
+                  <ChevronLeft :size="18" />
+                </button>
+                <button
+                  type="button"
+                  class="stage-nav-btn stage-nav-btn--next"
+                  aria-label="Ảnh tiếp theo"
+                  @click.stop="stepSlide(1)"
+                >
+                  <ChevronRight :size="18" />
+                </button>
+              </template>
+
               <span class="zoom-hint"><Maximize2 :size="15" /> {{ t('zoomHint') }}</span>
             </div>
 
@@ -33,7 +63,7 @@
                 type="button"
                 class="thumb-btn"
                 :class="{ 'is-active': i === activeImgIdx }"
-                @click="activeImgIdx = i"
+                @click="selectSlide(i)"
               >
                 <img :src="img.url" :alt="img.alt || field(product, 'name')" loading="lazy" />
               </button>
@@ -158,7 +188,7 @@
 <script setup>
 import { ref, computed, watch, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Maximize2, Phone } from 'lucide-vue-next'
+import { Maximize2, Phone, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import { useSiteStore, openConsultation, ensureProductFull } from '../services/cmsService.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
@@ -175,7 +205,11 @@ const route = useRoute()
 const store = useSiteStore()
 const { lang, t, lp, field } = useI18n()
 const activeImgIdx = ref(0)
+const slideDir = ref('next')
 const lightboxOpen = ref(false)
+let touchStartX = 0
+let touchStartY = 0
+let dirLocked = false
 
 const product = computed(
   () => store.products.find((p) => p.slug === String(route.params.slug || '')) || null,
@@ -195,6 +229,55 @@ watch(
     activeImgIdx.value = 0
   },
 )
+
+watch(activeImgIdx, (idx, oldIdx) => {
+  if (!dirLocked && typeof oldIdx === 'number' && idx !== oldIdx) {
+    slideDir.value = idx > oldIdx ? 'next' : 'prev'
+  }
+  dirLocked = false
+  if (typeof window === 'undefined') return
+  const list = galleryImages.value
+  if (list.length <= 1) return
+  for (const item of [list[(idx + 1) % list.length], list[(idx - 1 + list.length) % list.length]]) {
+    if (item?.url) {
+      const pre = new Image()
+      pre.src = item.url
+    }
+  }
+})
+
+function selectSlide(idx) {
+  if (idx === activeImgIdx.value) return
+  slideDir.value = idx > activeImgIdx.value ? 'next' : 'prev'
+  dirLocked = true
+  activeImgIdx.value = idx
+}
+
+function stepSlide(delta) {
+  const total = galleryImages.value.length
+  if (total <= 1) return
+  slideDir.value = delta < 0 ? 'prev' : 'next'
+  dirLocked = true
+  activeImgIdx.value = (activeImgIdx.value + delta + total) % total
+}
+
+function onStageTouchStart(e) {
+  const pt = e.touches?.[0]
+  if (!pt) return
+  touchStartX = pt.clientX
+  touchStartY = pt.clientY
+}
+
+function onStageTouchEnd(e) {
+  if (galleryImages.value.length <= 1) return
+  const pt = e.changedTouches?.[0]
+  if (!pt) return
+  const dx = pt.clientX - touchStartX
+  const dy = pt.clientY - touchStartY
+  if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    stepSlide(dx < 0 ? 1 : -1)
+  }
+}
 
 const galleryImages = computed(() => {
   if (!product.value) return []
@@ -277,16 +360,97 @@ watchEffect(() => {
   cursor: zoom-in;
 }
 
-.product-stage img {
+.product-stage__img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+  will-change: opacity, transform;
+}
+
+.gallery-next-enter-active,
+.gallery-next-leave-active,
+.gallery-prev-enter-active,
+.gallery-prev-leave-active {
+  transition:
+    opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gallery-next-enter-from {
+  opacity: 0;
+  transform: translate3d(26px, 0, 0) scale(1.03);
+}
+
+.gallery-next-leave-to {
+  opacity: 0;
+  transform: translate3d(-20px, 0, 0) scale(0.985);
+}
+
+.gallery-prev-enter-from {
+  opacity: 0;
+  transform: translate3d(-26px, 0, 0) scale(1.03);
+}
+
+.gallery-prev-leave-to {
+  opacity: 0;
+  transform: translate3d(20px, 0, 0) scale(0.985);
+}
+
+.stage-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 176, 130, 0.45);
+  background: rgba(13, 22, 34, 0.62);
+  color: var(--ink-on-dark);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.24s ease, background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.product-stage:hover .stage-nav-btn,
+.stage-nav-btn:focus-visible {
+  opacity: 1;
+}
+
+.stage-nav-btn:hover {
+  background: var(--bronze);
+  border-color: var(--bronze-bright);
+  color: #fff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.stage-nav-btn--prev {
+  left: 12px;
+}
+
+.stage-nav-btn--next {
+  right: 12px;
+}
+
+@media (any-hover: none) {
+  .stage-nav-btn {
+    opacity: 0.82;
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .zoom-hint {
   position: absolute;
   right: 14px;
   bottom: 14px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -314,6 +478,7 @@ watchEffect(() => {
   overflow: hidden;
   cursor: pointer;
   opacity: 0.72;
+  transition: opacity 0.22s ease, border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
 }
 
 .thumb-btn img {
