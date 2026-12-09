@@ -444,9 +444,15 @@
             </div>
           </div>
 
-          <div class="field">
-            <label>Quy mô hạng mục</label>
-            <input v-model="editingProject.scale" placeholder="Thiết kế Kiến trúc & Thi công Nội thất trọn gói" />
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Quy mô hạng mục</label>
+              <input v-model="editingProject.scale" placeholder="Thiết kế Kiến trúc & Thi công Nội thất trọn gói" />
+            </div>
+            <div class="field">
+              <label>Link Video phối cảnh (Cloudinary MP4 — tùy chọn)</label>
+              <input v-model="editingProject.videoUrl" placeholder="https://res.cloudinary.com/.../video/upload/..." />
+            </div>
           </div>
 
           <div class="field">
@@ -945,6 +951,11 @@
               <label>Domain chính thức (để trống khi chạy *.workers.dev)</label>
               <input v-model="settingsForm.siteOrigin" placeholder="https://ph47design.vn" />
             </div>
+          </div>
+
+          <div class="field">
+            <label>Khung đơn giá thiết kế hiển thị</label>
+            <input v-model="settingsForm.designPricingRange" placeholder="100.000 – 200.000 ₫ / m²" />
           </div>
 
           <div class="field">

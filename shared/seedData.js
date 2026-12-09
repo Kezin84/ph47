@@ -5,10 +5,10 @@ const BASE_TS = 1765000000000
 export const SEED_PROJECT_CATEGORIES = [
   {
     id: 'PCAT-BIETTHU',
-    name: 'Biệt thự & Dinh thự',
+    name: 'Biệt thự & Nhà vườn',
     slug: 'biet-thu',
     description:
-      'Thiết kế kiến trúc và thi công hoàn thiện biệt thự tân cổ điển, biệt thự hiện đại chuẩn tỷ lệ thẩm mỹ tại PH_47 DESIGN.',
+      'Thiết kế kiến trúc biệt thự tân cổ điển, biệt thự nhà vườn 1–3 tầng mái ngói và không gian nghỉ dưỡng chuẩn tỷ lệ tại PH_47 DESIGN.',
     order: 1,
   },
   {
@@ -16,8 +16,16 @@ export const SEED_PROJECT_CATEGORIES = [
     name: 'Nhà phố & Không gian sống',
     slug: 'nha-pho',
     description:
-      'Giải pháp kiến trúc nhà phố thông tầng, tối ưu ánh sáng tự nhiên và bảng màu xám – đà – kem sang trọng.',
+      'Giải pháp kiến trúc nhà phố 2–3 tầng bo cong, nhiệt đới, Địa Trung Hải và nhà phố thông tầng tông màu xám – đà – kem sang trọng.',
     order: 2,
+  },
+  {
+    id: 'PCAT-CAFE',
+    name: 'Café & Thương mại',
+    slug: 'cafe-thuong-mai',
+    description:
+      'Thiết kế kiến trúc và cảnh quan quán café sân vườn hồ cá Koi, tổ hợp F&B và không gian thương mại ấn tượng bởi PH_47 DESIGN.',
+    order: 3,
   },
   {
     id: 'PCAT-CANHO',
@@ -25,7 +33,7 @@ export const SEED_PROJECT_CATEGORIES = [
     slug: 'noi-that-can-ho',
     description:
       'Thiết kế nội thất phòng ngủ Master, căn hộ cao cấp với gỗ tự nhiên, đá vân mây và ánh sáng gián tiếp tinh tế.',
-    order: 3,
+    order: 4,
   },
   {
     id: 'PCAT-VANPHONG',
@@ -33,7 +41,7 @@ export const SEED_PROJECT_CATEGORIES = [
     slug: 'noi-that-van-phong',
     description:
       'Thiết kế phòng giám đốc, văn phòng điều hành phong cách đương đại chuẩn mực, khẳng định vị thế doanh nghiệp.',
-    order: 4,
+    order: 5,
   },
 ]
 
@@ -66,6 +74,408 @@ export const SEED_PRODUCT_CATEGORIES = [
 
 export const SEED_PROJECTS = [
   {
+    id: 'PRJ-05',
+    title: 'Biệt Thự Nhà Vườn 1 Tầng Mái Ngói & Nhà Xe Khung Gỗ Nghệ Thuật',
+    slug: 'biet-thu-nha-vuon-1-tang-mai-ngoi-khung-go',
+    categoryId: 'PCAT-BIETTHU',
+    categoryName: 'Biệt thự & Nhà vườn',
+    categorySlug: 'biet-thu',
+    style: 'Tropical Contemporary Villa',
+    area: '320 m² (Khuôn viên sân vườn 650 m²)',
+    location: 'Phú Yên & Toàn quốc',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc, Cảnh quan & Ánh sáng',
+    featured: true,
+    status: 'published',
+    sortOrder: 1,
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818071/ph47/projects/phoi-canh-15.jpg',
+    coverAlt:
+      'Phối cảnh ban đêm biệt thự nhà vườn 1 tầng mái ngói và giàn nhà xe khung gỗ nghệ thuật bởi PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818071/ph47/projects/phoi-canh-15.jpg',
+        alt: 'Sân gạch tự nhiên và giàn nhà xe khung gỗ lên đèn ấm áp vào buổi tối',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818092/ph47/projects/phoi-canh-16.jpg',
+        alt: 'Sảnh chính biệt thự nhà vườn mái dốc nổi bật ánh sáng nội thất ban đêm',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818094/ph47/projects/phoi-canh-18.jpg',
+        alt: 'Phối cảnh ban ngày sảnh đón biệt thự kết hợp giàn hoa giấy rực rỡ',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818096/ph47/projects/phoi-canh-19.jpg',
+        alt: 'Khoảng sân rộng lát đá và khu nhà xe khung gỗ mộc mạc ban ngày',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818087/ph47/projects/phoi-canh-17.jpg',
+        alt: 'Góc cận cảnh giàn mái gỗ gara kết hợp đèn trụ sân vườn ban đêm',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818122/ph47/projects/phoi-canh-28.jpg',
+        alt: 'Ánh nắng chiều xuyên qua hệ giàn lam gỗ và khoảng sân tiểu cảnh',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818071/ph47/projects/phoi-canh-13.jpg',
+        alt: 'Toàn cảnh tổng thể khu biệt thự sân vườn nhìn từ trên cao vào ban đêm',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818084/ph47/projects/phoi-canh-14.jpg',
+        alt: 'Toàn cảnh tổng thể biệt thự nhà vườn 1 tầng và hàng rào thoáng ban ngày',
+      },
+    ],
+    summary:
+      'Tổ hợp biệt thự nhà vườn 1 tầng kết hợp mái ngói truyền thống, khối nhà trắng kem hiện đại và giàn nhà xe khung gỗ thủ công đầy cảm xúc ở cả hai sắc thái ngày & đêm.',
+    descriptionHtml:
+      '<p>Biệt thự nhà vườn 1 tầng do <strong>PH_47 DESIGN</strong> thiết kế tập trung vào sự giao hòa trọn vẹn giữa kiến trúc bản địa và tiện nghi nghỉ dưỡng đương đại. Khối nhà chính nâng cốt thoáng mát, mở toàn bộ tầm nhìn ra khoảng sân lát đá và vườn hoa giấy xanh rợp.</p><h2>Điểm nhấn thiết kế nổi bật</h2><ul><li><strong>Giàn nhà xe khung gỗ nghệ thuật:</strong> Kết cấu kèo gỗ bo cong mềm mại nối liền hiên nhà, vừa che nắng mưa vừa làm điểm nhấn thủ công đắt giá.</li><li><strong>Kịch bản ánh sáng Ngày &amp; Đêm:</strong> Hệ đèn rọi cây, đèn trụ lối đi và ánh sáng vàng 3000K hắt từ cửa kính gỗ tạo bầu không khí resort ngay tại gia.</li><li><strong>Quy hoạch cảnh quan đồng bộ:</strong> Tối ưu hướng gió chéo và lối giao thông tách biệt giữa sân tiếp khách và khu để xe gia đình.</li></ul>',
+    seoTitle: 'Biệt Thự Nhà Vườn 1 Tầng Mái Ngói & Giàn Gỗ | PH_47 DESIGN',
+    seoDescription:
+      'Phối cảnh ngày & đêm biệt thự nhà vườn 1 tầng mái ngói kết hợp giàn nhà xe khung gỗ nghệ thuật và sân vườn hoa giấy thiết kế bởi PH_47 DESIGN.',
+    createdAt: BASE_TS + 10000,
+    updatedAt: BASE_TS + 10000,
+  },
+  {
+    id: 'PRJ-06',
+    title: 'Khu Café Sân Vườn Hồ Cá Koi & Kiến Trúc Đá Chẻ Mái Ngói',
+    slug: 'khu-cafe-san-vuon-ho-ca-koi-kien-truc-da',
+    categoryId: 'PCAT-CAFE',
+    categoryName: 'Café & Thương mại',
+    categorySlug: 'cafe-thuong-mai',
+    style: 'Indochine & Tropical Garden',
+    area: '850 m²',
+    location: 'Nam Trung Bộ',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc & Cảnh quan F&B trọn gói',
+    featured: true,
+    status: 'published',
+    sortOrder: 2,
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818132/ph47/projects/phoi-canh-29.jpg',
+    coverAlt:
+      'Toàn cảnh thiết kế quán café sân vườn hồ cá Koi và khối nhà đá chẻ mái ngói bởi PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818132/ph47/projects/phoi-canh-29.jpg',
+        alt: 'Góc chim bay toàn cảnh tổ hợp café sân vườn 2 khối nhà đá chẻ và hồ cá Koi',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818135/ph47/projects/phoi-canh-32.jpg',
+        alt: 'Cầu gỗ bắc qua hồ cá Koi dẫn vào khu vườn thưởng trà thoáng mát',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818121/ph47/projects/phoi-canh-30.jpg',
+        alt: 'Mặt đứng khối nhà 2 tầng ốp đá tự nhiên, cửa vòm sắt và giàn hoa leo',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818135/ph47/projects/phoi-canh-31.jpg',
+        alt: 'Cụm bàn tròn dưới tán cây cổ thụ giữa vườn cỏ và lối bước dặm đá',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818135/ph47/projects/phoi-canh-33.jpg',
+        alt: 'Tiểu cảnh hòn non bộ thác nước chảy xuống hồ cá Koi tạo vi khí hậu mát mẻ',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818145/ph47/projects/phoi-canh-34.jpg',
+        alt: 'Tổng thể bố cục hai khối kiến trúc chữ L ôm trọn không gian sân vườn trung tâm',
+      },
+    ],
+    summary:
+      'Tổ hợp café sân vườn sinh thái quy hoạch theo bố cục chữ L ôm trọn hồ cá Koi, cầu gỗ, hòn non bộ thác nước và hai khối kiến trúc đá chẻ mái ngói 2 tầng thoáng mở.',
+    descriptionHtml:
+      '<p>Với bài toán kinh doanh F&amp;B bền vững, <strong>PH_47 DESIGN</strong> kiến tạo khu café sân vườn như một khu vườn nghỉ dưỡng thu nhỏ: tận dụng đá tự nhiên, ngói đất nung, gỗ mộc và mặt nước hồ Koi để hạ nhiệt tự nhiên và tạo hàng chục góc check-in đắt giá.</p><h2>Giải pháp quy hoạch &amp; trải nghiệm khách hàng</h2><ul><li><strong>Phân khu đa dạng trải nghiệm:</strong> Khu phòng máy lạnh tầng 1, ban công lộng gió tầng 2, bàn tròn dưới bóng cây cổ thụ và khu ngồi ven hồ cá Koi.</li><li><strong>Trục cảnh quan mặt nước:</strong> Hòn non bộ kết hợp thác nước tuần hoàn và cầu gỗ tạo âm thanh thư giãn dễ chịu cho thực khách.</li><li><strong>Vật liệu trường tồn:</strong> Tường đá chẻ tự nhiên càng dùng lâu càng đẹp, tiết kiệm tối đa chi phí sơn sửa bảo trì cho chủ đầu tư.</li></ul>',
+    seoTitle: 'Thiết Kế Quán Café Sân Vườn Hồ Cá Koi Đẹp | PH_47 DESIGN',
+    seoDescription:
+      'Dự án thiết kế quán café sân vườn 850m² kết hợp hồ cá Koi, cầu gỗ, hòn non bộ và kiến trúc đá chẻ mái ngói 2 tầng bởi đội ngũ PH_47 DESIGN.',
+    createdAt: BASE_TS + 9000,
+    updatedAt: BASE_TS + 9000,
+  },
+  {
+    id: 'PRJ-07',
+    title: 'Nhà Vườn 2 Tầng Mái Ngói Đỏ & Gạch Bông Gió (Mẫu 6×22m)',
+    slug: 'nha-vuon-2-tang-mai-ngoi-do-6x22m',
+    categoryId: 'PCAT-BIETTHU',
+    categoryName: 'Biệt thự & Nhà vườn',
+    categorySlug: 'biet-thu',
+    style: 'Tropical Warm Minimal',
+    area: '220 m² sàn (Đất 6×22m)',
+    location: 'Toàn quốc',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc & Phối cảnh 3D Video',
+    featured: true,
+    status: 'published',
+    sortOrder: 3,
+    videoUrl:
+      'https://res.cloudinary.com/engdwmki/video/upload/f_auto,q_auto/v1796818149/ph47/videos/nha-vuon-6x22m.mp4',
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818040/ph47/projects/phoi-canh-05.jpg',
+    coverAlt:
+      'Phối cảnh ban đêm mẫu nhà vườn 2 tầng 6x22m mái ngói đỏ, gạch bông gió và cổng gỗ hiện đại PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818040/ph47/projects/phoi-canh-05.jpg',
+        alt: 'Mặt tiền nhà vườn 6x22m lên đèn ấm áp ban đêm cùng tường đá chẻ và gạch bông gió',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818044/ph47/projects/phoi-canh-01.jpg',
+        alt: 'Mặt tiền chính diện mẫu nhà 6x22m tông kem ấm – mái ngói đất nung ban ngày',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818040/ph47/projects/phoi-canh-03.jpg',
+        alt: 'Góc nghiêng tổng thể khối giật cấp tầng 2 và ban công trồng cây xanh ban ngày',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818055/ph47/projects/phoi-canh-07.jpg',
+        alt: 'Phối cảnh góc nghiêng ban đêm nổi bật khoảng hiên rộng thoáng và ánh đèn vàng',
+      },
+    ],
+    summary:
+      'Mẫu nhà 6×22m đầy ấm cúng với mái ngói đỏ giật cấp, mảng tường đá rối kết hợp gạch bông gió đất nung, cổng nan gỗ và khoảng ban công xanh thoáng đãng.',
+    descriptionHtml:
+      '<p>Trên khu đất điển hình <strong>6×22m</strong>, đội ngũ <strong>PH_47 DESIGN</strong> chọn giải pháp lùi khối tầng 2 để tạo khoảng hiên mái ngói che nắng mưa và sân vườn ban công rộng rãi, giúp mặt tiền nhà ống trở nên gần gũi như một căn nhà vườn nghỉ dưỡng.</p><h2>Vật liệu mộc mạc &amp; bền bỉ</h2><ul><li><strong>Bộ tứ chất liệu bản địa:</strong> Sơn tường kem cát ấm, mái ngói đất nung, gạch bông gió thông khí và trụ cổng ốp đá rối tự nhiên.</li><li><strong>Cửa gỗ kính lớn &amp; lan can sắt mảnh:</strong> Đưa ánh sáng tự nhiên vào sâu bên trong phòng khách và phòng ngủ tầng 2.</li><li><strong>Chi phí xây dựng tối ưu:</strong> Kết cấu nhịp thẳng gọn gàng, thi công nhanh, dễ bảo trì lâu dài.</li></ul>',
+    seoTitle: 'Mẫu Nhà Vườn 2 Tầng 6x22m Mái Ngói Đỏ Đẹp | PH_47 DESIGN',
+    seoDescription:
+      'Chiêm ngưỡng mẫu thiết kế nhà 2 tầng 6x22m mái ngói đỏ, gạch bông gió, tường đá rối kèm video phối cảnh ngày & đêm thực tế từ PH_47 DESIGN.',
+    createdAt: BASE_TS + 8000,
+    updatedAt: BASE_TS + 8000,
+  },
+  {
+    id: 'PRJ-08',
+    title: 'Nhà Phố 3 Tầng Bo Cong Đương Đại Tông Kem – Đá',
+    slug: 'nha-pho-3-tang-bo-cong-duong-dai-kem-da',
+    categoryId: 'PCAT-NHAPHO',
+    categoryName: 'Nhà phố & Không gian sống',
+    categorySlug: 'nha-pho',
+    style: 'Organic Modern Townhouse',
+    area: '275 m² (3 tầng)',
+    location: 'Toàn quốc',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc & Mặt tiền',
+    featured: true,
+    status: 'published',
+    sortOrder: 4,
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818065/ph47/projects/phoi-canh-06.jpg',
+    coverAlt:
+      'Mặt tiền nhà phố 3 tầng bo cong đương đại tông kem đá lên đèn hoàng hôn bởi PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818065/ph47/projects/phoi-canh-06.jpg',
+        alt: 'Mặt tiền nhà phố 3 tầng đường cong mềm mại nổi bật đèn LED hắt trần vào lúc hoàng hôn',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818040/ph47/projects/phoi-canh-02.jpg',
+        alt: 'Chính diện nhà phố 3 tầng bo cong tông kem sáng cùng bồn cây ban công ban ngày',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818052/ph47/projects/phoi-canh-04.jpg',
+        alt: 'Góc phối cảnh 3/4 phô diễn hệ cửa sổ bên hông đón gió tối đa ban ngày',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818063/ph47/projects/phoi-canh-08.jpg',
+        alt: 'Phối cảnh 3/4 ban đêm ấm áp ánh đèn nội thất xuyên qua hệ cửa vòm lớn',
+      },
+    ],
+    summary:
+      'Ngôn ngữ hình khối bo cong uyển chuyển phá bỏ sự khô cứng của nhà ống truyền thống, kết hợp bảng màu kem đá, bồn hoa ban công và ánh sáng hắt vòm sang trọng.',
+    descriptionHtml:
+      '<p>Mẫu nhà phố 3 tầng của <strong>PH_47 DESIGN</strong> sử dụng các đường cong ban công so le đầy nhịp điệu trên nền sơn kem đá ấm, tạo diện mạo tinh tế và nổi bật giữa khu dân cư cả ban ngày lẫn khi lên đèn buổi tối.</p><ul><li><strong>Hệ vòm bo cong &amp; cửa kính lớn:</strong> Mềm mại hóa hình khối mặt tiền và mở rộng tầm nhìn từ các phòng ngủ.</li><li><strong>Bồn cây xanh tích hợp ban công:</strong> Tạo lớp lọc nắng, giảm bức xạ nhiệt hướng Tây tự nhiên.</li><li><strong>Đèn hắt vòm &amp; đèn âm trần ban công:</strong> Tôn vinh kiến trúc mặt đứng rực rỡ về đêm mà không tốn điện năng.</li></ul>',
+    seoTitle: 'Nhà Phố 3 Tầng Bo Cong Hiện Đại Tông Kem | PH_47 DESIGN',
+    seoDescription:
+      'Mẫu thiết kế nhà phố 3 tầng bo cong mềm mại tông màu kem đá hiện đại, bồn hoa ban công và hệ chiếu sáng mặt tiền tinh tế bởi PH_47 DESIGN.',
+    createdAt: BASE_TS + 7000,
+    updatedAt: BASE_TS + 7000,
+  },
+  {
+    id: 'PRJ-09',
+    title: 'Nhà Phố 2 Tầng Tropical Đá Chẻ & Sân Vườn Tầng Thượng',
+    slug: 'nha-pho-2-tang-tropical-da-che-san-thuong',
+    categoryId: 'PCAT-NHAPHO',
+    categoryName: 'Nhà phố & Không gian sống',
+    categorySlug: 'nha-pho',
+    style: 'Tropical Boutique',
+    area: '210 m² (2 tầng + mái xanh)',
+    location: 'Nam Trung Bộ',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc & Nội thất',
+    featured: true,
+    status: 'published',
+    sortOrder: 5,
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818122/ph47/projects/phoi-canh-26.jpg',
+    coverAlt:
+      'Phối cảnh ban đêm nhà phố 2 tầng phong cách Tropical ốp đá chẻ và ngói đất nung bởi PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818122/ph47/projects/phoi-canh-26.jpg',
+        alt: 'Mặt tiền nhà phố 2 tầng Tropical lên đèn vàng rực rỡ qua cổng sắt nghệ thuật ban đêm',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818119/ph47/projects/phoi-canh-24.jpg',
+        alt: 'Chính diện ban ngày kết hợp tường trắng kem, đá chẻ tự nhiên và sắc cam đất nung',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818099/ph47/projects/phoi-canh-25.jpg',
+        alt: 'Góc nghiêng 3/4 thể hiện mảng vườn mái xanh mát và mái ngói điểm nhấn',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818127/ph47/projects/phoi-canh-27.jpg',
+        alt: 'Phối cảnh góc nghiêng ban đêm lung linh ánh đèn hắt tường đá tự nhiên',
+      },
+    ],
+    summary:
+      'Ngôi nhà 2 tầng mặt tiền rộng mang hơi thở nhiệt đới phóng khoáng với mảng đá chẻ tự nhiên, sắc nâu đất nung, ô cửa oval tinh tế và vườn cây trên mái.',
+    descriptionHtml:
+      '<p>Sự kết hợp táo bạo nhưng hài hòa giữa tường sơn trắng kem, đá chẻ mộc, mảng sơn đất nung và giàn cây rủ ban công mang lại cho công trình vẻ đẹp boutique gần gũi với thiên nhiên nhiệt đới.</p><ul><li><strong>Mảng tường đá chẻ có đèn hắt:</strong> Tạo hiệu ứng bóng đổ giàu chiều sâu khi đêm xuống.</li><li><strong>Ô cửa oval &amp; gạch thông gió:</strong> Tạo điểm nhấn thị giác lạ mắt và tăng cường lưu thông gió tự nhiên.</li></ul>',
+    seoTitle: 'Nhà Phố 2 Tầng Tropical Đá Chẻ & Vườn Mái | PH_47 DESIGN',
+    seoDescription:
+      'Thiết kế nhà phố 2 tầng phong cách Tropical ốp đá chẻ tự nhiên, sắc đất nung ấm áp và sân vườn mái xanh mát bởi kiến trúc sư PH_47 DESIGN.',
+    createdAt: BASE_TS + 6000,
+    updatedAt: BASE_TS + 6000,
+  },
+  {
+    id: 'PRJ-10',
+    title: 'Nhà Phố 3 Tầng Địa Trung Hải Ô Cửa Tròn & Mái Ngói',
+    slug: 'nha-pho-3-tang-dia-trung-hai-o-tron-mai-ngoi',
+    categoryId: 'PCAT-NHAPHO',
+    categoryName: 'Nhà phố & Không gian sống',
+    categorySlug: 'nha-pho',
+    style: 'Mediterranean Contemporary',
+    area: '230 m² (3 tầng)',
+    location: 'Toàn quốc',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc ngoại thất & Nội thất',
+    featured: true,
+    status: 'published',
+    sortOrder: 6,
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818098/ph47/projects/phoi-canh-21.jpg',
+    coverAlt:
+      'Phối cảnh ban đêm nhà phố 3 tầng Địa Trung Hải ô cửa tròn và sắc đất nung ấm bởi PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818098/ph47/projects/phoi-canh-21.jpg',
+        alt: 'Góc nghiêng ban đêm nổi bật khối ô tròn tầng 3 và ánh đèn vòm ấm áp',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818087/ph47/projects/phoi-canh-20.jpg',
+        alt: 'Phối cảnh ban ngày nhà phố 3 tầng Địa Trung Hải hài hòa giữa không gian xanh nhiệt đới',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818098/ph47/projects/phoi-canh-22.jpg',
+        alt: 'Mặt đứng chính diện lên đèn buổi tối tinh tế như một khách sạn boutique',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818110/ph47/projects/phoi-canh-23.jpg',
+        alt: 'Mặt đứng chính diện ban ngày với cổng vòm mềm mại và mái ngói điểm xuyết',
+      },
+    ],
+    summary:
+      'Dấu ấn kiến trúc Địa Trung Hải độc bản cho nhà phố 3 tầng hẹp ngang: phối sắc kem – đất nung terracotta, cổng vòm mềm mại và ô khoét tròn tầng thượng đầy nghệ thuật.',
+    descriptionHtml:
+      '<p>Lấy cảm hứng từ tinh thần nắng gió vùng Địa Trung Hải, công trình biến mặt tiền nhà phố 3 tầng thành một tác phẩm điêu khắc giàu cảm xúc với khối khoét tròn tầng trên cùng, mái ngói nhỏ điểm xuyết và hệ cửa vòm duyên dáng.</p>',
+    seoTitle: 'Nhà Phố 3 Tầng Địa Trung Hải Ô Tròn Độc Bản | PH_47 DESIGN',
+    seoDescription:
+      'Mẫu thiết kế nhà phố 3 tầng phong cách Địa Trung Hải phối sắc kem và đất nung terracotta, cổng vòm tinh tế và ô tròn tầng 3 bởi PH_47 DESIGN.',
+    createdAt: BASE_TS + 5500,
+    updatedAt: BASE_TS + 5500,
+  },
+  {
+    id: 'PRJ-11',
+    title: 'Nhà Phố 2 Tầng Tân Cổ Điển Cửa Vòm & Ban Công Sắt Mỹ Thuật',
+    slug: 'nha-pho-2-tang-tan-co-dien-cua-vom',
+    categoryId: 'PCAT-NHAPHO',
+    categoryName: 'Nhà phố & Không gian sống',
+    categorySlug: 'nha-pho',
+    style: 'Tân Cổ Điển Nhẹ Nhàng',
+    area: '200 m² (2 tầng)',
+    location: 'Toàn quốc',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc & Thi công',
+    featured: false,
+    status: 'published',
+    sortOrder: 7,
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818084/ph47/projects/phoi-canh-11.jpg',
+    coverAlt:
+      'Mặt tiền nhà phố 2 tầng tân cổ điển ốp đá kem vàng tầng trệt và ban công sắt mỹ thuật PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818084/ph47/projects/phoi-canh-11.jpg',
+        alt: 'Chính diện nhà phố 2 tầng tân cổ điển phương án ốp đá marble kem ấm tầng 1',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818071/ph47/projects/phoi-canh-12.jpg',
+        alt: 'Góc nghiêng 3/4 nhà phố 2 tầng cửa vòm kính rộng có gara ô tô bên trong',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818068/ph47/projects/phoi-canh-09.jpg',
+        alt: 'Phương án mặt tiền tông trắng xám thanh lịch, ban công uốn hoa văn tinh xảo',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818055/ph47/projects/phoi-canh-10.jpg',
+        alt: 'Góc nghiêng phương án mặt tiền tông trắng xám tối giản tinh tế',
+      },
+    ],
+    summary:
+      'Vẻ đẹp cân đối thanh lịch của nhà phố 2 tầng với cửa vòm kính tầng trệt đón sáng cho phòng khách – gara, kết hợp ốp đá marble kem và lan can sắt nghệ thuật.',
+    descriptionHtml:
+      '<p>Thiết kế mang lại hai sắc thái vật liệu linh hoạt (đá kem vàng ấm áp hoặc đá trắng xám thanh lịch), giữ trọn đường phào chỉ sắc nét và khoảng ban công tầng 2 rộng rãi cho gia đình thư giãn.</p>',
+    seoTitle: 'Nhà Phố 2 Tầng Tân Cổ Điển Cửa Vòm Sang Trọng | PH_47',
+    seoDescription:
+      'Mẫu thiết kế nhà phố 2 tầng tân cổ điển với cửa vòm kính lớn, ốp đá kem mặt tiền tầng 1 và ban công sắt mỹ thuật tinh xảo từ PH_47 DESIGN.',
+    createdAt: BASE_TS + 5200,
+    updatedAt: BASE_TS + 5200,
+  },
+  {
+    id: 'PRJ-12',
+    title: 'Nhà Vườn Mái Dốc Ngoại Ô & Nội Thất Gỗ Ấm Tối Giản',
+    slug: 'nha-vuon-mai-doc-ngoai-o-noi-that-go-am',
+    categoryId: 'PCAT-BIETTHU',
+    categoryName: 'Biệt thự & Nhà vườn',
+    categorySlug: 'biet-thu',
+    style: 'Modern Countryside & Japandi',
+    area: '165 m² (1 trệt 1 lửng)',
+    location: 'Vùng ngoại ô & Nghỉ dưỡng',
+    year: '2026',
+    scale: 'Thiết kế Kiến trúc, Cổng vườn & Nội thất',
+    featured: false,
+    status: 'published',
+    sortOrder: 8,
+    coverImage:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818148/ph47/projects/phoi-canh-37.jpg',
+    coverAlt:
+      'Toàn cảnh nhà vườn mái dốc tối giản giữa thiên nhiên ngoại ô và cổng vòm hoa giấy bởi PH_47 DESIGN',
+    images: [
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818148/ph47/projects/phoi-canh-37.jpg',
+        alt: 'Tổng thể ngôi nhà vườn mái dốc màu trắng kem hài hòa cùng vườn hoa và núi non',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818148/ph47/projects/phoi-canh-38.jpg',
+        alt: 'Lối vào cổng vòm hoa giấy lãng mạn dẫn thẳng vào hiên nhà vườn',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818148/ph47/projects/phoi-canh-36.jpg',
+        alt: 'Không gian nội thất phòng khách – bàn ăn mở rộng cửa sổ gỗ nhìn ra vườn xanh',
+      },
+      {
+        url: 'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818135/ph47/projects/phoi-canh-35.jpg',
+        alt: 'Khu bếp gỗ sồi sáng ấm áp kết nối gọn gàng cùng cầu thang gỗ lên tầng lửng',
+      },
+    ],
+    summary:
+      'Tổ ấm ngoại ô bình yên với cổng vòm hoa giấy, mái dốc tối giản hiện đại cùng không gian nội thất phòng khách – bếp – cầu thang gỗ sồi ấm áp tràn ngập nắng tự nhiên.',
+    descriptionHtml:
+      '<p>Thiết kế dành cho những gia chủ yêu cuộc sống chậm giữa thiên nhiên: ngoại thất tinh giản nhẹ chi phí, tập trung đầu tư vào vườn hoa cổng vòm và không gian nội thất gỗ tự nhiên liên thông sáng thoáng.</p>',
+    seoTitle: 'Nhà Vườn Mái Dốc Ngoại Ô & Nội Thất Gỗ Ấm | PH_47 DESIGN',
+    seoDescription:
+      'Dự án thiết kế nhà vườn mái dốc tối giản kèm cổng vòm hoa giấy và nội thất phòng khách – bếp gỗ ấm áp do đội ngũ PH_47 DESIGN thực hiện.',
+    createdAt: BASE_TS + 5000,
+    updatedAt: BASE_TS + 5000,
+  },
+  {
     id: 'PRJ-01',
     title: 'Không Gian Phòng Khách – Bếp Ăn Thông Tầng Tông Xám Kem',
     slug: 'khong-gian-phong-khach-bep-an-xam-kem',
@@ -79,7 +489,7 @@ export const SEED_PROJECTS = [
     scale: 'Thiết kế & Thi công Nội thất trọn gói',
     featured: true,
     status: 'published',
-    sortOrder: 1,
+    sortOrder: 9,
     coverImage: '/images/project-modern-kitchen-living.webp',
     coverAlt: 'Nội thất phòng khách bếp ăn hiện đại tông xám đà kem và đá marble do PH_47 DESIGN thực hiện',
     images: [
@@ -107,7 +517,7 @@ export const SEED_PROJECTS = [
     title: 'Biệt Thự Tân Cổ Điển 3 Tầng Mái Kính Sân Thượng',
     slug: 'biet-thu-tan-co-dien-3-tang-mai-kinh',
     categoryId: 'PCAT-BIETTHU',
-    categoryName: 'Biệt thự & Dinh thự',
+    categoryName: 'Biệt thự & Nhà vườn',
     categorySlug: 'biet-thu',
     style: 'Tân Cổ Điển Đương Đại',
     area: '380 m² (Sàn 3 tầng)',
@@ -116,7 +526,7 @@ export const SEED_PROJECTS = [
     scale: 'Thiết kế Kiến trúc & Nội thất',
     featured: true,
     status: 'published',
-    sortOrder: 2,
+    sortOrder: 10,
     coverImage: '/images/project-neoclassical-villa.webp',
     coverAlt: 'Phối cảnh mặt tiền biệt thự tân cổ điển 3 tầng trắng kem có mái kính sân thượng bởi PH_47 DESIGN',
     images: [
@@ -153,7 +563,7 @@ export const SEED_PROJECTS = [
     scale: 'Thiết kế & Thi công Nội thất may đo',
     featured: true,
     status: 'published',
-    sortOrder: 3,
+    sortOrder: 11,
     coverImage: '/images/project-manager-office.webp',
     coverAlt: 'Nội thất phòng làm việc giám đốc hiện đại tông xám đá và hệ tủ gỗ đèn LED hắt ấm PH_47 DESIGN',
     images: [
@@ -186,7 +596,7 @@ export const SEED_PROJECTS = [
     scale: 'Thiết kế & Thi công Nội thất',
     featured: true,
     status: 'published',
-    sortOrder: 4,
+    sortOrder: 12,
     coverImage: '/images/project-master-bedroom.webp',
     coverAlt: 'Phòng ngủ Master sang trọng với vách TV lam gỗ nâu đà, đá vân mây và ban công lớn PH_47 DESIGN',
     images: [
@@ -682,7 +1092,7 @@ export const SEED_BLOG_POSTS = [
       },
       {
         q: 'Đơn giá thiết kế kiến trúc biệt thự tại PH_47 DESIGN được tính thế nào?',
-        a: 'Đơn giá tính theo mét vuông tổng diện tích sàn xây dựng, đã bao gồm phối cảnh 3D, hồ sơ kết cấu, điện nước MEP và hỗ trợ giám sát tác giả. Khách hàng thi công trọn gói sẽ được ưu đãi giảm trực tiếp phí thiết kế.',
+        a: 'Đơn giá thiết kế tại PH_47 DESIGN dao động minh bạch từ 100.000 – 200.000 VNĐ/m² tổng diện tích sàn (tùy phong cách hiện đại, nhà vườn hay tân cổ điển), đã bao gồm phối cảnh 3D, hồ sơ kết cấu, điện nước MEP và hỗ trợ giám sát tác giả. Khách thi công trọn gói còn được ưu đãi giảm trực tiếp phí thiết kế.',
       },
     ],
     References:

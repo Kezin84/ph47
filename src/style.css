@@ -64,11 +64,13 @@ html {
   font-size: 16px;
   background-color: var(--bg-cream);
   color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
   background-color: var(--bg-cream);
   color: var(--ink);
   line-height: 1.7;
@@ -125,6 +127,7 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.014em;
@@ -624,10 +627,11 @@ h4 {
 }
 
 .price-tag {
-  font-family: var(--font-display);
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
   color: var(--taupe);
-  font-size: 1.1rem;
+  font-size: 0.96rem;
   letter-spacing: 0.01em;
 }
 

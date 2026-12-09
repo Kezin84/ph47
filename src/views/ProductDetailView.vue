@@ -78,7 +78,7 @@
                 style="flex: 1"
                 @click="openConsultation(`Báo giá sản phẩm: ${product.name} (${product.sku || ''})`)"
               >
-                Đặt may đo / Nhận báo giá
+                Nhận báo giá
               </button>
               <a
                 v-if="store.settings.zaloUrl"
@@ -318,7 +318,9 @@ watchEffect(() => {
 }
 
 .product-price {
-  font-size: 1.45rem;
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.38rem;
   font-weight: 700;
   color: var(--taupe);
   margin-bottom: 16px;

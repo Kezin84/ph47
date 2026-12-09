@@ -242,6 +242,7 @@ function buildLlmsTxt(data, origin, full = false) {
     `- **Khu vực phục vụ:** ${settings.serviceArea}`,
     `- **Hotline / Zalo:** ${settings.hotline} (${settings.zaloUrl || ''})`,
     `- **Email:** ${settings.email}`,
+    `- **Đơn giá thiết kế kiến trúc – nội thất:** ${settings.designPricingRange || '100.000 – 200.000 ₫ / m²'}`,
     ...(settings.mapLink ? [`- **Bản đồ Google Maps:** ${settings.mapLink}`] : []),
     ...(Array.isArray(settings.socialLinks)
       ? settings.socialLinks

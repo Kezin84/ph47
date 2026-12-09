@@ -117,14 +117,14 @@ async function initScene() {
 
     updateLayout = (w) => {
       const compact = w < 960
-      villa.position.set(compact ? 0.3 : 3.35, compact ? 0.6 : -0.05, compact ? -1.8 : -0.3)
-      villa.scale.setScalar(compact ? 0.62 : 0.88)
+      villa.position.set(compact ? 0 : 4.05, compact ? 1.85 : 0.05, compact ? -1.8 : -0.45)
+      villa.scale.setScalar(compact ? 0.52 : 0.78)
     }
 
     updateScene = (t) => {
-      villa.rotation.y = -0.62 + Math.sin(t * 0.52) * 0.26 + mouse.x * 0.22
-      villa.rotation.x = 0.08 + mouse.y * 0.07
-      villa.position.y = (window.innerWidth < 960 ? 0.6 : -0.05) + Math.sin(t * 0.85) * 0.07
+      villa.rotation.y = -0.62 + Math.sin(t * 0.52) * 0.24 + mouse.x * 0.2
+      villa.rotation.x = 0.08 + mouse.y * 0.06
+      villa.position.y = (window.innerWidth < 960 ? 1.85 : 0.05) + Math.sin(t * 0.85) * 0.06
       particles.rotation.y = -t * 0.18 + mouse.x * 0.05
     }
   } else if (isAmbientLight) {

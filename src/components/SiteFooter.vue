@@ -75,11 +75,6 @@
 
       <div class="footer-bottom">
         <p>© {{ year }} {{ store.settings.brandName }}. Thiết kế &amp; Thi công Kiến trúc – Nội thất.</p>
-        <div class="footer-meta-links">
-          <a href="/sitemap_index.xml" target="_blank" rel="noopener">Sitemap</a>
-          <span>·</span>
-          <a href="/llms.txt" target="_blank" rel="noopener">LLMs.txt</a>
-        </div>
       </div>
     </div>
   </footer>

@@ -3,6 +3,7 @@ dist
 .wrangler
 .tmp-seed-posts.json
 yarn.lock
+phoi canh/
 .env
 .env.local
 .env.*.local

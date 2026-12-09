@@ -74,12 +74,35 @@
 
         <!-- Content + Consultation Sidebar -->
         <div class="detail-layout">
-          <article class="prose" v-html="safeDescriptionHtml"></article>
+          <div>
+            <article class="prose" v-html="safeDescriptionHtml"></article>
+
+            <!-- Lazy Project Video Showcase (only rendered when project has a videoUrl) -->
+            <div v-if="project.videoUrl" class="project-video-block">
+              <div class="project-video-head">
+                <span class="eyebrow">VIDEO PHỐI CẢNH CHUYỂN ĐỘNG</span>
+                <h2>Góc nhìn trực quan công trình</h2>
+              </div>
+              <div class="project-video-frame">
+                <video
+                  :src="project.videoUrl"
+                  :poster="project.coverImage"
+                  controls
+                  playsinline
+                  preload="metadata"
+                ></video>
+              </div>
+            </div>
+          </div>
 
           <aside class="detail-aside">
             <div class="aside-card">
               <span class="eyebrow">TƯ VẤN MẪU CÔNG TRÌNH</span>
               <h3>Bạn ấn tượng với phương án này?</h3>
+              <div class="aside-rate-pill">
+                <span>Đơn giá thiết kế tham khảo</span>
+                <strong>{{ store.settings.designPricingRange || '100.000 – 200.000 ₫ / m²' }}</strong>
+              </div>
               <p>
                 Đội ngũ {{ store.settings.brandName }} hỗ trợ tùy chỉnh mặt bằng, phối vật liệu và lập khái toán theo diện tích đất của bạn.
               </p>
@@ -89,7 +112,7 @@
                 style="width: 100%; margin-bottom: 10px"
                 @click="openConsultation(`Tư vấn mẫu dự án: ${project.title}`)"
               >
-                Nhận báo giá &amp; Tư vấn
+                Nhận báo giá
               </button>
               <a
                 :href="`tel:${store.settings.hotlineRaw || '0702777857'}`"
@@ -333,7 +356,59 @@ watchEffect(() => {
 
 .aside-card h3 {
   font-size: 1.55rem;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.aside-rate-pill {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bronze);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aside-rate-pill span {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+}
+
+.aside-rate-pill strong {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--taupe);
+}
+
+.project-video-block {
+  margin-top: 44px;
+  padding-top: 34px;
+  border-top: 1px solid var(--border);
+}
+
+.project-video-head h2 {
+  font-size: 1.85rem;
+  margin-bottom: 18px;
+}
+
+.project-video-frame {
+  max-width: 440px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--navy-deep);
+  box-shadow: var(--shadow-md);
+}
+
+.project-video-frame video {
+  width: 100%;
+  max-height: 620px;
+  display: block;
 }
 
 .aside-card p {

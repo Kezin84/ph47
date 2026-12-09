@@ -218,6 +218,137 @@
       </div>
     </section>
 
+    <!-- 5.5 Design Fee Schedule (100k - 200k / m2) & Interactive Quick Estimator -->
+    <section class="section home-sec-greige pricing-section">
+      <div class="container">
+        <div class="section-head" v-reveal>
+          <div>
+            <span class="eyebrow">ĐƠN GIÁ THIẾT KẾ MINH BẠCH</span>
+            <h2 class="section-title">Gói Thiết kế Kiến trúc &amp; Nội thất</h2>
+            <p class="section-desc">
+              Mức đầu tư hợp lý trong khung <strong>{{ store.settings.designPricingRange || '100.000 – 200.000 ₫ / m²' }}</strong> — minh bạch hạng mục hồ sơ, cam kết không phát sinh và ưu đãi giảm phí thiết kế khi thi công trọn gói.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn--outline"
+            @click="openConsultation('Nhận bảng báo giá thiết kế 100k - 200k/m²')"
+          >
+            Nhận bảng báo giá <ArrowUpRight :size="16" />
+          </button>
+        </div>
+
+        <div class="grid-3 pricing-grid">
+          <div
+            v-for="(pkg, idx) in designPackages"
+            :key="pkg.id"
+            class="pricing-card"
+            :class="{ 'is-featured': pkg.recommended }"
+            v-reveal="idx * 90"
+          >
+            <div class="pricing-card__top">
+              <span class="pricing-code">{{ pkg.code }}</span>
+              <span v-if="pkg.recommended" class="pricing-pill">Phổ biến nhất</span>
+            </div>
+            <h3>{{ pkg.name }}</h3>
+            <div class="pricing-rate">{{ pkg.priceLabel }}</div>
+            <p class="pricing-suit">{{ pkg.suitableFor }}</p>
+
+            <ul class="pricing-features">
+              <li v-for="(feat, fIdx) in pkg.features" :key="fIdx">
+                <Check :size="15" />
+                <span>{{ feat }}</span>
+              </li>
+            </ul>
+
+            <button
+              type="button"
+              class="btn"
+              :class="pkg.recommended ? 'btn--bronze' : 'btn--outline'"
+              style="width: 100%; margin-top: auto"
+              @click="selectPackageAndConsult(pkg)"
+            >
+              Nhận báo giá
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Architectural Fee Estimator -->
+        <div class="estimator-card" v-reveal="140">
+          <div class="estimator-left">
+            <span class="eyebrow">KHÁI TOÁN NHANH THEO DIỆN TÍCH</span>
+            <h3>Ước tính phí thiết kế cho công trình của bạn</h3>
+
+            <div class="estimator-controls">
+              <div class="est-group">
+                <label>Chọn gói thiết kế</label>
+                <div class="est-pkg-pills">
+                  <button
+                    v-for="pkg in designPackages"
+                    :key="pkg.id"
+                    type="button"
+                    class="est-pill"
+                    :class="{ 'is-active': selectedPkgId === pkg.id }"
+                    @click="selectedPkgId = pkg.id"
+                  >
+                    {{ pkg.name }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="est-group">
+                <div class="est-area-head">
+                  <label for="ph47-area-range">Tổng diện tích sàn dự kiến</label>
+                  <div class="est-area-input-wrap">
+                    <input
+                      v-model.number="estimatedArea"
+                      type="number"
+                      min="40"
+                      max="2000"
+                      step="10"
+                      aria-label="Nhập diện tích sàn"
+                    />
+                    <span>m²</span>
+                  </div>
+                </div>
+                <input
+                  id="ph47-area-range"
+                  v-model.number="estimatedArea"
+                  type="range"
+                  min="50"
+                  max="600"
+                  step="10"
+                  class="est-slider"
+                />
+                <div class="est-scale">
+                  <span>50 m²</span>
+                  <span>200 m²</span>
+                  <span>400 m²</span>
+                  <span>600 m²</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="estimator-result">
+            <span class="est-res-kicker">PHÍ THIẾT KẾ DỰ KIẾN ({{ safeArea }} m²)</span>
+            <div class="est-res-price">{{ estimatedRangeText }}</div>
+            <p class="est-res-note">
+              Đơn giá áp dụng: <strong>{{ selectedPackage.priceLabel }}</strong>. Tặng ưu đãi chiết khấu trực tiếp khi ký hợp đồng thi công trọn gói.
+            </p>
+            <button
+              type="button"
+              class="btn btn--bronze"
+              style="width: 100%"
+              @click="openEstimatorConsult"
+            >
+              Nhận báo giá cho {{ safeArea }} m² <ArrowRight :size="15" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 6. Latest Blog Articles (Internal Link Bridge from Home -> Blog Silo) -->
     <section class="section home-sec-cream">
       <div class="container">
@@ -299,7 +430,7 @@
 <script setup>
 import { ref, computed, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowRight, ArrowUpRight, Phone } from 'lucide-vue-next'
+import { ArrowRight, ArrowUpRight, Phone, Check } from 'lucide-vue-next'
 import ThreeArchCanvas from '../components/ThreeArchCanvas.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
@@ -309,9 +440,52 @@ import {
   formatDateVi,
   estimateReadingMinutes,
 } from '../../shared/blogSeo.js'
+import { DEFAULT_SITE_SETTINGS } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
 const activeProjectCat = ref('all')
+
+const designPackages = computed(() =>
+  Array.isArray(store.settings.designPackages) && store.settings.designPackages.length
+    ? store.settings.designPackages
+    : DEFAULT_SITE_SETTINGS.designPackages,
+)
+
+const selectedPkgId = ref('pkg-standard')
+const estimatedArea = ref(200)
+
+const selectedPackage = computed(
+  () => designPackages.value.find((p) => p.id === selectedPkgId.value) || designPackages.value[0],
+)
+
+const safeArea = computed(() => {
+  const n = Number(estimatedArea.value)
+  if (!n || Number.isNaN(n) || n < 20) return 100
+  return Math.min(5000, Math.round(n))
+})
+
+function formatShortVnd(amount) {
+  return `${Math.round(amount).toLocaleString('vi-VN')} ₫`
+}
+
+const estimatedRangeText = computed(() => {
+  const pkg = selectedPackage.value
+  if (!pkg) return '100.000 – 200.000 ₫ / m²'
+  const minVal = safeArea.value * (Number(pkg.minRate) || 100000)
+  const maxVal = safeArea.value * (Number(pkg.maxRate) || 200000)
+  return `${formatShortVnd(minVal)} – ${formatShortVnd(maxVal)}`
+})
+
+function selectPackageAndConsult(pkg) {
+  openConsultation(`Nhận báo giá gói ${pkg.name} (${pkg.priceLabel})`)
+}
+
+function openEstimatorConsult() {
+  const pkg = selectedPackage.value
+  openConsultation(
+    `Khái toán gói ${pkg?.name || 'Thiết kế'} — Diện tích ${safeArea.value}m² (${estimatedRangeText.value})`,
+  )
+}
 
 const publishedProjects = computed(() =>
   store.projects.filter((p) => p.status !== 'draft' && p.status !== 'hidden'),
@@ -322,7 +496,7 @@ const filteredProjects = computed(() => {
     activeProjectCat.value === 'all'
       ? publishedProjects.value
       : publishedProjects.value.filter((p) => p.categorySlug === activeProjectCat.value)
-  return list.slice(0, 4)
+  return list.slice(0, 6)
 })
 
 const featuredProducts = computed(() => {
@@ -387,10 +561,16 @@ watchEffect(() => {
   min-height: min(94vh, 880px);
   display: flex;
   align-items: flex-end;
-  padding: calc(var(--header-h) + 64px) 0 96px;
+  padding: calc(var(--header-h) + 72px) 0 116px;
   background: var(--navy-deep);
   color: var(--ink-on-dark);
   overflow: hidden;
+}
+
+/* Keep the left Hero typography 100% crisp with zero 3D wireframe crossing behind text */
+.hero :deep(.three-arch-canvas.is-hero) {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, rgba(0, 0, 0, 0.35) 54%, #000 72%);
+  mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, rgba(0, 0, 0, 0.35) 54%, #000 72%);
 }
 
 .hero__bg {
@@ -412,10 +592,10 @@ watchEffect(() => {
   inset: 0;
   background: radial-gradient(circle at 76% 48%, rgba(184, 142, 92, 0.14) 0%, transparent 46%),
     linear-gradient(
-      106deg,
-      rgba(11, 19, 30, 0.93) 0%,
-      rgba(16, 26, 40, 0.8) 48%,
-      rgba(16, 26, 40, 0.5) 100%
+      104deg,
+      rgba(10, 17, 27, 0.96) 0%,
+      rgba(14, 23, 36, 0.88) 46%,
+      rgba(16, 26, 40, 0.56) 100%
     );
 }
 
@@ -598,11 +778,12 @@ watchEffect(() => {
 }
 
 .metric-val {
-  font-family: var(--font-display);
-  font-size: 2.65rem;
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 2.25rem;
+  font-weight: 700;
   color: var(--navy);
-  line-height: 1;
+  line-height: 1.05;
   letter-spacing: -0.02em;
 }
 
@@ -641,11 +822,279 @@ watchEffect(() => {
 
 .process-num {
   display: inline-block;
-  font-family: var(--font-display);
-  font-size: 2.15rem;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--bronze-light);
   margin-bottom: 14px;
+}
+
+/* Pricing & Quick Area Estimator */
+.pricing-card {
+  padding: 32px 26px;
+  background: rgba(250, 247, 242, 0.96);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.35s ease, border-color 0.3s ease, box-shadow 0.35s ease;
+}
+
+.pricing-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-bronze);
+  box-shadow: var(--shadow-md);
+}
+
+.pricing-card.is-featured {
+  background: var(--navy);
+  color: var(--ink-on-dark);
+  border-color: rgba(212, 176, 130, 0.55);
+  border-top: 3px solid var(--bronze-light);
+  box-shadow: var(--shadow-lg);
+}
+
+.pricing-card.is-featured h3 {
+  color: var(--ink-on-dark);
+}
+
+.pricing-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.pricing-code {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--bronze);
+}
+
+.pricing-card.is-featured .pricing-code {
+  color: var(--bronze-bright);
+}
+
+.pricing-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(212, 176, 130, 0.2);
+  border: 1px solid rgba(212, 176, 130, 0.45);
+  color: var(--bronze-bright);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pricing-card h3 {
+  font-size: 1.55rem;
+  margin-bottom: 10px;
+}
+
+.pricing-rate {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--taupe);
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pricing-card.is-featured .pricing-rate {
+  color: var(--bronze-bright);
+  border-bottom-color: var(--border-dark);
+}
+
+.pricing-suit {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  margin: 0 0 18px;
+}
+
+.pricing-card.is-featured .pricing-suit {
+  color: var(--ink-on-dark-muted);
+}
+
+.pricing-features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 26px;
+  display: grid;
+  gap: 10px;
+  font-size: 0.87rem;
+}
+
+.pricing-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.pricing-features svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--bronze);
+}
+
+.pricing-card.is-featured .pricing-features svg {
+  color: var(--bronze-bright);
+}
+
+/* Interactive Estimator Ledger */
+.estimator-card {
+  margin-top: 34px;
+  padding: 34px 32px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bronze);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.85fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.estimator-left h3 {
+  font-size: 1.75rem;
+  margin-bottom: 20px;
+}
+
+.estimator-controls {
+  display: grid;
+  gap: 20px;
+}
+
+.est-group label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+
+.est-pkg-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.est-pill {
+  padding: 9px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-cream);
+  color: var(--navy);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.est-pill.is-active {
+  background: var(--navy);
+  color: var(--ink-on-dark);
+  border-color: var(--navy);
+}
+
+.est-area-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.est-area-head label {
+  margin-bottom: 0;
+}
+
+.est-area-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.est-area-input-wrap input {
+  width: 72px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  text-align: right;
+  outline: none;
+}
+
+.est-area-input-wrap span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--taupe);
+}
+
+.est-slider {
+  width: 100%;
+  accent-color: var(--bronze);
+  cursor: pointer;
+}
+
+.est-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink-subtle);
+  margin-top: 4px;
+}
+
+.estimator-result {
+  padding: 28px 24px;
+  background: var(--navy);
+  color: var(--ink-on-dark);
+  border-radius: var(--radius-sm);
+  border-top: 2px solid var(--bronze-light);
+}
+
+.est-res-kicker {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--bronze-light);
+  margin-bottom: 10px;
+}
+
+.est-res-price {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.3;
+  margin-bottom: 12px;
+}
+
+.est-res-note {
+  font-size: 0.82rem;
+  color: var(--ink-on-dark-muted);
+  margin: 0 0 20px;
+  line-height: 1.65;
 }
 
 .process-card h3 {
@@ -695,16 +1144,33 @@ watchEffect(() => {
   flex-wrap: wrap;
 }
 
+@media (max-width: 960px) {
+  .hero {
+    min-height: 86vh;
+    padding: calc(var(--header-h) + 180px) 0 64px;
+  }
+  .hero :deep(.three-arch-canvas.is-hero) {
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 32%, transparent 56%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 32%, transparent 56%);
+  }
+  .hero__scroll-cue {
+    display: none;
+  }
+  .estimator-card {
+    grid-template-columns: 1fr;
+    padding: 24px 20px;
+  }
+}
+
 @media (max-width: 900px) {
   .metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 600px) {
-  .hero {
-    min-height: 82vh;
-    padding-bottom: 52px;
+@media (max-height: 760px) {
+  .hero__scroll-cue {
+    display: none;
   }
 }
 </style>
