@@ -264,9 +264,9 @@
         </div>
       </div>
 
-      <!-- 7. Pricing & Estimator Headings -->
+      <!-- 7. Pricing & Estimator (Headings + Full Packages / Slider / Add-ons Config) -->
       <div id="cms-sec-pricing" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'pricing' }">
-        <h4>7. Tiêu đề khối Bảng giá &amp; Khái toán — [{{ editLang.toUpperCase() }}]</h4>
+        <h4>7. Khối Bảng giá Thiết kế &amp; Khái toán m² — [{{ editLang.toUpperCase() }}]</h4>
         <div class="form-grid-2">
           <div class="field">
             <label>Eyebrow Bảng giá</label>
@@ -295,6 +295,8 @@
           <label>Ghi chú ưu đãi trong hộp Khái toán</label>
           <input v-model="curHome.estimatorNote" />
         </div>
+
+        <AdminPricingPanel :settings="settings" :embedded="true" :external-lang="editLang" />
       </div>
 
       <!-- 8. Blog & Closing CTA -->
@@ -459,6 +461,7 @@ import { ref, computed } from 'vue'
 import { Save, RotateCcw, Eye, EyeOff } from 'lucide-vue-next'
 import MultiImageUploader from './MultiImageUploader.vue'
 import AdminPageLivePreview from './AdminPageLivePreview.vue'
+import AdminPricingPanel from './AdminPricingPanel.vue'
 import {
   LANG_LIST,
   DEFAULT_HOME_SECTION_ORDER,

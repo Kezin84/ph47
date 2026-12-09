@@ -106,19 +106,9 @@
         </button>
       </div>
 
-      <!-- ================= TAB 0A: PAGE CONTENT CMS (6 LANGUAGES) ================= -->
+      <!-- ================= TAB 0: PAGE CONTENT CMS (6 LANGUAGES + PRICING) ================= -->
       <section v-if="activeTab === 'pages'">
         <AdminPagesPanel
-          :settings="settingsForm"
-          :saving="saving"
-          :has-changes="isSettingsDirty"
-          @save="submitSettings"
-        />
-      </section>
-
-      <!-- ================= TAB 0B: PRICING & AREA ESTIMATOR ================= -->
-      <section v-if="activeTab === 'pricing'">
-        <AdminPricingPanel
           :settings="settingsForm"
           :saving="saving"
           :has-changes="isSettingsDirty"
@@ -1014,23 +1004,18 @@
             <input v-model="settingsForm.designPricingRange" placeholder="100.000 – 200.000 ₫ / m²" />
           </div>
 
-          <!-- Quick Shortcuts to Modular CMS & Pricing Tabs -->
+          <!-- Quick Shortcut to Page Content & Pricing CMS -->
           <div class="sub-card" style="margin-bottom: 22px">
             <div class="sub-card__head" style="margin-bottom: 0">
               <div>
-                <h4>Quản lý Bảng giá, Thanh kéo Khái toán &amp; Nội dung từng Trang (6 Ngôn ngữ)</h4>
+                <h4>Quản lý Nội dung từng Trang, Bảng giá &amp; Khái toán (6 Ngôn ngữ + Live Preview)</h4>
                 <small style="color: var(--ink-subtle)">
-                  Đã tách riêng thành 2 mục chuyên dụng ở thanh bên trái để chỉnh chi tiết hơn.
+                  Chỉnh sửa trực quan mọi khối trên website kèm xem trước PC/Mobile ngay trong mục Nội dung Trang.
                 </small>
               </div>
-              <div class="row-actions">
-                <button type="button" class="btn btn--outline btn--sm" @click="switchTab('pages')">
-                  Mở Nội dung Trang
-                </button>
-                <button type="button" class="btn btn--primary btn--sm" @click="switchTab('pricing')">
-                  Mở Bảng giá &amp; Khái toán
-                </button>
-              </div>
+              <button type="button" class="btn btn--primary btn--sm" @click="switchTab('pages')">
+                Mở Nội dung Trang
+              </button>
             </div>
           </div>
 
@@ -1106,7 +1091,6 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import {
   LayoutDashboard,
-  Calculator,
   Package,
   Building2,
   FileText,
@@ -1128,7 +1112,6 @@ import MultiImageUploader from '../components/MultiImageUploader.vue'
 import VideoUploader from '../components/VideoUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
 import AdminPagesPanel from '../components/AdminPagesPanel.vue'
-import AdminPricingPanel from '../components/AdminPricingPanel.vue'
 import AdminTranslationsBox from '../components/AdminTranslationsBox.vue'
 import {
   DEFAULT_PAGE_CONTENT_BY_LANG,
@@ -1169,7 +1152,8 @@ const store = useSiteStore()
 const authReady = ref(false)
 const currentUser = ref(auth.currentUser)
 const sidebarOpen = ref(false)
-const activeTab = ref(String(route.params.tab || 'products'))
+const initialTab = String(route.params.tab || 'pages')
+const activeTab = ref(initialTab === 'pricing' ? 'pages' : initialTab)
 const saving = ref(false)
 const seeding = ref(false)
 const inlineImgInput = ref(null)
@@ -1269,7 +1253,7 @@ const isProjectDirty = computed(
 const isPostDirty = computed(
   () => Boolean(editingPost.value) && safeSnapshot(editingPost.value) !== postBaseline.value,
 )
-const isSettingsTab = computed(() => ['pages', 'pricing', 'contact', 'settings'].includes(activeTab.value))
+const isSettingsTab = computed(() => ['pages', 'contact', 'settings'].includes(activeTab.value))
 const showFloatingSaveBar = computed(() => {
   if (isSettingsTab.value) return isSettingsDirty.value
   if (activeTab.value === 'products') return isProductDirty.value
@@ -1295,7 +1279,6 @@ const newBlogCat = reactive({ Name: '', Description: '' })
 
 const contentTabs = computed(() => [
   { id: 'pages', label: 'Nội dung Trang', icon: LayoutDashboard },
-  { id: 'pricing', label: 'Bảng giá & Khái toán', icon: Calculator },
   { id: 'products', label: 'Sản phẩm', icon: Package, count: store.products.length },
   { id: 'projects', label: 'Dự án', icon: Building2, count: store.projects.length },
   { id: 'blog', label: 'Blog SEO', icon: FileText, count: store.blogPosts.length },
@@ -1848,7 +1831,7 @@ async function submitSettings() {
     }))
 
     const cleanedPricingConfig = {
-      enabled: rawPricing.enabled !== false,
+      enabled: settingsForm.pageContent?.vi?.home?.visible?.pricing !== false,
       estimatorEnabled: rawPricing.estimatorEnabled !== false,
       minArea: Number(rawPricing.minArea) > 0 ? Number(rawPricing.minArea) : 50,
       maxArea: Number(rawPricing.maxArea) > 0 ? Number(rawPricing.maxArea) : 600,

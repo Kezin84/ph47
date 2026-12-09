@@ -192,7 +192,7 @@
 
             <!-- 7. PRICING -->
             <section
-              v-else-if="secId === 'pricing' && viHome.visible.pricing !== false && pricingCfg.enabled !== false"
+              v-else-if="secId === 'pricing' && viHome.visible.pricing !== false && previewPackages.length"
               class="pv-block pv-sec-greige"
               @click="$emit('select-section', 'pricing')"
             >
@@ -202,7 +202,7 @@
                 <h2>{{ curHome.pricingTitle }}</h2>
                 <p>{{ curHome.pricingDesc }}</p>
               </div>
-              <div class="pv-grid-3">
+              <div :class="previewPackages.length === 2 ? 'pv-grid-2' : 'pv-grid-3'">
                 <div
                   v-for="pkg in previewPackages"
                   :key="pkg.id"
@@ -216,11 +216,20 @@
                 </div>
               </div>
               <div v-if="pricingCfg.estimatorEnabled !== false" class="pv-est-box">
-                <div>
-                  <div class="pv-eyebrow">{{ curHome.estimatorEyebrow }}</div>
-                  <strong>{{ curHome.estimatorTitle }}</strong>
-                  <small>{{ pricingCfg.minArea }} – {{ pricingCfg.maxArea }} {{ pricingCfg.unit }} · {{ curHome.estimatorNote }}</small>
+                <div class="pv-eyebrow">{{ curHome.estimatorEyebrow }}</div>
+                <strong>{{ curHome.estimatorTitle }}</strong>
+                <div class="pv-est-meta">
+                  <span>{{ pricingCfg.minArea }} – {{ pricingCfg.maxArea }} {{ pricingCfg.unit }} (mặc định {{ pricingCfg.defaultArea }} {{ pricingCfg.unit }})</span>
                 </div>
+                <div v-if="previewAddons.length" class="pv-opt-chips" style="margin-top: 6px">
+                  <span v-for="ad in previewAddons" :key="ad.id" class="pv-opt-chip">
+                    + {{ ad.label }} (+{{ formatMoney(ad.rateAdd) }}/{{ pricingCfg.unit }})
+                  </span>
+                </div>
+                <div v-if="sampleEstimateText" class="pv-est-sample">
+                  {{ pricingCfg.defaultArea }} {{ pricingCfg.unit }} ≈ <strong>{{ sampleEstimateText }}</strong>
+                </div>
+                <small>{{ curHome.estimatorNote }}</small>
               </div>
             </section>
 
@@ -536,7 +545,7 @@ const previewPosts = computed(() =>
 const pricingCfg = computed(() => getResolvedPricingConfig(props.settings))
 
 const previewPackages = computed(() =>
-  (pricingCfg.value.packages || []).slice(0, 3).map((pkg, idx) => {
+  (pricingCfg.value.packages || []).map((pkg, idx) => {
     const tr = props.editLang !== 'vi' ? pkg.translations?.[props.editLang] : null
     return {
       ...pkg,
@@ -547,6 +556,32 @@ const previewPackages = computed(() =>
     }
   }),
 )
+
+const previewAddons = computed(() =>
+  (pricingCfg.value.addons || [])
+    .filter((a) => a && a.enabled !== false)
+    .map((a) => {
+      const tr = props.editLang !== 'vi' ? a.translations?.[props.editLang] : null
+      return {
+        ...a,
+        label: (tr?.label && String(tr.label).trim()) || a.label,
+        rateAdd: Number(a.rateAdd) || 0,
+      }
+    }),
+)
+
+function formatMoney(v) {
+  return `${Math.round(Number(v) || 0).toLocaleString('vi-VN')} ${pricingCfg.value.currencySuffix || '₫'}`
+}
+
+const sampleEstimateText = computed(() => {
+  const pkg = previewPackages.value.find((p) => p.recommended) || previewPackages.value[0]
+  if (!pkg) return ''
+  const area = Number(pricingCfg.value.defaultArea) || 200
+  const minV = area * (Number(pkg.minRate) || 0)
+  const maxV = area * (Number(pkg.maxRate) || Number(pkg.minRate) || 0)
+  return minV === maxV ? formatMoney(minV) : `${formatMoney(minV)} – ${formatMoney(maxV)}`
+})
 
 const safeAboutStory = computed(() => sanitizeBlogHtml(props.curAbout?.storyHtml || ''))
 
@@ -1154,6 +1189,27 @@ const simplePageCrumb = computed(() => {
 .pv-est-box small {
   font-size: 0.6rem;
   color: #5b6370;
+}
+
+.pv-est-meta {
+  font-size: 0.6rem;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.pv-est-sample {
+  margin: 7px 0 4px;
+  padding: 6px 9px;
+  background: #142030;
+  color: #f4f0e8;
+  border-radius: 3px;
+  font-size: 0.66rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.pv-est-sample strong {
+  display: inline;
+  color: #e5c99f;
 }
 
 /* CTA */
