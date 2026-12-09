@@ -62,11 +62,26 @@
         </div>
       </section>
 
-      <!-- 2.5 Quiet Luxury Editorial Atelier Manifesto -->
+      <!-- 2.25 Dual Opposite Architectural Lookbook Showcase Reel -->
+      <ArchitecturalReel
+        v-else-if="secId === 'showcase' && home.visible.showcase !== false"
+        :projects="publishedProjects"
+        :products="publishedProducts"
+        :eyebrow="home.showcaseEyebrow"
+        :title="home.showcaseTitle"
+        :projects-link-label="t('navProjects')"
+        :products-link-label="t('navProducts')"
+        :projects-badge="t('navProjects')"
+        :products-badge="t('navProducts')"
+      />
+
+      <!-- 2.5 Quiet Luxury Editorial Atelier Manifesto (Fast Typewriter) -->
       <section v-else-if="secId === 'manifesto' && home.visible.manifesto !== false" data-section-id="manifesto" class="manifesto-band">
         <div class="container manifesto-inner" v-reveal>
           <span class="manifesto-mark" data-cms-field="home.manifestoMark">{{ home.manifestoMark }}</span>
-          <blockquote class="manifesto-quote" data-cms-field="home.manifestoQuote">{{ home.manifestoQuote }}</blockquote>
+          <blockquote class="manifesto-quote" data-cms-field="home.manifestoQuote">
+            <TypewriterText :text="home.manifestoQuote" :speed="18" />
+          </blockquote>
           <span class="manifesto-rule" aria-hidden="true"></span>
         </div>
       </section>
@@ -486,6 +501,8 @@ import { ArrowRight, ArrowUpRight, Phone, Check } from 'lucide-vue-next'
 import ThreeArchCanvas from '../components/ThreeArchCanvas.vue'
 import CountUpValue from '../components/CountUpValue.vue'
 import CategoryFilterBar from '../components/CategoryFilterBar.vue'
+import TypewriterText from '../components/TypewriterText.vue'
+import ArchitecturalReel from '../components/ArchitecturalReel.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -495,7 +512,7 @@ import {
   formatDateVi,
   estimateReadingMinutes,
 } from '../../shared/blogSeo.js'
-import { DEFAULT_HOME_SECTION_ORDER } from '../../shared/i18n.js'
+import { normalizeHomeSectionOrder } from '../../shared/i18n.js'
 import { resolvePostAuthor } from '../../shared/siteDefaults.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 
@@ -505,14 +522,7 @@ const { lang, pageContent, pricingConfig, t, lp, field } = useI18n()
 const activeProjectCat = ref('all')
 const home = computed(() => pageContent.value.home)
 
-const orderedSections = computed(() => {
-  const custom = Array.isArray(home.value?.sectionOrder) ? home.value.sectionOrder : []
-  const valid = custom.filter((id) => DEFAULT_HOME_SECTION_ORDER.includes(id))
-  for (const id of DEFAULT_HOME_SECTION_ORDER) {
-    if (!valid.includes(id)) valid.push(id)
-  }
-  return valid
-})
+const orderedSections = computed(() => normalizeHomeSectionOrder(home.value?.sectionOrder))
 
 const homeStats = computed(() => (Array.isArray(home.value?.stats) ? home.value.stats : []))
 const homeProcessSteps = computed(() =>
@@ -650,6 +660,10 @@ const publishedProjects = computed(() =>
   store.projects.filter((p) => p.status !== 'draft' && p.status !== 'hidden'),
 )
 
+const publishedProducts = computed(() =>
+  store.products.filter((p) => p.status !== 'draft' && p.status !== 'hidden'),
+)
+
 const homeProjectCatItems = computed(() => [
   {
     key: 'all',
@@ -674,7 +688,7 @@ const filteredProjects = computed(() => {
 
 const featuredProducts = computed(() => {
   const limit = Number(home.value?.productsLimit) > 0 ? Number(home.value.productsLimit) : 6
-  const list = store.products.filter((p) => p.status !== 'draft' && p.status !== 'hidden')
+  const list = publishedProducts.value
   const feat = list.filter((p) => p.featured)
   return (feat.length >= 3 ? feat : list).slice(0, limit)
 })

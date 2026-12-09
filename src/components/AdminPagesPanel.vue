@@ -196,6 +196,21 @@
         </div>
       </div>
 
+      <!-- 2.5 Showcase Reel -->
+      <div id="cms-sec-showcase" class="sub-card" data-hl="showcase" data-hl-sec="showcase" data-hl-label="Dải Showcase Chuyển động">
+        <h4>2.5. Dải Showcase Dự án &amp; Sản phẩm chuyển động — [{{ editLang.toUpperCase() }}]</h4>
+        <div class="form-grid-2">
+          <div class="field" style="margin-bottom: 0" data-hl="home.showcaseEyebrow" data-hl-sec="showcase" data-hl-label="Eyebrow Showcase">
+            <label>Eyebrow</label>
+            <input v-model="curHome.showcaseEyebrow" />
+          </div>
+          <div class="field" style="margin-bottom: 0" data-hl="home.showcaseTitle" data-hl-sec="showcase" data-hl-label="Tiêu đề Showcase">
+            <label>Tiêu đề dải Showcase</label>
+            <input v-model="curHome.showcaseTitle" />
+          </div>
+        </div>
+      </div>
+
       <!-- 3. Manifesto -->
       <div id="cms-sec-manifesto" class="sub-card" data-hl="manifesto" data-hl-sec="manifesto" data-hl-label="Triết lý Không gian">
         <h4>3. Khối Triết lý Không gian (Manifesto) — [{{ editLang.toUpperCase() }}]</h4>
@@ -551,6 +566,7 @@ import AdminHtmlEditor from './AdminHtmlEditor.vue'
 import {
   LANG_LIST,
   DEFAULT_HOME_SECTION_ORDER,
+  normalizeHomeSectionOrder,
   DEFAULT_PAGE_CONTENT_BY_LANG,
 } from '../../shared/i18n.js'
 import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from '../../shared/themes.js'
@@ -594,7 +610,8 @@ const PAGE_TABS = [
 const HOME_SECTION_LABELS = {
   hero: '1. Hero Banner + 3D',
   metrics: '2. Thanh Chỉ số Uy tín',
-  manifesto: '3. Triết lý Không gian',
+  showcase: '2.5. Dải Showcase Chuyển động',
+  manifesto: '3. Triết lý Không gian (Typewriter)',
   projects: '4. Công trình Tiêu biểu',
   products: '5. Sản phẩm May đo',
   process: '6. Quy trình Thiết kế (Nền tối)',
@@ -629,11 +646,11 @@ function ensurePageObj(langCode, pageKey) {
   }
   const target = props.settings.pageContent[langCode][pageKey]
   if (pageKey === 'home' && langCode === 'vi') {
-    if (!Array.isArray(target.sectionOrder) || !target.sectionOrder.length) {
-      target.sectionOrder = [...DEFAULT_HOME_SECTION_ORDER]
-    }
+    target.sectionOrder = normalizeHomeSectionOrder(target.sectionOrder)
     if (!target.visible || typeof target.visible !== 'object') {
       target.visible = deepClone(DEFAULT_PAGE_CONTENT_BY_LANG.vi.home.visible)
+    } else if (target.visible.showcase === undefined) {
+      target.visible.showcase = true
     }
   }
   return target

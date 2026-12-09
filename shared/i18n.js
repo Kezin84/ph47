@@ -669,6 +669,7 @@ export function tUi(lang, key) {
 export const DEFAULT_HOME_SECTION_ORDER = [
   'hero',
   'metrics',
+  'showcase',
   'manifesto',
   'projects',
   'products',
@@ -677,6 +678,21 @@ export const DEFAULT_HOME_SECTION_ORDER = [
   'blog',
   'cta',
 ]
+
+export function normalizeHomeSectionOrder(rawOrder) {
+  const custom = Array.isArray(rawOrder) ? rawOrder : []
+  const valid = custom.filter((id) => DEFAULT_HOME_SECTION_ORDER.includes(id))
+  for (let i = 0; i < DEFAULT_HOME_SECTION_ORDER.length; i++) {
+    const id = DEFAULT_HOME_SECTION_ORDER[i]
+    if (!valid.includes(id)) {
+      const prevId = i > 0 ? DEFAULT_HOME_SECTION_ORDER[i - 1] : null
+      const prevIdx = prevId ? valid.indexOf(prevId) : -1
+      if (prevIdx >= 0) valid.splice(prevIdx + 1, 0, id)
+      else valid.push(id)
+    }
+  }
+  return valid
+}
 
 export const DEFAULT_PRICING_CONFIG = {
   enabled: true,
@@ -945,6 +961,7 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
       visible: {
         hero: true,
         metrics: true,
+        showcase: true,
         manifesto: true,
         projects: true,
         products: true,
@@ -969,6 +986,8 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         { value: '100%', label: 'Bản vẽ 3D khớp thực tế thi công' },
         { value: '24/7', label: 'Đồng hành giám sát tác giả' },
       ],
+      showcaseEyebrow: 'PH_47 LOOKBOOK · TRIỂN LÃM KHÔNG GIAN',
+      showcaseTitle: 'Công trình & Sản phẩm Nội thất Nổi bật',
       manifestoMark: 'PH_47 ATELIER · TRIẾT LÝ KHÔNG GIAN',
       manifestoQuote:
         '“Kiến trúc đích thực không phô trương bằng sự cầu kỳ — mà chinh phục bằng tỷ lệ ánh sáng, chất liệu thật và sự tĩnh tại bền bỉ qua từng thập kỷ.”',
@@ -1132,6 +1151,8 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         { value: '100%', label: '3D-to-site execution precision' },
         { value: '24/7', label: 'Dedicated author supervision' },
       ],
+      showcaseEyebrow: 'PH_47 LOOKBOOK · CURATED GALLERY',
+      showcaseTitle: 'Signature Spaces & Bespoke Pieces',
       manifestoMark: 'PH_47 ATELIER · SPATIAL PHILOSOPHY',
       manifestoQuote:
         '“True architecture never shouts through ornament — it endures through proportions of light, honest materials, and quiet serenity.”',
@@ -1261,6 +1282,8 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         { value: '100%', label: '3D 效果高度还原落地' },
         { value: '24/7', label: '主创设计师全程监理' },
       ],
+      showcaseEyebrow: 'PH_47 LOOKBOOK · 空间画廊',
+      showcaseTitle: '精选建筑作品与定制家具',
       manifestoMark: 'PH_47 ATELIER · 空间哲学',
       manifestoQuote: '“真正的建筑从不以浮夸取胜，而是以光影比例、真实材质与历久弥新的静谧打动人心。”',
       projectsEyebrow: '精选代表作品',
@@ -1370,6 +1393,8 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         { value: '100%', label: '3D 도면 대비 높은 시공 일치율' },
         { value: '24/7', label: '수석 건축가 밀착 감리' },
       ],
+      showcaseEyebrow: 'PH_47 LOOKBOOK · 큐레이션 갤러리',
+      showcaseTitle: '대표 건축 공간 & 맞춤 가구',
       manifestoMark: 'PH_47 ATELIER · 공간 철학',
       manifestoQuote: '“진정한 건축은 화려한 장식이 아니라 빛의 비례, 정직한 물성, 그리고 세월이 흘러도 변치 않는 고요함으로 완성됩니다.”',
       projectsEyebrow: '대표 프로젝트',
@@ -1479,6 +1504,8 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         { value: '100%', label: '3Dパースと高い竣工一致率' },
         { value: '24/7', label: '代表建築家による設計監理' },
       ],
+      showcaseEyebrow: 'PH_47 LOOKBOOK · ギャラリー',
+      showcaseTitle: '厳選建築作品とオーダー家具',
       manifestoMark: 'PH_47 ATELIER · 空間哲学',
       manifestoQuote: '「真の建築は過剰な装飾ではなく、光の比率、本物の素材感、そして歳月を経ても色褪せない静けさで語ります。」',
       projectsEyebrow: '厳選プロジェクト',
@@ -1584,6 +1611,8 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         { value: '100%', label: 'Präzise Umsetzung von 3D bis Baustelle' },
         { value: '24/7', label: 'Persönliche Bauleitung' },
       ],
+      showcaseEyebrow: 'PH_47 LOOKBOOK · KURATIERTE GALERIE',
+      showcaseTitle: 'Ausgewählte Räume & Maßanfertigungen',
       manifestoMark: 'PH_47 ATELIER · RAUMPHILOSOPHIE',
       manifestoQuote: '„Wahre Architektur protzt nicht mit Ornamenten — sie überzeugt durch Lichtproportionen, ehrliche Materialien und zeitlose Ruhe.“',
       projectsEyebrow: 'AUSGEWÄHLTE PROJEKTE',
@@ -1718,10 +1747,7 @@ export function getLocalizedPageContent(settings = {}, lang = DEFAULT_LANG) {
     if (!savedVi.home?.stats && Array.isArray(settings.stats) && settings.stats.length) home.stats = settings.stats
   }
   home.visible = { ...viDef.home.visible, ...(savedVi.home?.visible || {}) }
-  home.sectionOrder =
-    Array.isArray(savedVi.home?.sectionOrder) && savedVi.home.sectionOrder.length
-      ? savedVi.home.sectionOrder
-      : [...DEFAULT_HOME_SECTION_ORDER]
+  home.sectionOrder = normalizeHomeSectionOrder(savedVi.home?.sectionOrder)
 
   return {
     home,
