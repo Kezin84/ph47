@@ -1,7 +1,5 @@
 import { reactive } from 'vue'
-import { ref as dbRef, get, set, remove, push, update } from 'firebase/database'
-import { db } from '../firebase.js'
-import { DEFAULT_SITE_SETTINGS } from '../../shared/siteDefaults.js'
+import { DEFAULT_SITE_SETTINGS, FIREBASE_RTDB_URL } from '../../shared/siteDefaults.js'
 import {
   SEED_PROJECT_CATEGORIES,
   SEED_PRODUCT_CATEGORIES,
@@ -12,6 +10,8 @@ import {
   buildSeedDatabasePayload,
 } from '../../shared/seedData.js'
 
+const CACHE_KEY = 'ph47_cms_cache_v1'
+
 function mapToArray(val) {
   if (!val) return []
   if (Array.isArray(val)) return val.filter(Boolean)
@@ -19,6 +19,11 @@ function mapToArray(val) {
     ...item,
     _key: key,
   }))
+}
+
+async function getAdminFirebaseDb() {
+  const [{ db }, rtdb] = await Promise.all([import('../firebase.js'), import('firebase/database')])
+  return { db, ...rtdb }
 }
 
 const state = reactive({
@@ -40,6 +45,106 @@ const state = reactive({
   },
 })
 
+function applySnapshot({
+  settingsVal,
+  projCatsVal,
+  projsVal,
+  prodCatsVal,
+  prodsVal,
+  blogCatsVal,
+  blogPostsVal,
+  hasAnyRemote,
+}) {
+  if (typeof hasAnyRemote === 'boolean') {
+    state.usingSeedFallback = !hasAnyRemote
+  }
+
+  state.settings = settingsVal
+    ? { ...DEFAULT_SITE_SETTINGS, ...settingsVal }
+    : { ...DEFAULT_SITE_SETTINGS }
+
+  const projCats = mapToArray(projCatsVal)
+  state.projectCategories = (projCats.length ? projCats : SEED_PROJECT_CATEGORIES).sort(
+    (a, b) => (a.order || 99) - (b.order || 99),
+  )
+
+  const projs = mapToArray(projsVal)
+  state.projects = (projs.length ? projs : SEED_PROJECTS).sort(
+    (a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || (b.createdAt || 0) - (a.createdAt || 0),
+  )
+
+  const prodCats = mapToArray(prodCatsVal)
+  state.productCategories = (prodCats.length ? prodCats : SEED_PRODUCT_CATEGORIES).sort(
+    (a, b) => (a.order || 99) - (b.order || 99),
+  )
+
+  const prods = mapToArray(prodsVal)
+  state.products = (prods.length ? prods : SEED_PRODUCTS).sort(
+    (a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || (b.createdAt || 0) - (a.createdAt || 0),
+  )
+
+  const blogCats = mapToArray(blogCatsVal)
+  state.blogCategories = (blogCats.length ? blogCats : SEED_BLOG_CATEGORIES).sort(
+    (a, b) => (a.Order ?? 99) - (b.Order ?? 99),
+  )
+
+  const blogPosts = mapToArray(blogPostsVal)
+  state.blogPosts = (blogPosts.length ? blogPosts : SEED_BLOG_POSTS).sort((a, b) => {
+    if (Boolean(b.Pinned) !== Boolean(a.Pinned)) return b.Pinned ? 1 : -1
+    return (a.Sort_order ?? 999) - (b.Sort_order ?? 999) || (b.Published_at || 0) - (a.Published_at || 0)
+  })
+}
+
+/**
+ * Synchronously hydrates state on Frame 0 from Edge SSR payload (`window.__PH47_DATA__`)
+ * or browser localStorage cache — guarantees 0ms instant first paint with live Admin data!
+ */
+export function hydrateInitialCmsSync() {
+  if (typeof window === 'undefined') return
+
+  if (window.__PH47_DATA__) {
+    const d = window.__PH47_DATA__
+    applySnapshot({
+      settingsVal: d.settings,
+      projCatsVal: d.projectCategories,
+      projsVal: d.projects,
+      prodCatsVal: d.productCategories,
+      prodsVal: d.products,
+      blogCatsVal: d.blogCategories,
+      blogPostsVal: d.blogPosts,
+      hasAnyRemote: d.hasAnyRemote,
+    })
+    state.loaded = true
+    return
+  }
+
+  try {
+    const raw = localStorage.getItem(CACHE_KEY)
+    if (raw) {
+      const cached = JSON.parse(raw)
+      if (cached && typeof cached === 'object') {
+        applySnapshot(cached)
+      }
+    }
+  } catch {
+    // ignore storage read errors
+  }
+}
+
+async function fetchRtdbPublic(path) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5000)
+  try {
+    const resp = await fetch(`${FIREBASE_RTDB_URL}/${path}.json`, { signal: controller.signal })
+    if (!resp.ok) return null
+    return await resp.json()
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 let loadPromise = null
 
 export async function loadCmsData(force = false) {
@@ -58,13 +163,7 @@ export async function loadCmsData(force = false) {
         'blog_categories',
         'blog_posts',
       ]
-      const snaps = await Promise.all(
-        paths.map((p) =>
-          get(dbRef(db, p))
-            .then((s) => (s.exists() ? s.val() : null))
-            .catch(() => null),
-        ),
-      )
+      const snaps = await Promise.all(paths.map((p) => fetchRtdbPublic(p)))
 
       const [
         settingsVal,
@@ -77,42 +176,25 @@ export async function loadCmsData(force = false) {
       ] = snaps
 
       const hasAnyRemote = snaps.some((v) => v !== null)
-      state.usingSeedFallback = !hasAnyRemote
+      const snapshot = {
+        settingsVal,
+        projCatsVal,
+        projsVal,
+        prodCatsVal,
+        prodsVal,
+        blogCatsVal,
+        blogPostsVal,
+        hasAnyRemote,
+      }
+      applySnapshot(snapshot)
 
-      state.settings = settingsVal
-        ? { ...DEFAULT_SITE_SETTINGS, ...settingsVal }
-        : { ...DEFAULT_SITE_SETTINGS }
-
-      const projCats = mapToArray(projCatsVal)
-      state.projectCategories = (projCats.length ? projCats : SEED_PROJECT_CATEGORIES).sort(
-        (a, b) => (a.order || 99) - (b.order || 99),
-      )
-
-      const projs = mapToArray(projsVal)
-      state.projects = (projs.length ? projs : SEED_PROJECTS).sort(
-        (a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || (b.createdAt || 0) - (a.createdAt || 0),
-      )
-
-      const prodCats = mapToArray(prodCatsVal)
-      state.productCategories = (prodCats.length ? prodCats : SEED_PRODUCT_CATEGORIES).sort(
-        (a, b) => (a.order || 99) - (b.order || 99),
-      )
-
-      const prods = mapToArray(prodsVal)
-      state.products = (prods.length ? prods : SEED_PRODUCTS).sort(
-        (a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || (b.createdAt || 0) - (a.createdAt || 0),
-      )
-
-      const blogCats = mapToArray(blogCatsVal)
-      state.blogCategories = (blogCats.length ? blogCats : SEED_BLOG_CATEGORIES).sort(
-        (a, b) => (a.Order ?? 99) - (b.Order ?? 99),
-      )
-
-      const blogPosts = mapToArray(blogPostsVal)
-      state.blogPosts = (blogPosts.length ? blogPosts : SEED_BLOG_POSTS).sort((a, b) => {
-        if (Boolean(b.Pinned) !== Boolean(a.Pinned)) return b.Pinned ? 1 : -1
-        return (a.Sort_order ?? 999) - (b.Sort_order ?? 999) || (b.Published_at || 0) - (a.Published_at || 0)
-      })
+      if (typeof window !== 'undefined' && hasAnyRemote) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(snapshot))
+        } catch {
+          // ignore quota errors
+        }
+      }
     } catch {
       state.usingSeedFallback = true
     } finally {
@@ -141,13 +223,41 @@ export function closeConsultation() {
   state.consultationModal.open = false
 }
 
+// Public Lead submission via zero-SDK Firebase RTDB REST API
+export async function submitLead(form) {
+  const id = `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+  const payload = {
+    id,
+    name: String(form.name || '').trim(),
+    phone: String(form.phone || '').trim(),
+    email: String(form.email || '').trim(),
+    service: String(form.service || '').trim(),
+    area: String(form.area || '').trim(),
+    budget: String(form.budget || '').trim(),
+    message: String(form.message || '').trim(),
+    sourceUrl: String(form.sourceUrl || '').trim(),
+    status: 'new',
+    createdAt: Date.now(),
+  }
+  const resp = await fetch(`${FIREBASE_RTDB_URL}/leads/${encodeURIComponent(id)}.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!resp.ok) throw new Error('Lead submit failed')
+  return payload
+}
+
+// ---------- ADMIN-ONLY OPERATIONS (Lazy-load Firebase SDK only on /admin) ----------
 export async function seedInitialDatabase() {
+  const { db, ref: dbRef, update } = await getAdminFirebaseDb()
   const payload = buildSeedDatabasePayload()
   await update(dbRef(db, '/'), payload)
   await loadCmsData(true)
 }
 
 export async function saveSettings(newSettings) {
+  const { db, ref: dbRef, set } = await getAdminFirebaseDb()
   const merged = { ...DEFAULT_SITE_SETTINGS, ...newSettings }
   await set(dbRef(db, 'settings'), merged)
   state.settings = merged
@@ -155,6 +265,7 @@ export async function saveSettings(newSettings) {
 }
 
 export async function saveProject(project) {
+  const { db, ref: dbRef, set } = await getAdminFirebaseDb()
   const now = Date.now()
   const id = project.id || `PRJ-${now.toString(36).toUpperCase()}`
   const payload = {
@@ -170,11 +281,13 @@ export async function saveProject(project) {
 }
 
 export async function deleteProject(id) {
+  const { db, ref: dbRef, remove } = await getAdminFirebaseDb()
   await remove(dbRef(db, `projects/${id}`))
   await loadCmsData(true)
 }
 
 export async function saveProduct(product) {
+  const { db, ref: dbRef, set } = await getAdminFirebaseDb()
   const now = Date.now()
   const id = product.id || `PRD-${now.toString(36).toUpperCase()}`
   const payload = {
@@ -190,11 +303,13 @@ export async function saveProduct(product) {
 }
 
 export async function deleteProduct(id) {
+  const { db, ref: dbRef, remove } = await getAdminFirebaseDb()
   await remove(dbRef(db, `products/${id}`))
   await loadCmsData(true)
 }
 
 export async function saveCategory(nodeName, category, idKey = 'id') {
+  const { db, ref: dbRef, set } = await getAdminFirebaseDb()
   const now = Date.now()
   const id = category[idKey] || `CAT-${now.toString(36).toUpperCase()}`
   const payload = { ...category, [idKey]: id }
@@ -206,11 +321,13 @@ export async function saveCategory(nodeName, category, idKey = 'id') {
 }
 
 export async function deleteCategory(nodeName, id) {
+  const { db, ref: dbRef, remove } = await getAdminFirebaseDb()
   await remove(dbRef(db, `${nodeName}/${id}`))
   await loadCmsData(true)
 }
 
 export async function saveBlogPost(post) {
+  const { db, ref: dbRef, set } = await getAdminFirebaseDb()
   const now = Date.now()
   const id = post.ID || `POST-${now.toString(36).toUpperCase()}`
   const payload = {
@@ -227,31 +344,13 @@ export async function saveBlogPost(post) {
 }
 
 export async function deleteBlogPost(id) {
+  const { db, ref: dbRef, remove } = await getAdminFirebaseDb()
   await remove(dbRef(db, `blog_posts/${id}`))
   await loadCmsData(true)
 }
 
-export async function submitLead(form) {
-  const leadsRef = dbRef(db, 'leads')
-  const newRef = push(leadsRef)
-  const payload = {
-    id: newRef.key,
-    name: String(form.name || '').trim(),
-    phone: String(form.phone || '').trim(),
-    email: String(form.email || '').trim(),
-    service: String(form.service || '').trim(),
-    area: String(form.area || '').trim(),
-    budget: String(form.budget || '').trim(),
-    message: String(form.message || '').trim(),
-    sourceUrl: String(form.sourceUrl || '').trim(),
-    status: 'new',
-    createdAt: Date.now(),
-  }
-  await set(newRef, payload)
-  return payload
-}
-
 export async function loadLeads() {
+  const { db, ref: dbRef, get } = await getAdminFirebaseDb()
   const snap = await get(dbRef(db, 'leads'))
   const arr = mapToArray(snap.exists() ? snap.val() : null)
   state.leads = arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
@@ -259,11 +358,13 @@ export async function loadLeads() {
 }
 
 export async function updateLeadStatus(id, status) {
+  const { db, ref: dbRef, update } = await getAdminFirebaseDb()
   await update(dbRef(db, `leads/${id}`), { status })
   await loadLeads()
 }
 
 export async function deleteLead(id) {
+  const { db, ref: dbRef, remove } = await getAdminFirebaseDb()
   await remove(dbRef(db, `leads/${id}`))
   await loadLeads()
 }

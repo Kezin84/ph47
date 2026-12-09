@@ -32,6 +32,73 @@
     />
     <meta name="twitter:image" content="/images/og-default.webp" />
 
+    <!-- Critical First-Paint Style (eliminates any flash of unstyled SSR skeleton on slow mobile) -->
+    <style id="ph47-critical">
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #f4f0e8;
+        color: #1b2027;
+        font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .seo-ssr-shell {
+        min-height: 100vh;
+        background: #f4f0e8;
+        color: #1b2027;
+        padding: 96px 24px 72px;
+        max-width: 1180px;
+        margin: 0 auto;
+        line-height: 1.7;
+      }
+      .seo-ssr-shell.is-home {
+        max-width: none;
+        padding: 0;
+        background: #0d1622;
+        color: #f4f0e8;
+      }
+      .seo-ssr-hero {
+        min-height: 88vh;
+        display: flex;
+        align-items: flex-end;
+        padding: 120px 28px 88px;
+        background: linear-gradient(106deg, rgba(11, 19, 30, 0.94) 0%, rgba(17, 28, 43, 0.82) 55%, rgba(17, 28, 43, 0.56) 100%),
+          url('/images/project-modern-kitchen-living.webp') center/cover no-repeat;
+      }
+      .seo-ssr-hero-inner {
+        max-width: 1204px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .seo-ssr-eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #e5c99f;
+        margin-bottom: 16px;
+        font-weight: 600;
+      }
+      .seo-ssr-shell h1 {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-weight: 500;
+        font-size: clamp(2.1rem, 4.8vw, 4rem);
+        line-height: 1.12;
+        margin: 0 0 18px;
+        max-width: 700px;
+      }
+      .seo-ssr-shell.is-home h1 { color: #f4f0e8; }
+      .seo-ssr-shell p { max-width: 580px; margin: 0 0 20px; opacity: 0.88; }
+      .seo-ssr-links {
+        max-width: 1204px;
+        margin: 0 auto;
+        padding: 48px 28px;
+        background: #f4f0e8;
+        color: #142030;
+      }
+      .seo-ssr-shell a { color: #73573d; text-decoration: none; }
+      .seo-ssr-shell ul { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 8px; }
+    </style>
+
     <!-- Google Fonts: Playfair Display (Interior Architecture Editorial Serif) + Manrope (Architectural Geometric Sans) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

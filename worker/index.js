@@ -40,6 +40,7 @@ function getOrigin(request, env, settings) {
 async function fetchRtdbJson(rtdbUrl, path) {
   try {
     const resp = await fetch(`${rtdbUrl.replace(/\/+$/, '')}/${path}.json`, {
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(2500) : undefined,
       cf: { cacheTtl: 60, cacheEverything: true },
     })
     if (!resp.ok) return null
@@ -77,7 +78,12 @@ async function loadSiteData(env) {
   const blogCats = mapToArray(blogCatsVal)
   const blogPosts = mapToArray(blogPostsVal)
 
+  const hasAnyRemote = Boolean(
+    settingsVal || projCatsVal || projsVal || prodCatsVal || prodsVal || blogCatsVal || blogPostsVal,
+  )
+
   return {
+    hasAnyRemote,
     settings,
     projectCategories: (projCats.length ? projCats : SEED_PROJECT_CATEGORIES).sort(
       (a, b) => (a.order || 99) - (b.order || 99),
@@ -570,16 +576,30 @@ function resolveRouteSeo(pathname, data, origin) {
       ? `Liên hệ ${settings.brandName} qua hotline ${settings.hotline} để được tư vấn thiết kế kiến trúc, thi công nội thất và đặt đóng sản phẩm may đo.`
       : settings.seoDescription
 
-  const ssrHtml = `<div class="seo-ssr-shell">
-    <h1>${escapeHtml(isAbout || isContact ? title : settings.heroTitle)}</h1>
+  const isHome = !isAbout && !isContact
+  const ssrHtml = isHome
+    ? `<div class="seo-ssr-shell is-home">
+    <section class="seo-ssr-hero">
+      <div class="seo-ssr-hero-inner">
+        <div class="seo-ssr-eyebrow">${escapeHtml(settings.heroEyebrow || 'PH_47 DESIGN')}</div>
+        <h1>${escapeHtml(settings.heroTitle)}</h1>
+        <p>${escapeHtml(settings.heroSubtitle || description)}</p>
+      </div>
+    </section>
+    <div class="seo-ssr-links">
+      <p><strong>${escapeHtml(settings.brandName)}</strong> · Hotline: ${escapeHtml(settings.hotline)} · ${escapeHtml(settings.address)}</p>
+      <h2>Dự án Kiến trúc tiêu biểu</h2>
+      <ul>${projects.map((p) => `<li><a href="/du-an/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('')}</ul>
+      <h2>Sản phẩm Nội thất may đo</h2>
+      <ul>${products.map((p) => `<li><a href="/san-pham/${escapeHtml(p.slug)}">${escapeHtml(p.name)}</a></li>`).join('')}</ul>
+      <h2>Cẩm nang Kiến trúc &amp; Nội thất</h2>
+      <ul>${blogPosts.map((p) => `<li><a href="/blog/${escapeHtml(p.Slug)}">${escapeHtml(p.Title)}</a></li>`).join('')}</ul>
+    </div>
+  </div>`
+    : `<div class="seo-ssr-shell">
+    <h1>${escapeHtml(title)}</h1>
     <p>${escapeHtml(description)}</p>
     <p><strong>${escapeHtml(settings.brandName)}</strong> · Hotline: ${escapeHtml(settings.hotline)} · ${escapeHtml(settings.address)}</p>
-    <h2>Dự án Kiến trúc tiêu biểu</h2>
-    <ul>${projects.map((p) => `<li><a href="/du-an/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('')}</ul>
-    <h2>Sản phẩm Nội thất may đo</h2>
-    <ul>${products.map((p) => `<li><a href="/san-pham/${escapeHtml(p.slug)}">${escapeHtml(p.name)}</a></li>`).join('')}</ul>
-    <h2>Cẩm nang Kiến trúc &amp; Nội thất</h2>
-    <ul>${blogPosts.map((p) => `<li><a href="/blog/${escapeHtml(p.Slug)}">${escapeHtml(p.Title)}</a></li>`).join('')}</ul>
   </div>`
 
   return {
@@ -776,13 +796,32 @@ export default {
         },
       })
 
-    if (seo.jsonLd) {
+    // Inject live CMS payload into <head> for instant 0ms client hydration (excluding /admin)
+    const initPayloadScript = !seo.noIndexHeader
+      ? `<script>window.__PH47_DATA__=${JSON.stringify({
+          hasAnyRemote: data.hasAnyRemote,
+          settings: data.settings,
+          projectCategories: data.projectCategories,
+          projects: data.projects,
+          productCategories: data.productCategories,
+          products: data.products,
+          blogCategories: data.blogCategories,
+          blogPosts: data.blogPosts,
+        }).replace(/<\/script/gi, '<\\/script')};</script>`
+      : ''
+
+    if (seo.jsonLd || initPayloadScript) {
       rewriter = rewriter.on('head', {
         element(el) {
-          el.append(
-            `<script type="application/ld+json" id="ph47-jsonld">${JSON.stringify(seo.jsonLd)}</script>`,
-            { html: true },
-          )
+          if (seo.jsonLd) {
+            el.append(
+              `<script type="application/ld+json" id="ph47-jsonld">${JSON.stringify(seo.jsonLd)}</script>`,
+              { html: true },
+            )
+          }
+          if (initPayloadScript) {
+            el.append(initPayloadScript, { html: true })
+          }
         },
       })
     }
