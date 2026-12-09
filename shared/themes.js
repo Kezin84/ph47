@@ -152,6 +152,10 @@ export const SITE_THEMES = [
       '--card-shadow-hover': '0 28px 62px -12px rgba(0, 0, 0, 0.72), 0 12px 26px -6px rgba(0, 0, 0, 0.52), 0 0 32px -4px rgba(212, 175, 55, 0.34)',
       '--card-shadow-hover-sm': '0 18px 40px -10px rgba(0, 0, 0, 0.64), 0 8px 18px -6px rgba(0, 0, 0, 0.46), 0 0 24px -4px rgba(212, 175, 55, 0.28)',
       '--card-shadow-hover-dark': '0 30px 66px -12px rgba(0, 0, 0, 0.78), 0 12px 28px -6px rgba(0, 0, 0, 0.58), 0 0 36px -4px rgba(212, 175, 55, 0.38)',
+      '--btn-primary-trace-deep': '#5a4210',
+      '--btn-primary-trace-mid': '#9c741d',
+      '--btn-primary-trace-bright': '#fff3bf',
+      '--btn-primary-trace-spark': '#ffffff',
     },
     three: {
       heroGold: '#e9c85e',

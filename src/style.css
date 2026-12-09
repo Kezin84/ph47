@@ -295,10 +295,11 @@ h4 {
   color: var(--ink-on-dark-muted);
 }
 
-/* Couture Architectural Buttons */
+/* Couture Architectural Buttons — with 4-Side Perimeter Trace on Framed CTAs */
 .btn {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -314,8 +315,106 @@ h4 {
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all var(--transition);
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.32s ease,
+    color 0.28s ease,
+    border-color 0.32s ease,
+    filter 0.32s ease;
   white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn--primary,
+.btn--bronze,
+.btn--outline,
+.btn--outline-light {
+  --btn-trace-w: 2px;
+  --btn-trace-deep: var(--btn-primary-trace-deep, var(--bronze));
+  --btn-trace-mid: var(--btn-primary-trace-mid, var(--bronze-light));
+  --btn-trace-bright: var(--btn-primary-trace-bright, var(--bronze-bright));
+  --btn-trace-spark: var(--btn-primary-trace-spark, #fffdf5);
+}
+
+.btn--sm.btn--primary,
+.btn--sm.btn--bronze,
+.btn--sm.btn--outline,
+.btn--sm.btn--outline-light {
+  --btn-trace-w: 1.85px;
+}
+
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .btn--primary::before,
+  .btn--bronze::before,
+  .btn--outline::before,
+  .btn--outline-light::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    padding: var(--btn-trace-w);
+    pointer-events: none;
+    opacity: 0;
+    --card-trace-fill: 0%;
+    --card-trace-angle: 315deg;
+    background:
+      conic-gradient(
+        from var(--card-trace-angle) at 50% 50%,
+        transparent 0deg,
+        transparent 88deg,
+        var(--btn-trace-deep) 118deg,
+        var(--btn-trace-mid) 146deg,
+        var(--btn-trace-bright) 166deg,
+        var(--btn-trace-spark) 176deg,
+        var(--btn-trace-mid) 182deg,
+        transparent 192deg,
+        transparent 268deg,
+        var(--btn-trace-deep) 298deg,
+        var(--btn-trace-mid) 326deg,
+        var(--btn-trace-bright) 346deg,
+        var(--btn-trace-spark) 356deg,
+        var(--btn-trace-bright) 360deg
+      ),
+      conic-gradient(
+        from 315deg at 50% 50%,
+        var(--btn-trace-deep) 0%,
+        var(--btn-trace-mid) calc(var(--card-trace-fill) * 0.55),
+        var(--btn-trace-bright) var(--card-trace-fill),
+        transparent calc(var(--card-trace-fill) + 1.5%)
+      );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    transition:
+      --card-trace-fill 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.22s ease;
+  }
+
+  @media (any-hover: hover) {
+    .btn--primary:not(:disabled):hover::before,
+    .btn--primary:not(:disabled):focus-visible::before,
+    .btn--bronze:not(:disabled):hover::before,
+    .btn--bronze:not(:disabled):focus-visible::before,
+    .btn--outline:not(:disabled):hover::before,
+    .btn--outline:not(:disabled):focus-visible::before,
+    .btn--outline-light:not(:disabled):hover::before,
+    .btn--outline-light:not(:disabled):focus-visible::before {
+      opacity: 1;
+      --card-trace-fill: 100%;
+      animation: ph47CardTraceSpin 1.7s linear infinite;
+    }
+  }
 }
 
 .btn--primary {
@@ -325,25 +424,15 @@ h4 {
   box-shadow: 0 10px 26px rgba(13, 22, 34, 0.16);
 }
 
-.btn--primary:hover {
-  background: var(--bronze);
-  color: #fff;
-  border-color: var(--bronze);
-  box-shadow: 0 14px 34px rgba(115, 87, 61, 0.28);
-  transform: translateY(-2px);
-}
-
 .btn--bronze {
+  --btn-trace-deep: var(--taupe-dark);
+  --btn-trace-mid: var(--bronze-light);
+  --btn-trace-bright: #fae3b8;
+  --btn-trace-spark: #ffffff;
   background: var(--bronze-grad);
   color: #fff;
-  border-color: rgba(229, 201, 159, 0.35);
+  border-color: rgba(229, 201, 159, 0.38);
   box-shadow: 0 12px 30px rgba(184, 142, 92, 0.32);
-}
-
-.btn--bronze:hover {
-  filter: brightness(1.06);
-  box-shadow: 0 16px 38px rgba(184, 142, 92, 0.44);
-  transform: translateY(-2px);
 }
 
 .btn--outline {
@@ -352,25 +441,82 @@ h4 {
   border-color: var(--border-strong);
 }
 
-.btn--outline:hover {
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
-  border-color: var(--btn-primary-bg);
-  transform: translateY(-1px);
-}
-
 .btn--outline-light {
-  background: rgba(244, 240, 232, 0.05);
+  --btn-trace-deep: var(--bronze);
+  --btn-trace-mid: var(--bronze-light);
+  --btn-trace-bright: var(--bronze-bright);
+  --btn-trace-spark: #ffffff;
+  background: rgba(244, 240, 232, 0.06);
   color: var(--ink-on-dark);
   border-color: rgba(212, 176, 130, 0.48);
   backdrop-filter: blur(8px);
 }
 
-.btn--outline-light:hover {
-  background: var(--ink-on-dark);
-  color: var(--band-dark);
-  border-color: var(--ink-on-dark);
-  transform: translateY(-1px);
+@media (any-hover: hover) {
+  .btn--primary:not(:disabled):hover,
+  .btn--primary:not(:disabled):focus-visible {
+    filter: brightness(1.1);
+    border-color: var(--border-bronze);
+    box-shadow:
+      0 18px 36px -8px rgba(13, 22, 34, 0.36),
+      0 8px 18px -6px rgba(13, 22, 34, 0.22),
+      0 0 24px -2px rgba(184, 142, 92, 0.36);
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .btn--bronze:not(:disabled):hover,
+  .btn--bronze:not(:disabled):focus-visible {
+    filter: brightness(1.06);
+    border-color: rgba(245, 226, 192, 0.65);
+    box-shadow:
+      0 18px 38px -8px rgba(115, 87, 61, 0.44),
+      0 8px 18px -6px rgba(13, 22, 34, 0.22),
+      0 0 26px -2px rgba(212, 176, 130, 0.48);
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .btn--outline:not(:disabled):hover,
+  .btn--outline:not(:disabled):focus-visible {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-ink);
+    border-color: var(--border-bronze);
+    box-shadow:
+      0 18px 34px -8px rgba(13, 22, 34, 0.3),
+      0 8px 16px -6px rgba(13, 22, 34, 0.18),
+      0 0 22px -2px rgba(184, 142, 92, 0.32);
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .btn--outline-light:not(:disabled):hover,
+  .btn--outline-light:not(:disabled):focus-visible {
+    background: rgba(212, 176, 130, 0.16);
+    color: #fff;
+    border-color: rgba(229, 201, 159, 0.68);
+    box-shadow:
+      0 18px 38px -8px rgba(0, 0, 0, 0.48),
+      0 0 28px -2px rgba(212, 176, 130, 0.42);
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@media (any-hover: none) {
+  .btn--primary:not(:disabled):active,
+  .btn--bronze:not(:disabled):active,
+  .btn--outline:not(:disabled):active,
+  .btn--outline-light:not(:disabled):active {
+    transform: translate3d(0, -1px, 0);
+    border-color: var(--bronze);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn--primary:hover::before,
+  .btn--bronze:hover::before,
+  .btn--outline:hover::before,
+  .btn--outline-light:hover::before {
+    animation: none;
+    transition: opacity 0.2s ease;
+  }
 }
 
 .btn--ghost {
