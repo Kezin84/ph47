@@ -8,6 +8,11 @@
         </p>
       </div>
       <div class="row-actions">
+        <button type="button" class="btn btn--outline btn--sm" @click="showPreview = !showPreview">
+          <Eye v-if="showPreview" :size="14" />
+          <EyeOff v-else :size="14" />
+          {{ showPreview ? 'Ẩn Preview' : 'Hiện Preview' }}
+        </button>
         <button type="button" class="btn btn--outline btn--sm" @click="resetCurrentPageDefaults">
           <RotateCcw :size="14" /> Khôi phục mặc định mục này
         </button>
@@ -49,6 +54,9 @@
       </button>
     </div>
 
+    <!-- Split Workspace: Form Editor (Left) + Live Preview (Right) -->
+    <div class="pages-split" :class="{ 'has-preview': showPreview }">
+      <div class="pages-editor-col">
     <!-- ================= HOME PAGE ================= -->
     <div v-if="activePage === 'home'" class="page-form-stack">
       <!-- Layout Order & Visibility (global across languages, edited on VI or anytime) -->
@@ -108,7 +116,7 @@
       </div>
 
       <!-- 1. Hero Block -->
-      <div class="sub-card">
+      <div id="cms-sec-hero" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'hero' }">
         <h4>1. Khối Hero (Đầu trang) — [{{ editLang.toUpperCase() }}]</h4>
         <div class="field">
           <label>Nhãn phụ trên tiêu đề (Eyebrow)</label>
@@ -154,7 +162,7 @@
       </div>
 
       <!-- 2. Metrics Ledger -->
-      <div class="sub-card">
+      <div id="cms-sec-metrics" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'metrics' }">
         <div class="sub-card__head">
           <h4>2. Thanh Chỉ số Uy tín (Metrics) — [{{ editLang.toUpperCase() }}]</h4>
           <button type="button" class="btn btn--outline btn--sm" @click="addStatRow">+ Thêm chỉ số</button>
@@ -167,7 +175,7 @@
       </div>
 
       <!-- 3. Manifesto -->
-      <div class="sub-card">
+      <div id="cms-sec-manifesto" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'manifesto' }">
         <h4>3. Khối Triết lý Không gian (Manifesto) — [{{ editLang.toUpperCase() }}]</h4>
         <div class="field">
           <label>Nhãn trên trích dẫn</label>
@@ -180,8 +188,8 @@
       </div>
 
       <!-- 4. Projects & Products Headings -->
-      <div class="form-grid-2">
-        <div class="sub-card">
+      <div id="cms-sec-projects" class="form-grid-2">
+        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'projects' }">
           <h4>4. Tiêu đề khối Dự án — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -197,7 +205,7 @@
           </div>
         </div>
 
-        <div class="sub-card">
+        <div id="cms-sec-products" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'products' }">
           <h4>5. Tiêu đề khối Sản phẩm — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -215,7 +223,7 @@
       </div>
 
       <!-- 6. Process Block -->
-      <div class="sub-card">
+      <div id="cms-sec-process" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'process' }">
         <div class="sub-card__head">
           <h4>6. Khối Quy trình Thiết kế &amp; Thi công — [{{ editLang.toUpperCase() }}]</h4>
           <button type="button" class="btn btn--outline btn--sm" @click="addProcessStep">+ Thêm bước</button>
@@ -251,7 +259,7 @@
       </div>
 
       <!-- 7. Pricing & Estimator Headings -->
-      <div class="sub-card">
+      <div id="cms-sec-pricing" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'pricing' }">
         <h4>7. Tiêu đề khối Bảng giá &amp; Khái toán — [{{ editLang.toUpperCase() }}]</h4>
         <div class="form-grid-2">
           <div class="field">
@@ -284,8 +292,8 @@
       </div>
 
       <!-- 8. Blog & Closing CTA -->
-      <div class="form-grid-2">
-        <div class="sub-card">
+      <div id="cms-sec-blog" class="form-grid-2">
+        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'blog' }">
           <h4>8. Tiêu đề khối Blog — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -301,7 +309,7 @@
           </div>
         </div>
 
-        <div class="sub-card">
+        <div id="cms-sec-cta" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'cta' }">
           <h4>9. Khối CTA cuối Trang Chủ — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -421,13 +429,30 @@
         </div>
       </div>
     </div>
+      </div>
+
+      <!-- Sticky Live Preview Column -->
+      <AdminPageLivePreview
+        v-if="showPreview"
+        :settings="settings"
+        :edit-lang="editLang"
+        :active-page="activePage"
+        :vi-home="viHome"
+        :cur-home="curHome"
+        :vi-about="viAbout"
+        :cur-about="curAbout"
+        :cur-simple-page="curSimplePage"
+        @select-section="jumpToSection"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import { Save, RotateCcw } from 'lucide-vue-next'
+import { Save, RotateCcw, Eye, EyeOff } from 'lucide-vue-next'
 import MultiImageUploader from './MultiImageUploader.vue'
+import AdminPageLivePreview from './AdminPageLivePreview.vue'
 import {
   LANG_LIST,
   DEFAULT_HOME_SECTION_ORDER,
@@ -443,6 +468,18 @@ defineEmits(['save'])
 
 const editLang = ref('vi')
 const activePage = ref('home')
+const showPreview = ref(true)
+const highlightedSec = ref('')
+
+function jumpToSection(secId) {
+  const el = document.getElementById(`cms-sec-${secId}`)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  highlightedSec.value = secId
+  setTimeout(() => {
+    if (highlightedSec.value === secId) highlightedSec.value = ''
+  }, 1600)
+}
 
 const PAGE_TABS = [
   { key: 'home', label: 'Trang Chủ' },
@@ -645,6 +682,33 @@ function resetCurrentPageDefaults() {
 .page-form-stack {
   display: grid;
   gap: 18px;
+}
+
+.pages-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.pages-split.has-preview {
+  grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+}
+
+.pages-editor-col {
+  min-width: 0;
+}
+
+.is-highlighted {
+  border-color: var(--bronze) !important;
+  box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.25);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+@media (max-width: 1279px) {
+  .pages-split.has-preview {
+    grid-template-columns: 1fr;
+  }
 }
 
 .hint-txt {
