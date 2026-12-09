@@ -42,6 +42,68 @@ export function getSocialPlatformMeta(key) {
   )
 }
 
+export const DEFAULT_BLOG_AUTHORS = [
+  {
+    id: 'author-kts-phuong',
+    name: 'KTS. Đ. Phương',
+    role: 'Kiến trúc sư Chủ trì — PH_47 DESIGN',
+    bio: 'Hơn 8 năm kinh nghiệm thiết kế và chủ trì thi công biệt thự, nhà phố và nội thất may đo cao cấp.',
+    avatar: '',
+    avatarAlt: 'KTS. Đ. Phương — Kiến trúc sư Chủ trì PH_47 DESIGN',
+    profileUrl: '',
+    isDefault: true,
+  },
+]
+
+export function normalizeBlogAuthors(raw, managed = false) {
+  const list = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? Object.values(raw)
+      : []
+  const cleaned = list
+    .filter((a) => a && typeof a === 'object' && String(a.name || '').trim())
+    .map((a, idx) => ({
+      id: String(a.id || `author-${idx + 1}`).trim(),
+      name: String(a.name || '').trim(),
+      role: String(a.role || '').trim(),
+      bio: String(a.bio || '').trim(),
+      avatar: String(a.avatar || '').trim(),
+      avatarAlt: String(a.avatarAlt || '').trim(),
+      profileUrl: String(a.profileUrl || '').trim(),
+      isDefault: Boolean(a.isDefault),
+    }))
+  if (!cleaned.length && !managed) {
+    return DEFAULT_BLOG_AUTHORS.map((a) => ({ ...a }))
+  }
+  if (cleaned.length && !cleaned.some((a) => a.isDefault)) {
+    cleaned[0].isDefault = true
+  }
+  return cleaned
+}
+
+export function resolvePostAuthor(post = {}, settings = {}) {
+  const authors = normalizeBlogAuthors(settings?.blogAuthors, Boolean(settings?.blogAuthorsManaged))
+  const byId = post?.Author_ID ? authors.find((a) => a.id === post.Author_ID) : null
+  const byName =
+    !byId && post?.Author
+      ? authors.find((a) => a.name.toLowerCase() === String(post.Author).trim().toLowerCase())
+      : null
+  const matched = byId || byName || null
+
+  return {
+    id: matched?.id || post?.Author_ID || '',
+    name: matched?.name || post?.Author || settings?.brandName || 'PH_47 DESIGN',
+    role: matched ? matched.role : post?.Author_Role || '',
+    bio: matched ? matched.bio : post?.Author_Bio || '',
+    avatar: matched ? matched.avatar : post?.Author_Avatar || '',
+    avatarAlt: matched
+      ? matched.avatarAlt || matched.name
+      : post?.Author_Avatar_Alt || post?.Author || settings?.brandName || 'PH_47 DESIGN',
+    profileUrl: matched ? matched.profileUrl : post?.Author_Url || '',
+  }
+}
+
 export function normalizeSocialLinks(raw) {
   if (!raw) return []
   if (Array.isArray(raw)) return raw.filter((x) => x && typeof x === 'object')
@@ -56,6 +118,7 @@ export function mergeSiteSettings(remoteVal) {
     return {
       ...DEFAULT_SITE_SETTINGS,
       zaloBot: normalizeZaloBotConfig(DEFAULT_ZALO_BOT_CONFIG),
+      blogAuthors: normalizeBlogAuthors(DEFAULT_BLOG_AUTHORS, false),
     }
   }
   const merged = { ...DEFAULT_SITE_SETTINGS, ...remoteVal }
@@ -65,6 +128,8 @@ export function mergeSiteSettings(remoteVal) {
     merged.socialLinks = normalizeSocialLinks(remoteVal.socialLinks)
   }
   merged.zaloBot = normalizeZaloBotConfig(remoteVal.zaloBot)
+  merged.blogAuthors = normalizeBlogAuthors(remoteVal.blogAuthors, Boolean(remoteVal.blogAuthorsManaged))
+  merged.blogAuthorsManaged = Boolean(remoteVal.blogAuthorsManaged)
   return merged
 }
 
@@ -226,6 +291,8 @@ export const DEFAULT_SITE_SETTINGS = {
   fontPreset: DEFAULT_FONT_PRESET_ID,
   customAccent: '',
   zaloBot: DEFAULT_ZALO_BOT_CONFIG,
+  blogAuthorsManaged: false,
+  blogAuthors: DEFAULT_BLOG_AUTHORS,
   stats: [
     { value: '120+', label: 'Công trình thiết kế & thi công' },
     { value: '08+', label: 'Năm kinh nghiệm kiến trúc' },

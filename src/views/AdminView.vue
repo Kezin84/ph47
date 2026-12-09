@@ -542,6 +542,7 @@
                 <tr>
                   <th>Tiêu đề &amp; Từ khóa chính</th>
                   <th>Chuyên mục</th>
+                  <th>Tác giả</th>
                   <th>Điểm SEO</th>
                   <th>Trạng thái</th>
                   <th style="text-align: right">Thao tác</th>
@@ -551,7 +552,7 @@
                 <tr v-for="post in store.blogPosts" :key="post.ID">
                   <td>
                     <div class="row-item">
-                      <img :src="post.Featured_Image" :alt="post.Title" class="row-thumb" />
+                      <img :src="post.Featured_Image" :alt="post.Featured_Alt || post.Title" class="row-thumb" />
                       <div>
                         <strong>{{ post.Pinned ? '★ ' : '' }}{{ post.Title }}</strong>
                         <small>KW: "{{ post.Focus_Keyword }}" · /blog/{{ post.Slug }}</small>
@@ -559,6 +560,9 @@
                     </div>
                   </td>
                   <td>{{ post.Category_Name }}</td>
+                  <td>
+                    <span class="author-cell-name">{{ resolvePostAuthor(post, store.settings).name }}</span>
+                  </td>
                   <td>
                     <span
                       class="badge"
@@ -598,6 +602,8 @@
               </div>
             </div>
           </div>
+
+          <AdminBlogAuthorsBox @notify="notify" />
         </div>
 
         <!-- Blog SEO Editor with Live 100/100 Sidebar -->
@@ -707,37 +713,99 @@
               </div>
             </div>
 
-            <!-- References & E-E-A-T Author -->
-            <div class="form-grid-2">
-              <div class="field">
-                <label>Nguồn tham khảo (mỗi dòng: Tên nguồn | https://...)</label>
-                <textarea v-model="editingPost.References" rows="4"></textarea>
-              </div>
-              <div>
-                <div class="field">
-                  <label>Tác giả (E-E-A-T)</label>
-                  <input v-model="editingPost.Author" />
-                </div>
-                <div class="field">
-                  <label>Chức danh chuyên môn</label>
-                  <input v-model="editingPost.Author_Role" />
-                </div>
-              </div>
-            </div>
-
+            <!-- References & E-E-A-T Author Picker -->
             <div class="field">
-              <label>Tiểu sử kinh nghiệm tác giả (Author Bio)</label>
-              <textarea v-model="editingPost.Author_Bio" rows="2"></textarea>
+              <label>Nguồn tham khảo (mỗi dòng: Tên nguồn | https://...)</label>
+              <textarea v-model="editingPost.References" rows="3"></textarea>
             </div>
 
-            <MultiImageUploader
-              :model-value="postAuthorAvatarArr"
-              :multiple="false"
-              label="Ảnh đại diện Tác giả (E-E-A-T · Tùy chọn)"
-              folder="authors"
-              :default-alt-prefix="editingPost.Author || 'Kiến trúc sư PH_47 DESIGN'"
-              replace-label="Thay ảnh tác giả"
-              @update:model-value="onPostAuthorAvatarUpdate"
+            <div class="sub-card">
+              <div class="sub-card__head">
+                <div>
+                  <h4>Tác giả đăng bài (E-E-A-T)</h4>
+                  <small style="color: var(--ink-subtle)">
+                    Chọn tác giả có sẵn, tạo tác giả mới hoặc chỉnh sửa hồ sơ tác giả trực tiếp.
+                  </small>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button
+                    v-if="selectedPostAuthorObj"
+                    type="button"
+                    class="btn btn--outline btn--sm"
+                    @click="postAuthorModalRef?.openEdit(selectedPostAuthorObj)"
+                  >
+                    Sửa tác giả này
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--primary btn--sm"
+                    @click="postAuthorModalRef?.openCreate()"
+                  >
+                    <Plus :size="14" /> Tạo tác giả mới
+                  </button>
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom: 12px">
+                <label>Chọn tác giả đăng bài</label>
+                <select :value="selectedPostAuthorKey" @change="onSelectPostAuthor($event.target.value)">
+                  <option v-for="a in blogAuthors" :key="a.id" :value="a.id">
+                    {{ a.name }}{{ a.role ? ` — ${a.role}` : '' }}{{ a.isDefault ? ' (Mặc định)' : '' }}
+                  </option>
+                  <option value="__custom__">+ Tự nhập tác giả riêng cho bài viết này</option>
+                </select>
+              </div>
+
+              <!-- Managed Author Preview Card -->
+              <div v-if="selectedPostAuthorObj" class="author-pick-preview">
+                <div class="author-pick-av">
+                  <img
+                    v-if="selectedPostAuthorObj.avatar"
+                    :src="selectedPostAuthorObj.avatar"
+                    :alt="selectedPostAuthorObj.avatarAlt || selectedPostAuthorObj.name"
+                  />
+                  <span v-else>{{ (selectedPostAuthorObj.name || 'P').slice(0, 2).toUpperCase() }}</span>
+                </div>
+                <div class="author-pick-meta">
+                  <strong>{{ selectedPostAuthorObj.name }}</strong>
+                  <small v-if="selectedPostAuthorObj.role">{{ selectedPostAuthorObj.role }}</small>
+                  <p v-if="selectedPostAuthorObj.bio">{{ selectedPostAuthorObj.bio }}</p>
+                </div>
+              </div>
+
+              <!-- Custom One-Off Author Override -->
+              <template v-else>
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label>Tên tác giả riêng *</label>
+                    <input v-model="editingPost.Author" />
+                  </div>
+                  <div class="field">
+                    <label>Chức danh chuyên môn</label>
+                    <input v-model="editingPost.Author_Role" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Tiểu sử kinh nghiệm tác giả (Author Bio)</label>
+                  <textarea v-model="editingPost.Author_Bio" rows="2"></textarea>
+                </div>
+                <MultiImageUploader
+                  :model-value="postAuthorAvatarArr"
+                  :multiple="false"
+                  label="Ảnh đại diện Tác giả riêng (WebP · Điền Alt SEO)"
+                  folder="authors"
+                  :default-alt-prefix="editingPost.Author || 'Kiến trúc sư PH_47 DESIGN'"
+                  replace-label="Thay ảnh tác giả"
+                  @update:model-value="onPostAuthorAvatarUpdate"
+                />
+              </template>
+            </div>
+
+            <AdminBlogAuthorsBox
+              ref="postAuthorModalRef"
+              :modal-only="true"
+              @saved="onAuthorSavedFromEditor"
+              @notify="notify"
             />
 
             <div class="form-grid-2">
@@ -1212,6 +1280,7 @@ import VideoUploader from '../components/VideoUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
 import AdminPagesPanel from '../components/AdminPagesPanel.vue'
 import AdminZaloBotPanel from '../components/AdminZaloBotPanel.vue'
+import AdminBlogAuthorsBox from '../components/AdminBlogAuthorsBox.vue'
 import AdminTranslationsBox from '../components/AdminTranslationsBox.vue'
 import AdminHtmlEditor from '../components/AdminHtmlEditor.vue'
 import { normalizeZaloBotConfig } from '../../shared/zaloBot.js'
@@ -1246,6 +1315,8 @@ import {
   getSocialPlatformMeta,
   getActiveSocialLinks,
   normalizeSocialLinks,
+  normalizeBlogAuthors,
+  resolvePostAuthor,
   resolveGoogleMapEmbedUrl,
   extractEmbedSrc,
 } from '../../shared/siteDefaults.js'
@@ -1709,13 +1780,68 @@ async function addProjectCat() {
   notify('Đã thêm danh mục dự án.')
 }
 
-// ---------- BLOG SEO ----------
+// ---------- BLOG SEO & AUTHORS ----------
+const postAuthorModalRef = ref(null)
+const customPostAuthorMode = ref(false)
+
+const blogAuthors = computed(() =>
+  normalizeBlogAuthors(store.settings.blogAuthors, Boolean(store.settings.blogAuthorsManaged)),
+)
+
+const selectedPostAuthorObj = computed(() => {
+  if (!editingPost.value || customPostAuthorMode.value) return null
+  if (editingPost.value.Author_ID) {
+    return blogAuthors.value.find((a) => a.id === editingPost.value.Author_ID) || null
+  }
+  const byName = editingPost.value.Author
+    ? blogAuthors.value.find(
+        (a) => a.name.toLowerCase() === String(editingPost.value.Author).trim().toLowerCase(),
+      )
+    : null
+  return byName || null
+})
+
+const selectedPostAuthorKey = computed(() =>
+  selectedPostAuthorObj.value ? selectedPostAuthorObj.value.id : '__custom__',
+)
+
+function applyAuthorToEditingPost(author) {
+  if (!editingPost.value || !author) return
+  editingPost.value.Author_ID = author.id
+  editingPost.value.Author = author.name
+  editingPost.value.Author_Role = author.role || ''
+  editingPost.value.Author_Bio = author.bio || ''
+  editingPost.value.Author_Avatar = author.avatar || ''
+  editingPost.value.Author_Avatar_Alt = author.avatarAlt || author.name
+  editingPost.value.Author_Url = author.profileUrl || ''
+}
+
+function onSelectPostAuthor(val) {
+  if (!editingPost.value) return
+  if (val === '__custom__') {
+    customPostAuthorMode.value = true
+    editingPost.value.Author_ID = ''
+    return
+  }
+  customPostAuthorMode.value = false
+  const found = blogAuthors.value.find((a) => a.id === val)
+  if (found) applyAuthorToEditingPost(found)
+}
+
+function onAuthorSavedFromEditor(savedAuthor) {
+  if (!editingPost.value || !savedAuthor) return
+  customPostAuthorMode.value = false
+  applyAuthorToEditingPost(savedAuthor)
+}
+
 function postScore(post) {
   return auditSeoPost(post).score
 }
 
 function openNewPost() {
   const firstCat = store.blogCategories[0] || { ID: '', Name: '', Slug: '' }
+  const defAuthor = blogAuthors.value.find((a) => a.isDefault) || blogAuthors.value[0] || null
+  customPostAuthorMode.value = !defAuthor
   editingPost.value = {
     ID: '',
     Sort_order: store.blogPosts.length + 1,
@@ -1730,12 +1856,15 @@ function openNewPost() {
     Featured_Image: '',
     Featured_Alt: '',
     Status: 'draft',
-    Author: 'KTS. Đ. Phương',
-    Author_Role: 'Kiến trúc sư Chủ trì — PH_47 DESIGN',
+    Author_ID: defAuthor?.id || '',
+    Author: defAuthor?.name || 'KTS. Đ. Phương',
+    Author_Role: defAuthor?.role || 'Kiến trúc sư Chủ trì — PH_47 DESIGN',
     Author_Bio:
+      defAuthor?.bio ||
       'Hơn 8 năm kinh nghiệm thiết kế và chủ trì thi công biệt thự, nhà phố và nội thất may đo cao cấp.',
-    Author_Avatar: '',
-    Author_Avatar_Alt: '',
+    Author_Avatar: defAuthor?.avatar || '',
+    Author_Avatar_Alt: defAuthor?.avatarAlt || '',
+    Author_Url: defAuthor?.profileUrl || '',
     FAQ_Items: [{ q: '', a: '' }],
     References: 'Bộ Xây dựng Việt Nam | https://moc.gov.vn',
     Focus_Keyword: '',
@@ -1755,8 +1884,17 @@ function openNewPost() {
 }
 
 function editPost(post) {
+  const matched =
+    (post.Author_ID && blogAuthors.value.find((a) => a.id === post.Author_ID)) ||
+    (post.Author &&
+      blogAuthors.value.find(
+        (a) => a.name.toLowerCase() === String(post.Author).trim().toLowerCase(),
+      )) ||
+    null
+  customPostAuthorMode.value = !matched
   editingPost.value = {
     ...post,
+    Author_ID: matched?.id || post.Author_ID || '',
     FAQ_Items: Array.isArray(post.FAQ_Items) ? post.FAQ_Items.map((x) => ({ ...x })) : [],
     translations: post.translations ? deepClone(post.translations) : {},
   }
@@ -2035,6 +2173,8 @@ async function submitSettings() {
       pricingConfig: cleanedPricingConfig,
       pageContent: cleanedPageContent,
       zaloBot: normalizeZaloBotConfig(settingsForm.zaloBot),
+      blogAuthors: normalizeBlogAuthors(store.settings.blogAuthors, Boolean(store.settings.blogAuthorsManaged)),
+      blogAuthorsManaged: Boolean(store.settings.blogAuthorsManaged),
     }
     await saveSettings(payload)
     syncSettingsForm(store.settings)
@@ -2794,5 +2934,63 @@ async function submitSettings() {
   .editor-card {
     padding: 18px;
   }
+}
+
+.author-cell-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.author-pick-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+}
+
+.author-pick-av {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--bronze-bright);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border-bronze);
+}
+
+.author-pick-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.author-pick-meta strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--navy);
+}
+
+.author-pick-meta small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--taupe);
+  margin-top: 2px;
+}
+
+.author-pick-meta p {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.48;
 }
 </style>

@@ -3,6 +3,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   FIREBASE_RTDB_URL,
   mergeSiteSettings,
+  normalizeBlogAuthors,
 } from '../../shared/siteDefaults.js'
 import {
   SEED_PROJECT_CATEGORIES,
@@ -284,8 +285,24 @@ export async function saveSettings(newSettings) {
   const { db, ref: dbRef, set } = await getAdminFirebaseDb()
   const merged = { ...DEFAULT_SITE_SETTINGS, ...newSettings }
   await set(dbRef(db, 'settings'), merged)
-  state.settings = merged
+  state.settings = mergeSiteSettings(merged)
   state.usingSeedFallback = false
+}
+
+export async function saveBlogAuthors(authorsList) {
+  const { db, ref: dbRef, update } = await getAdminFirebaseDb()
+  const cleaned = normalizeBlogAuthors(authorsList, true)
+  await update(dbRef(db, 'settings'), {
+    blogAuthors: cleaned,
+    blogAuthorsManaged: true,
+  })
+  state.settings = mergeSiteSettings({
+    ...state.settings,
+    blogAuthors: cleaned,
+    blogAuthorsManaged: true,
+  })
+  state.usingSeedFallback = false
+  return cleaned
 }
 
 export async function saveProject(project) {

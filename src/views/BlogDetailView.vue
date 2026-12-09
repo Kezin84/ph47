@@ -26,7 +26,7 @@
           <h1 class="article-h1">{{ locTitle }}</h1>
 
           <div class="article-meta">
-            <span><User :size="14" /> {{ post.Author || store.settings.brandName }}</span>
+            <span><User :size="14" /> {{ resolvedAuthor.name }}</span>
             <span><Calendar :size="14" /> {{ t('updatedAt') }}: {{ formatDateVi(post.Updated_at || post.Published_at) }}</span>
             <span><Clock :size="14" /> ~{{ readingMinutes }} {{ t('readMin') }}</span>
           </div>
@@ -142,14 +142,25 @@
         <!-- Author E-E-A-T Card -->
         <section class="author-card">
           <div class="author-avatar" aria-hidden="true">
-            <img v-if="post.Author_Avatar" :src="post.Author_Avatar" :alt="post.Author_Avatar_Alt || post.Author" />
+            <img v-if="resolvedAuthor.avatar" :src="resolvedAuthor.avatar" :alt="resolvedAuthor.avatarAlt" />
             <span v-else>{{ authorInitials }}</span>
           </div>
           <div class="author-info">
             <span class="author-kicker">{{ t('authorKicker') }}</span>
-            <h3>{{ post.Author || store.settings.brandName }}</h3>
-            <p v-if="post.Author_Role" class="author-role">{{ post.Author_Role }}</p>
-            <p v-if="post.Author_Bio" class="author-bio">{{ post.Author_Bio }}</p>
+            <h3>
+              <a
+                v-if="resolvedAuthor.profileUrl && /^https?:\/\//i.test(resolvedAuthor.profileUrl)"
+                :href="resolvedAuthor.profileUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="author-name-link"
+              >
+                {{ resolvedAuthor.name }} <ExternalLink :size="14" />
+              </a>
+              <template v-else>{{ resolvedAuthor.name }}</template>
+            </h3>
+            <p v-if="resolvedAuthor.role" class="author-role">{{ resolvedAuthor.role }}</p>
+            <p v-if="resolvedAuthor.bio" class="author-bio">{{ resolvedAuthor.bio }}</p>
           </div>
         </section>
       </div>
@@ -211,6 +222,7 @@ import { User, Calendar, Clock, ListTree, ChevronDown, ExternalLink } from 'luci
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
+import { resolvePostAuthor } from '../../shared/siteDefaults.js'
 import {
   sanitizeBlogHtml,
   extractTocAndInjectHeadingIds,
@@ -278,8 +290,10 @@ const references = computed(() => {
     .filter((r) => /^(https?:\/\/|\/)/i.test(r.url))
 })
 
+const resolvedAuthor = computed(() => resolvePostAuthor(post.value || {}, store.settings))
+
 const authorInitials = computed(() => {
-  const name = String(post.value?.Author || 'PH').trim()
+  const name = String(resolvedAuthor.value?.name || 'PH').trim()
   const parts = name.split(/\s+/).filter(Boolean)
   return parts
     .slice(-2)
@@ -626,6 +640,18 @@ watchEffect(() => {
 .author-info h3 {
   font-size: 1.45rem;
   margin: 4px 0 2px;
+}
+
+.author-name-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--navy);
+  transition: color 0.18s;
+}
+
+.author-name-link:hover {
+  color: var(--taupe);
 }
 
 .author-role {

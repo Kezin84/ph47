@@ -1,5 +1,5 @@
 import { DEFAULT_LANG, LANG_META, localizePath, normalizeLang, tUi } from './i18n.js'
-import { getActiveSocialLinks } from './siteDefaults.js'
+import { getActiveSocialLinks, resolvePostAuthor } from './siteDefaults.js'
 
 export function normalizeVi(raw = '') {
   return String(raw || '')
@@ -482,6 +482,18 @@ export function buildBlogJsonLd(post, settings, origin, lang = DEFAULT_LANG) {
   const publishedIso = new Date(post.Published_at || post.Created_at || Date.now()).toISOString()
   const modifiedIso = new Date(post.Updated_at || post.Published_at || Date.now()).toISOString()
 
+  const resolvedAuthor = resolvePostAuthor(post, settings)
+  const authorNode = {
+    '@type': 'Person',
+    name: resolvedAuthor.name || settings.brandName,
+    ...(resolvedAuthor.role ? { jobTitle: resolvedAuthor.role } : {}),
+    ...(resolvedAuthor.bio ? { description: resolvedAuthor.bio } : {}),
+    ...(resolvedAuthor.avatar ? { image: normalizeImageUrl(resolvedAuthor.avatar, base) } : {}),
+    ...(resolvedAuthor.profileUrl && /^https?:\/\//i.test(resolvedAuthor.profileUrl)
+      ? { url: resolvedAuthor.profileUrl, sameAs: [resolvedAuthor.profileUrl] }
+      : {}),
+  }
+
   const articleNode = {
     '@type': 'BlogPosting',
     '@id': `${canonical}#article`,
@@ -492,12 +504,7 @@ export function buildBlogJsonLd(post, settings, origin, lang = DEFAULT_LANG) {
     datePublished: publishedIso,
     dateModified: modifiedIso,
     inLanguage: inLang,
-    author: {
-      '@type': 'Person',
-      name: post.Author || settings.brandName,
-      ...(post.Author_Role ? { jobTitle: post.Author_Role } : {}),
-      ...(post.Author_Bio ? { description: post.Author_Bio } : {}),
-    },
+    author: authorNode,
     publisher: {
       '@type': 'Organization',
       name: settings.brandName,
