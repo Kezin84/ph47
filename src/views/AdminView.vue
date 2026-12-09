@@ -467,7 +467,7 @@
             </div>
             <div class="field">
               <label>Địa điểm</label>
-              <input v-model="editingProject.location" placeholder="Phú Yên / TP.HCM" />
+              <input v-model="editingProject.location" placeholder="Tuy Hòa (Đắk Lắk) / TP.HCM" />
             </div>
             <div class="field">
               <label>Năm hoàn thiện</label>

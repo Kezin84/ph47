@@ -419,6 +419,8 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
         address: {
           '@type': 'PostalAddress',
           streetAddress: settings.address,
+          ...(/tuy\s*h[oò]a/i.test(String(settings.address || '')) ? { addressLocality: 'Tuy Hòa' } : {}),
+          ...(/[đd][ắa]k\s*l[ắa]k/i.test(String(settings.address || '')) ? { addressRegion: 'Đắk Lắk' } : {}),
           addressCountry: 'VN',
         },
         ...(settings.mapLink && /^https?:\/\//i.test(settings.mapLink) ? { hasMap: settings.mapLink } : {}),

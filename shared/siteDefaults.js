@@ -113,6 +113,9 @@ export function normalizeSocialLinks(raw) {
   return []
 }
 
+const LEGACY_PLACEHOLDER_ADDRESS = 'Studio PH_47 DESIGN — Tư vấn & Thi công Kiến trúc Toàn quốc'
+const LEGACY_PLACEHOLDER_AREA = 'TP.HCM, Phú Yên, Đà Nẵng, Hà Nội & các tỉnh thành toàn quốc'
+
 export function mergeSiteSettings(remoteVal) {
   if (!remoteVal || typeof remoteVal !== 'object') {
     return {
@@ -122,6 +125,12 @@ export function mergeSiteSettings(remoteVal) {
     }
   }
   const merged = { ...DEFAULT_SITE_SETTINGS, ...remoteVal }
+  if (!String(merged.address || '').trim() || String(merged.address).trim() === LEGACY_PLACEHOLDER_ADDRESS) {
+    merged.address = DEFAULT_SITE_SETTINGS.address
+  }
+  if (!String(merged.serviceArea || '').trim() || String(merged.serviceArea).trim() === LEGACY_PLACEHOLDER_AREA) {
+    merged.serviceArea = DEFAULT_SITE_SETTINGS.serviceArea
+  }
   if (remoteVal.socialLinksManaged) {
     merged.socialLinks = normalizeSocialLinks(remoteVal.socialLinks)
   } else if (remoteVal.socialLinks !== undefined) {
@@ -252,8 +261,8 @@ export const DEFAULT_SITE_SETTINGS = {
   hotlineRaw: '0702777857',
   zaloUrl: 'https://zalo.me/0702777857',
   email: 'contact@ph47design.vn',
-  address: 'Studio PH_47 DESIGN — Tư vấn & Thi công Kiến trúc Toàn quốc',
-  serviceArea: 'TP.HCM, Phú Yên, Đà Nẵng, Hà Nội & các tỉnh thành toàn quốc',
+  address: '163 Nguyễn Huệ, Tuy Hòa, tỉnh Đắk Lắk (thuộc khu vực TP. Tuy Hòa, tỉnh Phú Yên cũ sau đợt sáp nhập hành chính)',
+  serviceArea: 'Tuy Hòa (Đắk Lắk / Phú Yên cũ), TP.HCM, Đà Nẵng, Hà Nội & các tỉnh thành toàn quốc',
   workingHours: 'Thứ 2 – Thứ 7: 08:00 – 18:00',
   mapLink:
     'https://www.google.com/maps/place/PH47+DESIGN/data=!4m2!3m1!1s0x0:0xb2be10f90f90c4e1?sa=X&ved=1t:2428&hl=vi&ictx=111',
