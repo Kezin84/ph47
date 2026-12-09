@@ -270,6 +270,7 @@
                 <div class="fs-profile-card">
                   <div class="fs-profile-badges">
                     <span class="fs-card-tag">{{ mode === 'couple' ? ui.person1Couple : ui.profileTag }}</span>
+                    <span class="fs-gender-pill">{{ profile1.gender === 'female' ? ui.female : ui.male }}</span>
                     <span
                       v-if="mode === 'couple' && (ownerRole === 'p1' || ownerRole === 'both')"
                       class="fs-owner-tag"
@@ -293,12 +294,39 @@
                       <dt>{{ ui.kuaPalace }}</dt>
                       <dd><strong>{{ profile1.trigram }}</strong> · {{ profile1.groupLabel }}</dd>
                     </div>
+                    <div v-if="profile1.personality">
+                      <dt>{{ ui.lifePathSeason }}</dt>
+                      <dd><strong>{{ profile1.personality.lifePathLabel }}</strong> · {{ profile1.personality.seasonLabel }}</dd>
+                    </div>
                   </dl>
+
+                  <!-- Personality & Architectural Living Style -->
+                  <div v-if="profile1.personality" class="fs-personality-box">
+                    <div class="fs-personality-head">
+                      <span class="fs-personality-kicker">
+                        <Sparkles :size="13" /> {{ ui.personalityHeading }}
+                      </span>
+                      <strong class="fs-personality-archetype">{{ profile1.personality.archetype }}</strong>
+                    </div>
+                    <div class="fs-trait-pills">
+                      <span v-for="(tr, idx) in profile1.personality.traits" :key="`p1-tr-${idx}`" class="fs-trait-pill">
+                        {{ tr }}
+                      </span>
+                    </div>
+                    <p class="fs-personality-text">
+                      {{ profile1.personality.summary }} {{ profile1.personality.seasonNuance }}
+                    </p>
+                    <div class="fs-living-taste">
+                      <span class="fs-living-label">{{ ui.livingTasteLabel }}:</span>
+                      <span>{{ profile1.personality.livingStyle }}</span>
+                    </div>
+                  </div>
                 </div>
 
                 <div v-if="mode === 'couple' && profile2" class="fs-profile-card">
                   <div class="fs-profile-badges">
                     <span class="fs-card-tag fs-card-tag--bronze">{{ ui.person2Couple }}</span>
+                    <span class="fs-gender-pill">{{ profile2.gender === 'female' ? ui.female : ui.male }}</span>
                     <span
                       v-if="ownerRole === 'p2' || ownerRole === 'both'"
                       class="fs-owner-tag"
@@ -322,7 +350,33 @@
                       <dt>{{ ui.kuaPalace }}</dt>
                       <dd><strong>{{ profile2.trigram }}</strong> · {{ profile2.groupLabel }}</dd>
                     </div>
+                    <div v-if="profile2.personality">
+                      <dt>{{ ui.lifePathSeason }}</dt>
+                      <dd><strong>{{ profile2.personality.lifePathLabel }}</strong> · {{ profile2.personality.seasonLabel }}</dd>
+                    </div>
                   </dl>
+
+                  <!-- Personality & Architectural Living Style -->
+                  <div v-if="profile2.personality" class="fs-personality-box">
+                    <div class="fs-personality-head">
+                      <span class="fs-personality-kicker">
+                        <Sparkles :size="13" /> {{ ui.personalityHeading }}
+                      </span>
+                      <strong class="fs-personality-archetype">{{ profile2.personality.archetype }}</strong>
+                    </div>
+                    <div class="fs-trait-pills">
+                      <span v-for="(tr, idx) in profile2.personality.traits" :key="`p2-tr-${idx}`" class="fs-trait-pill">
+                        {{ tr }}
+                      </span>
+                    </div>
+                    <p class="fs-personality-text">
+                      {{ profile2.personality.summary }} {{ profile2.personality.seasonNuance }}
+                    </p>
+                    <div class="fs-living-taste">
+                      <span class="fs-living-label">{{ ui.livingTasteLabel }}:</span>
+                      <span>{{ profile2.personality.livingStyle }}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -341,6 +395,9 @@
                     <span class="badge badge--muted">{{ activeRoleSummary }}</span>
                   </div>
                   <p>{{ coupleStrategyText }}</p>
+                  <p v-if="coupleAnalysis.personalitySynergy" class="fs-couple-synergy">
+                    <strong>{{ ui.couplePersonalityLabel }}:</strong> {{ coupleAnalysis.personalitySynergy }}
+                  </p>
                 </div>
               </div>
             </div>
@@ -852,7 +909,7 @@ const mode = ref(isPreview ? 'couple' : '')
 const hasSearched = ref(isPreview)
 
 const p1 = reactive({ day: 15, month: 6, year: 1992, gender: 'male' })
-const p2 = reactive({ day: 20, month: 8, year: 1994, gender: 'female' })
+const p2 = reactive({ day: 18, month: 9, year: 1994, gender: 'female' })
 const ownerRole = ref('p1') // 'p1' | 'p2' | 'both'
 const propertyType = ref('house') // 'house' | 'apartment'
 const buildYear = ref(currentYear)
@@ -1091,6 +1148,10 @@ const FS_UI = {
     lapXuanNotePrefix: 'Sinh trước tiết Lập Xuân (04/02):',
     napAm: 'Ngũ Hành Nạp Âm',
     kuaPalace: 'Cung Phi Bát Trạch',
+    lifePathSeason: 'Số Chủ đạo & Tiết mùa',
+    personalityHeading: 'Tính cách & Khí chất',
+    livingTasteLabel: 'Gu không gian sống',
+    couplePersonalityLabel: 'Cộng hưởng tính cách',
     harmonyScore: 'Độ hòa hợp',
     sameGroupBadge: 'Cùng nhóm Tứ Mệnh',
     diffGroupBadge: 'Đông · Tây Tứ Mệnh khác nhóm',
@@ -1218,6 +1279,10 @@ const FS_UI = {
     lapXuanNotePrefix: 'Born before Start of Spring (Feb 4):',
     napAm: 'Five-Element Essence',
     kuaPalace: 'Kua Trigram & Group',
+    lifePathSeason: 'Life Path & Solar Season',
+    personalityHeading: 'Personality & Temperament',
+    livingTasteLabel: 'Living Style Affinity',
+    couplePersonalityLabel: 'Personality Synergy',
     harmonyScore: 'Synergy',
     sameGroupBadge: 'Same Life Group',
     diffGroupBadge: 'East / West Complementary Pair',
@@ -1327,6 +1392,10 @@ const EXTRA_UI_OVERRIDES = {
     bestFloorDigits: '最契合尾数',
     male: '男',
     female: '女',
+    lifePathSeason: '生命数与出生季节',
+    personalityHeading: '性格气质分析',
+    livingTasteLabel: '契合空间品味',
+    couplePersonalityLabel: '双人性格共鸣',
     editInfoBtn: '修改信息',
   },
   ko: {
@@ -1358,6 +1427,10 @@ const EXTRA_UI_OVERRIDES = {
     bestFloorDigits: '추천 끝자리 층수',
     male: '남성',
     female: '여성',
+    lifePathSeason: '주수 및 출생 계절',
+    personalityHeading: '성격 및 기질 분석',
+    livingTasteLabel: '어울리는 공간 취향',
+    couplePersonalityLabel: '두 분의 성향 조화',
     editInfoBtn: '정보 수정',
   },
   ja: {
@@ -1389,6 +1462,10 @@ const EXTRA_UI_OVERRIDES = {
     bestFloorDigits: '好適な階数末尾',
     male: '男性',
     female: '女性',
+    lifePathSeason: '誕生数・生まれ季節',
+    personalityHeading: '性格・気質の傾向',
+    livingTasteLabel: '調和する住まいテイスト',
+    couplePersonalityLabel: 'お二人の気質バランス',
     editInfoBtn: '条件を変更',
   },
   de: {
@@ -1420,6 +1497,10 @@ const EXTRA_UI_OVERRIDES = {
     bestFloorDigits: 'Beste Endziffern',
     male: 'Männlich',
     female: 'Weiblich',
+    lifePathSeason: 'Lebenszahl & Jahreszeit',
+    personalityHeading: 'Persönlichkeit & Charakter',
+    livingTasteLabel: 'Passender Wohnstil',
+    couplePersonalityLabel: 'Charakter-Harmonie',
     editInfoBtn: 'Daten ändern',
   },
 }
@@ -1968,6 +2049,8 @@ watchEffect(() => {
 }
 
 .fs-profile-card {
+  display: flex;
+  flex-direction: column;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1978,8 +2061,19 @@ watchEffect(() => {
 .fs-profile-badges {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 6px;
+}
+
+.fs-gender-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-strong);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-muted);
 }
 
 .fs-card-tag {
@@ -2053,6 +2147,90 @@ watchEffect(() => {
   font-weight: 500;
 }
 
+/* Embedded Personality & Living Style Block */
+.fs-personality-box {
+  margin-top: 14px;
+  padding: 14px 15px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--border-bronze);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.fs-personality-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fs-personality-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--taupe);
+}
+
+.fs-personality-kicker svg {
+  color: var(--bronze);
+}
+
+.fs-personality-archetype {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--navy);
+  line-height: 1.3;
+}
+
+.fs-trait-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fs-trait-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bronze);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: 0.02em;
+}
+
+.fs-personality-text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.fs-living-taste {
+  margin-top: auto;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border-left: 3px solid var(--bronze);
+  font-size: 0.81rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.fs-living-label {
+  font-weight: 700;
+  color: var(--navy);
+  margin-right: 4px;
+}
+
 .fs-couple-banner {
   display: flex;
   align-items: center;
@@ -2101,6 +2279,17 @@ watchEffect(() => {
   font-size: 0.86rem;
   color: var(--ink-muted);
   line-height: 1.55;
+}
+
+.fs-couple-synergy {
+  margin-top: 8px !important;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-bronze);
+  color: var(--navy) !important;
+}
+
+.fs-couple-synergy strong {
+  color: var(--taupe);
 }
 
 /* ================= DEDICATED DIRECTION SECTION ================= */

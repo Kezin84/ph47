@@ -2,10 +2,13 @@
  * PH_47 DESIGN — Architectural Feng Shui (Bát Trạch Minh Cảnh, Ngũ Hành Nạp Âm & Hà Đồ) Engine
  * Supports:
  * - Exact Gregorian Date of Birth (Day/Month/Year) adjusted by Start of Spring (Lập Xuân ~ Feb 4)
+ * - Personal Character & Architectural Living Style from Date of Birth + Gender + Kua + Nạp Âm
  * - Solo homeowner OR Couple with 3 ownership roles: Primary Partner 1, Primary Partner 2, or Co-owners (50/50)
  * - Both Landed House (Villa / Townhouse) AND Apartment / Condo (Balcony + Entry Door + Floor Number Element)
  * - 6 Languages: vi, en, zh, ko, ja, de
  */
+
+import { buildPersonalityProfile, buildCouplePersonalitySynergy } from './fengShuiPersonality.js'
 
 const CAN_LIST = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ']
 const CHI_LIST = ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi']
@@ -502,6 +505,16 @@ export function calculatePersonProfile(input, genderArg = 'male', langArg = 'vi'
       ? pickLang({ vi: 'Đông Tứ Mệnh', en: 'East Life Group', zh: '东四命', ko: '동사명 (東四命)', ja: '東四命', de: 'Ost-Lebensgruppe' }, lang)
       : pickLang({ vi: 'Tây Tứ Mệnh', en: 'West Life Group', zh: '西四命', ko: '서사명 (西四命)', ja: '西四命', de: 'West-Lebensgruppe' }, lang)
 
+  const personality = buildPersonalityProfile({
+    birthDay: resolved.birthDay,
+    birthMonth: resolved.birthMonth,
+    birthYear: resolved.birthYear,
+    gender: isMale ? 'male' : 'female',
+    kua: kuaNum,
+    elementKey: element.key,
+    lang,
+  })
+
   return {
     ...resolved,
     year,
@@ -517,6 +530,7 @@ export function calculatePersonProfile(input, genderArg = 'male', langArg = 'vi'
     trigram: pickLang(kuaInfo.trigram, lang),
     group: kuaInfo.group,
     groupLabel,
+    personality,
     directions,
     goodDirections,
     badDirections,
@@ -668,6 +682,8 @@ export function analyzeCoupleCompatibility(p1, p2, lang = 'vi', ownerRole = 'p1'
     }
   }
 
+  const personalitySynergy = buildCouplePersonalitySynergy(p1, p2, elementRelation, sameGroup, lang)
+
   return {
     ownerRole,
     primary,
@@ -681,6 +697,7 @@ export function analyzeCoupleCompatibility(p1, p2, lang = 'vi', ownerRole = 'p1'
     combinedDirections,
     bestSharedDirs,
     recommendedSwatches: uniqueSwatches.slice(0, 4),
+    personalitySynergy,
   }
 }
 
