@@ -11,13 +11,21 @@
 </template>
 
 <script setup>
+import { watchEffect } from 'vue'
 import { useRoute, RouterView } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import FloatingContact from './components/FloatingContact.vue'
 import ConsultationModal from './components/ConsultationModal.vue'
+import { useSiteStore } from './services/cmsService.js'
+import { applyDocumentTheme } from './composables/useTheme.js'
 
 const route = useRoute()
+const store = useSiteStore()
+
+watchEffect(() => {
+  applyDocumentTheme(store.settings, Boolean(route.meta?.hideChrome))
+})
 </script>
 
 <style scoped>

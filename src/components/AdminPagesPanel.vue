@@ -63,8 +63,11 @@
     <!-- Split Workspace: Form Editor (Left) + Live Preview (Right) -->
     <div class="pages-split" :class="{ 'has-preview': showPreview }">
       <div class="pages-editor-col" @focusin="onEditorInteract" @click="onEditorInteract">
+    <!-- ================= THEME & TYPOGRAPHY ================= -->
+    <AdminThemePanel v-if="activePage === 'theme'" :settings="settings" />
+
     <!-- ================= HOME PAGE ================= -->
-    <div v-if="activePage === 'home'" class="page-form-stack">
+    <div v-else-if="activePage === 'home'" class="page-form-stack">
       <!-- Layout Order & Visibility (global across languages, edited on VI or anytime) -->
       <div class="sub-card">
         <div class="sub-card__head">
@@ -484,11 +487,13 @@ import { Save, RotateCcw, Eye, EyeOff } from 'lucide-vue-next'
 import MultiImageUploader from './MultiImageUploader.vue'
 import AdminPageLivePreview from './AdminPageLivePreview.vue'
 import AdminPricingPanel from './AdminPricingPanel.vue'
+import AdminThemePanel from './AdminThemePanel.vue'
 import {
   LANG_LIST,
   DEFAULT_HOME_SECTION_ORDER,
   DEFAULT_PAGE_CONTENT_BY_LANG,
 } from '../../shared/i18n.js'
+import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from '../../shared/themes.js'
 
 const props = defineProps({
   settings: { type: Object, required: true },
@@ -513,6 +518,7 @@ function onEditorInteract(e) {
 }
 
 const PAGE_TABS = [
+  { key: 'theme', label: 'Giao diện & Màu sắc' },
   { key: 'home', label: 'Trang Chủ' },
   { key: 'about', label: 'Giới thiệu' },
   { key: 'projectsPage', label: 'Trang Dự án' },
@@ -573,7 +579,12 @@ const viHome = computed(() => ensurePageObj('vi', 'home'))
 const curHome = computed(() => ensurePageObj(editLang.value, 'home'))
 const viAbout = computed(() => ensurePageObj('vi', 'about'))
 const curAbout = computed(() => ensurePageObj(editLang.value, 'about'))
-const curSimplePage = computed(() => ensurePageObj(editLang.value, activePage.value))
+const curSimplePage = computed(() => {
+  const key = ['projectsPage', 'productsPage', 'blogPage', 'contactPage'].includes(activePage.value)
+    ? activePage.value
+    : 'projectsPage'
+  return ensurePageObj(editLang.value, key)
+})
 
 function moveSection(idx, delta) {
   const arr = viHome.value.sectionOrder
@@ -615,6 +626,13 @@ function onAboutImgUpdate(arr) {
 }
 
 function resetCurrentPageDefaults() {
+  if (activePage.value === 'theme') {
+    if (!confirm('Khôi phục Giao diện & Màu sắc về mặc định (Limestone Atelier)?')) return
+    props.settings.themeId = DEFAULT_THEME_ID
+    props.settings.fontPreset = DEFAULT_FONT_PRESET_ID
+    props.settings.customAccent = ''
+    return
+  }
   if (!confirm(`Khôi phục nội dung mặc định cho "${activePageLabel.value}" (${editLang.value.toUpperCase()})?`)) return
   const def =
     DEFAULT_PAGE_CONTENT_BY_LANG[editLang.value]?.[activePage.value] ||

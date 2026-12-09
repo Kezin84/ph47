@@ -98,6 +98,7 @@ const props = defineProps({
 })
 
 const PAGE_BASE_PATHS = {
+  theme: '/',
   home: '/',
   about: '/gioi-thieu',
   projectsPage: '/du-an',
@@ -254,6 +255,13 @@ watch(
     if (iframeReady.value) syncSettingsToFrame(false)
   },
   { deep: true },
+)
+
+watch(
+  () => props.activePage,
+  (page) => {
+    if (page === 'theme' && iframeReady.value) clearHighlight()
+  },
 )
 
 watch(previewPath, (nextPath) => {

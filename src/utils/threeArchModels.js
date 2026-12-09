@@ -12,6 +12,22 @@ function track(reg, geo, mat) {
   }
 }
 
+export function trackColorRole(reg, mat, role) {
+  if (!mat || !role) return
+  if (!Array.isArray(reg.colored)) reg.colored = []
+  reg.colored.push({ mat, role })
+}
+
+export function applyThreePalette(reg, palette) {
+  if (!reg || !palette || !Array.isArray(reg.colored)) return
+  for (const item of reg.colored) {
+    const hex = palette[item.role]
+    if (hex && item.mat?.color?.set) {
+      item.mat.color.set(hex)
+    }
+  }
+}
+
 /**
  * Adds a refined architectural CAD element: crisp line edges + optional whisper-thin ghost volume
  * so overlapping depth reads clearly without ever looking like a solid clunky box.
@@ -46,7 +62,7 @@ function addCadPart(
 /**
  * Adds subtle architectural drafting compass rings & radial crosshairs beneath a model.
  */
-function addArchitecturalCompass(parent, THREE, reg, { radius = 4.6, y = -1.78, color = 0xd8b588, opacity = 0.34 }) {
+function addArchitecturalCompass(parent, THREE, reg, { radius = 4.6, y = -1.78, color = 0xd8b588, opacity = 0.34, role = '' }) {
   const grp = new THREE.Group()
   grp.position.y = y
 
@@ -65,6 +81,7 @@ function addArchitecturalCompass(parent, THREE, reg, { radius = 4.6, y = -1.78, 
     })
     grp.add(new THREE.Mesh(rGeo, rMat))
     track(reg, rGeo, rMat)
+    if (role) trackColorRole(reg, rMat, role)
   }
 
   // Degree tick marks around outer architectural ring
@@ -91,6 +108,7 @@ function addArchitecturalCompass(parent, THREE, reg, { radius = 4.6, y = -1.78, 
   const tickMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: opacity * 0.65 })
   grp.add(new THREE.LineSegments(tickGeo, tickMat))
   track(reg, tickGeo, tickMat)
+  if (role) trackColorRole(reg, tickMat, role)
 
   parent.add(grp)
   return grp
@@ -99,7 +117,7 @@ function addArchitecturalCompass(parent, THREE, reg, { radius = 4.6, y = -1.78, 
 /**
  * Adds glowing architectural corner coordinate nodes (delicate gold CAD intersection points).
  */
-function addVertexNodes(parent, THREE, reg, coords, { color = 0xe8cca0, size = 0.085, opacity = 0.85 } = {}) {
+function addVertexNodes(parent, THREE, reg, coords, { color = 0xe8cca0, size = 0.085, opacity = 0.85, role = '' } = {}) {
   const flat = []
   for (const [x, y, z] of coords) flat.push(x, y, z)
   const geo = new THREE.BufferGeometry()
@@ -108,6 +126,7 @@ function addVertexNodes(parent, THREE, reg, coords, { color = 0xe8cca0, size = 0
   const pts = new THREE.Points(geo, mat)
   parent.add(pts)
   track(reg, geo, mat)
+  if (role) trackColorRole(reg, mat, role)
   return pts
 }
 
@@ -140,6 +159,10 @@ export function buildHeroVillaModel(THREE, reg) {
   })
 
   track(reg, null, [lineGold, lineBronze, lineIvory, lineGlow, ghostNavy, ghostGold])
+  trackColorRole(reg, lineGold, 'heroGold')
+  trackColorRole(reg, lineBronze, 'heroBronze')
+  trackColorRole(reg, lineGlow, 'heroGlow')
+  trackColorRole(reg, ghostGold, 'heroGold')
 
   // Stepped site plinth & podium wireframe
   addCadPart(root, reg, new THREE.BoxGeometry(6.8, 0.24, 5.0), lineBronze, ghostNavy, { y: -1.62 })
@@ -245,11 +268,11 @@ export function buildHeroVillaModel(THREE, reg) {
       [2.77, 1.69, 1.74],
       [-0.93, 1.69, 1.74],
     ],
-    { color: 0xf4d8aa, size: 0.095, opacity: 0.92 },
+    { color: 0xf4d8aa, size: 0.095, opacity: 0.92, role: 'heroGlow' },
   )
 
   // Architectural circular drafting compass + faint perspective grid
-  addArchitecturalCompass(root, THREE, reg, { radius: 4.5, y: -1.78, color: 0xd8b588, opacity: 0.34 })
+  addArchitecturalCompass(root, THREE, reg, { radius: 4.5, y: -1.78, color: 0xd8b588, opacity: 0.34, role: 'heroGold' })
 
   const grid = new THREE.GridHelper(13, 16, 0xc99f6d, 0x3b4d63)
   grid.position.y = -1.8
@@ -284,6 +307,8 @@ export function buildCreamHouseModel(THREE, reg) {
     depthWrite: false,
   })
   track(reg, null, [lineBronze, lineNavy, ghostCream])
+  trackColorRole(reg, lineBronze, 'lightAccent')
+  trackColorRole(reg, lineNavy, 'lightStruct')
 
   addCadPart(root, reg, new THREE.BoxGeometry(4.3, 0.18, 3.5), lineBronze, ghostCream, { y: -1.55 })
   addCadPart(root, reg, new THREE.BoxGeometry(1.25, 0.1, 0.42), lineBronze, null, { y: -1.42, z: 1.68 })
@@ -310,7 +335,7 @@ export function buildCreamHouseModel(THREE, reg) {
   roofGeo.rotateY(Math.PI / 4)
   addCadPart(root, reg, roofGeo, lineBronze, ghostCream, { y: 1.88, z: -0.14 })
 
-  addArchitecturalCompass(root, THREE, reg, { radius: 3.1, y: -1.66, color: 0x9b7146, opacity: 0.24 })
+  addArchitecturalCompass(root, THREE, reg, { radius: 3.1, y: -1.66, color: 0x9b7146, opacity: 0.24, role: 'lightAccent' })
   return root
 }
 
@@ -330,6 +355,8 @@ export function buildCreamInteriorModel(THREE, reg) {
     depthWrite: false,
   })
   track(reg, null, [lineBronze, lineNavy, ghostCream])
+  trackColorRole(reg, lineBronze, 'lightAccent')
+  trackColorRole(reg, lineNavy, 'lightStruct')
 
   // Fluted wood-slat accent wall wireframe
   addCadPart(root, reg, new THREE.BoxGeometry(3.4, 2.35, 0.08), lineNavy, ghostCream, { y: 0.15, z: -1.32 })
@@ -389,7 +416,7 @@ export function buildCreamInteriorModel(THREE, reg) {
   })
   root.add(lamp)
 
-  addArchitecturalCompass(root, THREE, reg, { radius: 2.75, y: -1.1, color: 0x9b7146, opacity: 0.26 })
+  addArchitecturalCompass(root, THREE, reg, { radius: 2.75, y: -1.1, color: 0x9b7146, opacity: 0.26, role: 'lightAccent' })
   return root
 }
 
@@ -414,6 +441,10 @@ export function buildExecutiveInteriorModel(THREE, reg) {
   })
 
   track(reg, null, [lineGold, lineBronze, lineIvory, lineGlow, ghost])
+  trackColorRole(reg, lineGold, 'heroGold')
+  trackColorRole(reg, lineBronze, 'heroBronze')
+  trackColorRole(reg, lineGlow, 'heroGlow')
+  trackColorRole(reg, ghost, 'heroGold')
 
   // Architectural room frame & ceiling LED coffer lines
   addCadPart(root, reg, new THREE.BoxGeometry(7.6, 0.06, 5.2), lineBronze, null, { y: -1.35 })
@@ -463,7 +494,7 @@ export function buildExecutiveInteriorModel(THREE, reg) {
       [-0.48, 1.16, -1.57],
       [0.48, 1.16, -1.57],
     ],
-    { color: 0xf4d8aa, size: 0.08, opacity: 0.72 },
+    { color: 0xf4d8aa, size: 0.08, opacity: 0.72, role: 'heroGlow' },
   )
 
   return root

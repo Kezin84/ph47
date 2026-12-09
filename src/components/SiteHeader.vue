@@ -2,7 +2,7 @@
   <header class="site-header" :class="{ 'is-transparent': isHeroTransparent, 'is-scrolled': isScrolled }">
     <div class="container header-inner">
       <RouterLink :to="lp('/')" class="header-logo" aria-label="PH_47 DESIGN" @click="menuOpen = false">
-        <BrandLogo :light="isHeroTransparent" :height="42" />
+        <BrandLogo :light="isHeroTransparent || isDarkTheme" :height="42" />
       </RouterLink>
 
       <nav class="header-nav" aria-label="Main navigation">
@@ -120,10 +120,12 @@ import { Phone, Menu, X, Globe, ChevronDown } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useSiteTheme } from '../composables/useTheme.js'
 
 const route = useRoute()
 const store = useSiteStore()
 const { lang, langMeta, t, lp, switchLang, LANG_LIST } = useI18n()
+const { isDarkTheme } = useSiteTheme()
 
 const menuOpen = ref(false)
 const langOpen = ref(false)
@@ -170,13 +172,13 @@ onUnmounted(() => {
   right: 0;
   z-index: 60;
   height: var(--header-h);
-  background: rgba(244, 240, 232, 0.96);
-  border-bottom: 1px solid rgba(184, 142, 92, 0.24);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border-bronze);
   transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .site-header.is-transparent {
-  background: linear-gradient(180deg, rgba(13, 22, 34, 0.72) 0%, rgba(13, 22, 34, 0) 100%);
+  background: var(--header-top-grad);
   backdrop-filter: none;
   border-bottom-color: rgba(212, 176, 130, 0.14);
 }
@@ -251,7 +253,7 @@ onUnmounted(() => {
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--bg-surface);
   color: var(--navy);
   font-size: 0.74rem;
   font-weight: 700;
@@ -284,7 +286,7 @@ onUnmounted(() => {
   top: calc(100% + 8px);
   right: 0;
   min-width: 176px;
-  background: #fffdf9;
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   box-shadow: 0 16px 38px rgba(13, 22, 34, 0.16);
@@ -315,8 +317,8 @@ onUnmounted(() => {
 }
 
 .lang-switch__opt.is-active {
-  background: var(--navy);
-  color: var(--ink-on-dark);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .lang-switch__code {
@@ -418,9 +420,9 @@ onUnmounted(() => {
 }
 
 .mobile-lang-pill.is-active {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: var(--ink-on-dark);
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .mobile-lang-pill.is-active strong {

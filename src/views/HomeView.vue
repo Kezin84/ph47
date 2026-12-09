@@ -670,7 +670,7 @@ watchEffect(() => {
   display: flex;
   align-items: center;
   padding: calc(var(--header-h) + 56px) 0 82px;
-  background: var(--navy-deep);
+  background: var(--band-deep);
   color: var(--ink-on-dark);
   overflow: hidden;
 }
@@ -698,13 +698,7 @@ watchEffect(() => {
 .hero__scrim {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 76% 48%, rgba(184, 142, 92, 0.14) 0%, transparent 46%),
-    linear-gradient(
-      104deg,
-      rgba(10, 17, 27, 0.96) 0%,
-      rgba(14, 23, 36, 0.88) 46%,
-      rgba(16, 26, 40, 0.56) 100%
-    );
+  background: var(--hero-scrim);
 }
 
 .hero__content {
@@ -799,8 +793,8 @@ watchEffect(() => {
 .metrics-bar {
   position: relative;
   z-index: 1;
-  background: rgba(250, 247, 242, 0.92);
-  border-top: 1px solid rgba(184, 142, 92, 0.35);
+  background: var(--metrics-bg);
+  border-top: 1px solid var(--border-bronze);
   border-bottom: 1px solid var(--border);
   padding: 42px 0;
 }
@@ -809,7 +803,7 @@ watchEffect(() => {
   position: relative;
   z-index: 1;
   padding: 82px 0 36px;
-  background: rgba(244, 240, 232, 0.62);
+  background: var(--sec-cream-bg);
 }
 
 .manifesto-inner {
@@ -848,20 +842,20 @@ watchEffect(() => {
 .home-sec-cream {
   position: relative;
   z-index: 1;
-  background: rgba(244, 240, 232, 0.6);
+  background: var(--sec-cream-bg);
 }
 
 .home-sec-greige {
   position: relative;
   z-index: 1;
-  background: rgba(234, 228, 218, 0.66);
+  background: var(--sec-greige-bg);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 
 .home-sec-cream :deep(.arch-card),
 .home-sec-greige :deep(.arch-card) {
-  background: rgba(250, 247, 242, 0.96);
+  background: var(--card-bg);
 }
 
 .metrics-grid {
@@ -907,16 +901,16 @@ watchEffect(() => {
 
 .process-card {
   padding: 34px 26px;
-  background: rgba(13, 22, 34, 0.78);
+  background: var(--process-card-bg);
   border: 1px solid var(--border-dark);
-  border-top: 2px solid rgba(212, 176, 130, 0.55);
+  border-top: 2px solid var(--border-bronze);
   border-radius: var(--radius-sm);
   transition: border-color 0.35s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.35s;
 }
 
 .process-card:hover {
   border-color: var(--bronze-bright);
-  background: rgba(20, 32, 48, 0.8);
+  background: var(--band-dark);
   transform: translateY(-6px);
 }
 
@@ -952,7 +946,7 @@ watchEffect(() => {
 
 .pricing-card {
   padding: 32px 26px;
-  background: rgba(250, 247, 242, 0.96);
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   display: flex;
@@ -968,9 +962,9 @@ watchEffect(() => {
 }
 
 .pricing-card.is-featured {
-  background: var(--navy);
+  background: var(--band-dark);
   color: var(--ink-on-dark);
-  border-color: rgba(212, 176, 130, 0.55);
+  border-color: var(--border-bronze);
   border-top: 3px solid var(--bronze-light);
   box-shadow: var(--shadow-lg);
 }
@@ -1120,9 +1114,9 @@ watchEffect(() => {
 }
 
 .est-pill.is-active {
-  background: var(--navy);
-  color: var(--ink-on-dark);
-  border-color: var(--navy);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
 }
 
 .est-addon-btn {
@@ -1226,7 +1220,7 @@ watchEffect(() => {
 
 .estimator-result {
   padding: 28px 24px;
-  background: var(--navy);
+  background: var(--band-dark);
   color: var(--ink-on-dark);
   border-radius: var(--radius-sm);
   border-top: 2px solid var(--bronze-light);
@@ -1261,7 +1255,7 @@ watchEffect(() => {
 .cta-band {
   position: relative;
   z-index: 1;
-  background: rgba(234, 228, 218, 0.84);
+  background: var(--cta-band-bg);
   border-top: 1px solid var(--border);
   padding: 68px 0;
 }

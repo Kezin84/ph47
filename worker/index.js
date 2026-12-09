@@ -1,4 +1,5 @@
 import { DEFAULT_SITE_SETTINGS, FIREBASE_RTDB_URL } from '../shared/siteDefaults.js'
+import { resolveThemeConfig, buildThemeStyleCss } from '../shared/themes.js'
 import {
   DEFAULT_LANG,
   SUPPORTED_LANGS,
@@ -1048,10 +1049,17 @@ export default {
     const indexResp = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`, { method: 'GET' }))
     const seo = resolveRouteSeo(pathname, data, origin)
 
+    const resolvedTheme = !seo.noIndexHeader ? resolveThemeConfig(data.settings) : null
+
     let rewriter = new HTMLRewriter()
       .on('html', {
         element(el) {
           el.setAttribute('lang', seo.htmlLang || 'vi')
+          if (resolvedTheme) {
+            el.setAttribute('data-site-theme', 'active')
+            el.setAttribute('data-theme-id', resolvedTheme.id)
+            el.setAttribute('data-theme-mode', resolvedTheme.isDark ? 'dark' : 'light')
+          }
         },
       })
       .on('title', {
@@ -1149,9 +1157,24 @@ export default {
             .join('')
         : ''
 
-    if (hreflangTags || seo.jsonLd || initPayloadScript) {
+    const themeStyleTag = resolvedTheme
+      ? `<style id="ph47-theme-vars">${buildThemeStyleCss(data.settings)}${
+          resolvedTheme.isDark
+            ? `\nhtml[data-theme-mode="dark"],html[data-theme-mode="dark"] body{background:${resolvedTheme.vars['--bg-cream']};color:${resolvedTheme.vars['--ink']};}`
+            : ''
+        }</style>${
+          resolvedTheme.font?.googleFontsUrl
+            ? `<link id="ph47-theme-font" rel="stylesheet" href="${escapeHtml(resolvedTheme.font.googleFontsUrl)}" />`
+            : ''
+        }`
+      : ''
+
+    if (themeStyleTag || hreflangTags || seo.jsonLd || initPayloadScript) {
       rewriter = rewriter.on('head', {
         element(el) {
+          if (themeStyleTag) {
+            el.append(themeStyleTag, { html: true })
+          }
           if (hreflangTags) {
             el.append(hreflangTags, { html: true })
           }

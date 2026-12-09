@@ -408,7 +408,7 @@ watchEffect(() => {
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  background: var(--navy-deep);
+  background: var(--band-deep);
   box-shadow: var(--shadow-md);
 }
 

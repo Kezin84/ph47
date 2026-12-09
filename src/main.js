@@ -1,12 +1,16 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router/index.js'
-import { hydrateInitialCmsSync, loadCmsData, applyPreviewSettings } from './services/cmsService.js'
+import { hydrateInitialCmsSync, loadCmsData, applyPreviewSettings, useSiteStore } from './services/cmsService.js'
+import { applyDocumentTheme } from './composables/useTheme.js'
 import { revealDirective } from './directives/reveal.js'
 import './style.css'
 
-// 1. Synchronously hydrate live Edge SSR / cached data so Frame 0 has real content immediately
+// 1. Synchronously hydrate live Edge SSR / cached data so Frame 0 has real content & exact theme immediately
 hydrateInitialCmsSync()
+if (typeof window !== 'undefined') {
+  applyDocumentTheme(useSiteStore().settings, window.location.pathname.startsWith('/admin'))
+}
 
 // 2. Mount Vue IMMEDIATELY (never block first paint waiting on network / Firebase WebSocket!)
 const app = createApp(App)
@@ -89,6 +93,7 @@ if (typeof window !== 'undefined' && window.location.search.includes('__preview=
 
     if (msg.type === 'PH47_PREVIEW_SETTINGS' && msg.settings) {
       applyPreviewSettings(msg.settings)
+      applyDocumentTheme(msg.settings, false)
       if (activeHighlightEl && activeBadgeEl) {
         const lbl = activeBadgeEl.textContent.replace(/^✎\s*/, '')
         requestAnimationFrame(() => positionBadge(activeHighlightEl, lbl))

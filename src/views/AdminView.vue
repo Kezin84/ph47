@@ -1117,6 +1117,7 @@ import {
   DEFAULT_PAGE_CONTENT_BY_LANG,
   getResolvedPricingConfig,
 } from '../../shared/i18n.js'
+import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from '../../shared/themes.js'
 import {
   useSiteStore,
   loadCmsData,
@@ -1236,6 +1237,9 @@ const BLOG_TR_FIELDS = [
 
 const settingsForm = reactive({
   ...store.settings,
+  themeId: store.settings.themeId || DEFAULT_THEME_ID,
+  fontPreset: store.settings.fontPreset || DEFAULT_FONT_PRESET_ID,
+  customAccent: store.settings.customAccent || '',
   socialLinks: getActiveSocialLinks(store.settings).map((x) => ({ ...x })),
   designPackages: clonePackages(store.settings.designPackages),
   pricingConfig: buildPricingClone(store.settings),
@@ -1300,6 +1304,9 @@ function syncSettingsForm(val) {
     ? val.socialLinks.map((x) => ({ ...x }))
     : getActiveSocialLinks(val || {}).map((x) => ({ ...x }))
   Object.assign(settingsForm, val || {}, {
+    themeId: val?.themeId || DEFAULT_THEME_ID,
+    fontPreset: val?.fontPreset || DEFAULT_FONT_PRESET_ID,
+    customAccent: val?.customAccent || '',
     socialLinks: socialList,
     designPackages: clonePackages(val?.pricingConfig?.packages || val?.designPackages),
     pricingConfig: buildPricingClone(val),
@@ -1849,6 +1856,9 @@ async function submitSettings() {
     const zaloEntry = cleanedLinks.find((x) => x.platform === 'zalo' && x.enabled)
     const payload = {
       ...settingsForm,
+      themeId: settingsForm.themeId || DEFAULT_THEME_ID,
+      fontPreset: settingsForm.fontPreset || DEFAULT_FONT_PRESET_ID,
+      customAccent: String(settingsForm.customAccent || '').trim(),
       heroEyebrow: viHome?.heroEyebrow || settingsForm.heroEyebrow,
       heroTitle: viHome?.heroTitle || settingsForm.heroTitle,
       heroSubtitle: viHome?.heroSubtitle || settingsForm.heroSubtitle,

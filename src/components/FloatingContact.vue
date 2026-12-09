@@ -33,7 +33,7 @@
           @click="open = false"
         >
           <span class="fab-item__label">{{ t('ctaCall') }} {{ store.settings.hotline }}</span>
-          <span class="fab-item__icon" style="background: var(--navy)">
+          <span class="fab-item__icon" style="background: var(--band-dark)">
             <Phone :size="17" />
           </span>
         </a>
@@ -158,7 +158,7 @@ onUnmounted(() => {
   height: 42px;
   border-radius: 50%;
   border: 1px solid var(--border-strong);
-  background: rgba(245, 242, 236, 0.94);
+  background: var(--bg-surface);
   backdrop-filter: blur(8px);
   color: var(--navy);
   display: grid;
@@ -169,8 +169,8 @@ onUnmounted(() => {
 }
 
 .fab-top:hover {
-  background: var(--navy);
-  color: var(--ink-on-dark);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
   transform: translateY(-2px);
 }
 
@@ -250,7 +250,7 @@ onUnmounted(() => {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--navy) 0%, #243750 100%);
+  background: linear-gradient(135deg, var(--band-dark) 0%, var(--band-deep) 100%);
   color: var(--ink-on-dark);
   border: 2px solid var(--bronze-light);
   display: grid;
@@ -261,7 +261,7 @@ onUnmounted(() => {
 
 .fab-main:hover .fab-main__core {
   transform: scale(1.06);
-  background: linear-gradient(135deg, var(--taupe) 0%, var(--bronze) 100%);
+  background: var(--bronze-grad);
 }
 
 .fab-pill-label {
@@ -269,9 +269,9 @@ onUnmounted(() => {
   right: 70px;
   padding: 6px 13px;
   border-radius: 999px;
-  background: var(--navy);
+  background: var(--band-dark);
   color: var(--ink-on-dark);
-  border: 1px solid rgba(200, 157, 110, 0.45);
+  border: 1px solid var(--border-bronze);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;

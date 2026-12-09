@@ -8,22 +8,27 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import {
   buildHeroVillaModel,
   buildCreamHouseModel,
   buildCreamInteriorModel,
   buildExecutiveInteriorModel,
+  trackColorRole,
+  applyThreePalette,
 } from '../utils/threeArchModels.js'
+import { useSiteTheme } from '../composables/useTheme.js'
 
 const props = defineProps({
   variant: { type: String, default: 'hero' }, // 'hero' | 'dark' | 'ambient-light'
 })
 
+const { theme } = useSiteTheme()
 const containerRef = ref(null)
 const ready = ref(false)
 let destroyed = false
 let cleanupFn = null
+let recolorFn = null
 let bootTimer = null
 let bootObserver = null
 let bootScrollHandler = null
@@ -114,6 +119,7 @@ async function initScene() {
     scene.add(particles)
     reg.geometries.push(pGeo)
     reg.materials.push(pMat)
+    trackColorRole(reg, pMat, 'heroParticle')
 
     let heroBaseY = -0.58
     updateLayout = (w) => {
@@ -148,6 +154,7 @@ async function initScene() {
     scene.add(particles)
     reg.geometries.push(pGeo)
     reg.materials.push(pMat)
+    trackColorRole(reg, pMat, 'lightAccent')
 
     updateLayout = (w) => {
       const compact = w < 960
@@ -217,6 +224,13 @@ async function initScene() {
       : null
   visibilityObserver?.observe(host)
 
+  // Apply active theme palette to all Three.js wireframe lines & particles
+  applyThreePalette(reg, theme.value.three)
+  recolorFn = (palette) => {
+    applyThreePalette(reg, palette)
+    renderer.render(scene, camera)
+  }
+
   // Render 1 initial frame cleanly then fade in smoothly
   updateScene(0)
   renderer.render(scene, camera)
@@ -239,6 +253,7 @@ async function initScene() {
   rafId = requestAnimationFrame(animate)
 
   cleanupFn = () => {
+    recolorFn = null
     cancelAnimationFrame(rafId)
     visibilityObserver?.disconnect()
     window.removeEventListener('pointermove', onPointerMove)
@@ -294,6 +309,14 @@ onMounted(() => {
     bootObserver.observe(host)
   }
 })
+
+watch(
+  () => theme.value.three,
+  (palette) => {
+    if (recolorFn && palette) recolorFn(palette)
+  },
+  { deep: true },
+)
 
 onUnmounted(() => {
   destroyed = true

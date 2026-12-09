@@ -1,4 +1,5 @@
 import { DEFAULT_PRICING_CONFIG, DEFAULT_PAGE_CONTENT_BY_LANG } from './i18n.js'
+import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from './themes.js'
 
 export const FIREBASE_RTDB_URL =
   'https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app'
@@ -186,6 +187,9 @@ export const DEFAULT_SITE_SETTINGS = {
   pricingConfig: DEFAULT_PRICING_CONFIG,
   pageContent: DEFAULT_PAGE_CONTENT_BY_LANG,
   designPackages: DEFAULT_PRICING_CONFIG.packages,
+  themeId: DEFAULT_THEME_ID,
+  fontPreset: DEFAULT_FONT_PRESET_ID,
+  customAccent: '',
   stats: [
     { value: '120+', label: 'Công trình thiết kế & thi công' },
     { value: '08+', label: 'Năm kinh nghiệm kiến trúc' },

@@ -338,7 +338,7 @@ watchEffect(() => {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  background: var(--navy);
+  background: var(--band-dark);
   color: var(--ink-on-dark);
   border-radius: 3px;
   margin-bottom: 14px;
@@ -459,7 +459,7 @@ watchEffect(() => {
 .conversion-cta {
   margin: 44px 0;
   padding: 34px 30px;
-  background: var(--navy);
+  background: var(--band-dark);
   color: var(--ink-on-dark);
   border-radius: var(--radius-md);
   border-top: 3px solid var(--bronze);
@@ -592,7 +592,7 @@ watchEffect(() => {
   height: 64px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--navy);
+  background: var(--band-dark);
   color: var(--bronze-light);
   display: grid;
   place-items: center;

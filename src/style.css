@@ -16,6 +16,10 @@
   --navy: #142030;
   --navy-deep: #0d1622;
   --navy-soft: #1f3047;
+  --band-dark: #142030;
+  --band-deep: #0d1622;
+  --btn-primary-bg: #142030;
+  --btn-primary-ink: #f4f0e8;
 
   /* Brushed Champagne Bronze & Warm Taupe */
   --bronze: #b88e5c;
@@ -24,6 +28,18 @@
   --bronze-grad: linear-gradient(135deg, #d8b588 0%, #b48857 52%, #8d6840 100%);
   --taupe: #73573d;
   --taupe-dark: #543e2b;
+
+  /* Theme-Adaptive Surfaces */
+  --header-bg: rgba(244, 240, 232, 0.96);
+  --header-top-grad: linear-gradient(180deg, rgba(13, 22, 34, 0.72) 0%, rgba(13, 22, 34, 0) 100%);
+  --hero-scrim: radial-gradient(circle at 76% 48%, rgba(184, 142, 92, 0.14) 0%, transparent 46%), linear-gradient(104deg, rgba(10, 17, 27, 0.96) 0%, rgba(14, 23, 36, 0.88) 46%, rgba(16, 26, 40, 0.56) 100%);
+  --metrics-bg: rgba(250, 247, 242, 0.92);
+  --sec-cream-bg: rgba(244, 240, 232, 0.62);
+  --sec-greige-bg: rgba(234, 228, 218, 0.68);
+  --card-bg: rgba(250, 247, 242, 0.96);
+  --process-card-bg: rgba(13, 22, 34, 0.78);
+  --cta-band-bg: rgba(234, 228, 218, 0.86);
+  --badge-bg: rgba(13, 22, 34, 0.88);
 
   /* Typography Colors */
   --ink: #1b2027;
@@ -180,7 +196,7 @@ h4 {
 
 .section--dark {
   background: radial-gradient(circle at 82% 18%, rgba(184, 142, 92, 0.14) 0%, transparent 48%),
-    linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
+    linear-gradient(180deg, var(--band-dark) 0%, var(--band-deep) 100%);
   color: var(--ink-on-dark);
 }
 
@@ -265,14 +281,15 @@ h4 {
 }
 
 .btn--primary {
-  background: var(--navy);
-  color: var(--ink-on-dark);
-  border-color: var(--navy);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
   box-shadow: 0 10px 26px rgba(13, 22, 34, 0.16);
 }
 
 .btn--primary:hover {
-  background: var(--taupe);
+  background: var(--bronze);
+  color: #fff;
   border-color: var(--bronze);
   box-shadow: 0 14px 34px rgba(115, 87, 61, 0.28);
   transform: translateY(-2px);
@@ -298,9 +315,9 @@ h4 {
 }
 
 .btn--outline:hover {
-  background: var(--navy);
-  color: var(--ink-on-dark);
-  border-color: var(--navy);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
   transform: translateY(-1px);
 }
 
@@ -313,7 +330,7 @@ h4 {
 
 .btn--outline-light:hover {
   background: var(--ink-on-dark);
-  color: var(--navy);
+  color: var(--band-dark);
   border-color: var(--ink-on-dark);
   transform: translateY(-1px);
 }
@@ -371,7 +388,7 @@ h4 {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-muted);
-  background: rgba(250, 247, 242, 0.85);
+  background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -384,9 +401,9 @@ h4 {
 }
 
 .pill.is-active {
-  background: var(--navy);
-  color: var(--ink-on-dark);
-  border-color: var(--navy);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
   box-shadow: 0 8px 20px rgba(20, 32, 48, 0.16);
 }
 
@@ -567,7 +584,7 @@ h4 {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  background: rgba(13, 22, 34, 0.88);
+  background: var(--badge-bg);
   color: var(--bronze-bright);
   border: 1px solid rgba(212, 176, 130, 0.35);
   border-radius: 2px;
@@ -732,7 +749,7 @@ h4 {
 }
 
 .prose th {
-  background: var(--navy);
+  background: var(--band-dark);
   color: var(--ink-on-dark);
   font-weight: 600;
   font-family: var(--font-sans);
@@ -746,7 +763,7 @@ h4 {
 }
 
 .prose tbody tr:nth-child(even) {
-  background: rgba(234, 228, 218, 0.45);
+  background: var(--bg-cream-alt);
 }
 
 /* Forms */
