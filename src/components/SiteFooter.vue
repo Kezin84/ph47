@@ -8,16 +8,16 @@
           </RouterLink>
           <p class="footer-tagline">{{ pageContent.home.heroSubtitle }}</p>
           <ul class="footer-nap">
-            <li><MapPin :size="15" /> <span>{{ store.settings.address }}</span></li>
-            <li>
+            <li v-if="store.settings.address"><MapPin :size="15" /> <span>{{ store.settings.address }}</span></li>
+            <li v-if="store.settings.hotline">
               <Phone :size="15" />
-              <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`">{{ store.settings.hotline }}</a>
+              <a :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`">{{ store.settings.hotline }}</a>
             </li>
-            <li>
+            <li v-if="store.settings.email">
               <Mail :size="15" />
               <a :href="`mailto:${store.settings.email}`">{{ store.settings.email }}</a>
             </li>
-            <li><Clock :size="15" /> <span>{{ store.settings.workingHours }}</span></li>
+            <li v-if="store.settings.workingHours"><Clock :size="15" /> <span>{{ store.settings.workingHours }}</span></li>
             <li v-if="store.settings.mapLink && !showMap">
               <ExternalLink :size="15" />
               <a :href="store.settings.mapLink" target="_blank" rel="noopener noreferrer">{{ t('footerMap') }}</a>
@@ -189,6 +189,12 @@ onUnmounted(() => {
   align-items: stretch;
   padding-bottom: 48px;
   border-bottom: 1px solid var(--border-dark);
+}
+
+.footer-brand,
+.footer-right,
+.footer-cols > div {
+  min-width: 0;
 }
 
 .footer-right {
@@ -378,6 +384,12 @@ onUnmounted(() => {
 
 .footer-bottom p {
   margin: 0;
+}
+
+@media (max-width: 1120px) {
+  .site-footer {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 1024px) {

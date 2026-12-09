@@ -1,4 +1,5 @@
 import { DEFAULT_LANG, LANG_META, localizePath, normalizeLang, tUi } from './i18n.js'
+import { getActiveSocialLinks } from './siteDefaults.js'
 
 export function normalizeVi(raw = '') {
   return String(raw || '')
@@ -383,15 +384,9 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
   const inLang = (LANG_META[normLang]?.ogLocale || 'vi_VN').replace('_', '-')
   const pageUrl = `${base}${localizePath('/', normLang)}`
   const logoUrl = normalizeImageUrl(settings.logoUrl || '/images/ph47-logo.svg', base)
-  const socialUrls = Array.isArray(settings.socialLinks)
-    ? settings.socialLinks.filter((x) => x && x.enabled !== false).map((x) => x.url)
-    : []
+  const socialUrls = getActiveSocialLinks(settings).map((x) => x.url)
   const sameAs = [
-    ...new Set(
-      [...socialUrls, settings.facebookUrl, settings.instagramUrl, settings.youtubeUrl].filter((u) =>
-        /^https?:\/\//i.test(String(u || '')),
-      ),
-    ),
+    ...new Set(socialUrls.filter((u) => /^https?:\/\//i.test(String(u || '')))),
   ]
 
   return {

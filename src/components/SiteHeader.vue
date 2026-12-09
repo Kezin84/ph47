@@ -1,8 +1,8 @@
 <template>
   <header class="site-header" :class="{ 'is-transparent': isHeroTransparent, 'is-scrolled': isScrolled }">
     <div class="container header-inner">
-      <RouterLink :to="lp('/')" class="header-logo" aria-label="PH_47 DESIGN" @click="menuOpen = false">
-        <BrandLogo :light="isHeroTransparent || isDarkTheme" :height="42" />
+      <RouterLink :to="lp('/')" class="header-logo" aria-label="PH_47 DESIGN">
+        <BrandLogo :light="isHeroTransparent || isDarkTheme" :height="logoHeight" />
       </RouterLink>
 
       <nav class="header-nav" aria-label="Main navigation">
@@ -46,77 +46,31 @@
           </transition>
         </div>
 
-        <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`" class="header-phone">
+        <a
+          v-if="store.settings.hotline"
+          :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`"
+          class="header-phone"
+        >
           <Phone :size="15" />
           <span>{{ store.settings.hotline }}</span>
         </a>
         <button
           type="button"
-          class="btn btn--sm"
+          class="btn btn--sm header-cta-btn"
           :class="isHeroTransparent ? 'btn--bronze' : 'btn--primary'"
           @click="openConsultation(t('ctaConsult'))"
         >
           {{ t('ctaConsult') }}
         </button>
-        <button
-          type="button"
-          class="header-burger"
-          :aria-label="menuOpen ? t('closeLabel') : 'Menu'"
-          @click="menuOpen = !menuOpen"
-        >
-          <X v-if="menuOpen" :size="22" />
-          <Menu v-else :size="22" />
-        </button>
       </div>
     </div>
-
-    <transition name="fade">
-      <div v-if="menuOpen" class="mobile-drawer">
-        <div class="container mobile-drawer__inner">
-          <RouterLink :to="lp('/')" @click="menuOpen = false">{{ t('navHome') }}</RouterLink>
-          <RouterLink :to="lp('/du-an')" @click="menuOpen = false">{{ t('navProjects') }}</RouterLink>
-          <RouterLink :to="lp('/san-pham')" @click="menuOpen = false">{{ t('navProducts') }}</RouterLink>
-          <RouterLink :to="lp('/blog')" @click="menuOpen = false">{{ t('navBlog') }}</RouterLink>
-          <RouterLink :to="lp('/gioi-thieu')" @click="menuOpen = false">{{ t('navAbout') }}</RouterLink>
-          <RouterLink :to="lp('/lien-he')" @click="menuOpen = false">{{ t('navContact') }}</RouterLink>
-
-          <div class="mobile-lang-grid">
-            <button
-              v-for="item in LANG_LIST"
-              :key="item.code"
-              type="button"
-              class="mobile-lang-pill"
-              :class="{ 'is-active': item.code === lang }"
-              @click="selectLang(item.code)"
-            >
-              <strong>{{ item.short }}</strong>
-              <span>{{ item.label }}</span>
-            </button>
-          </div>
-
-          <div class="mobile-drawer__cta">
-            <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`" class="btn btn--outline" style="width: 100%">
-              <Phone :size="16" /> {{ t('ctaCall') }} {{ store.settings.hotline }}
-            </a>
-            <button
-              type="button"
-              class="btn btn--primary"
-              style="width: 100%"
-              @click="menuOpen = false; openConsultation(t('ctaConsult'))"
-            >
-              {{ t('ctaConsultNow') }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </transition>
   </header>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Phone, Menu, X, Globe, ChevronDown } from 'lucide-vue-next'
+import { Phone, Globe, ChevronDown } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -127,22 +81,26 @@ const store = useSiteStore()
 const { lang, langMeta, t, lp, switchLang, LANG_LIST } = useI18n()
 const { isDarkTheme } = useSiteTheme()
 
-const menuOpen = ref(false)
 const langOpen = ref(false)
 const langRef = ref(null)
 const scrollY = ref(0)
+const isCompact = ref(false)
 
 const isScrolled = computed(() => scrollY.value > 36)
-const isHeroTransparent = computed(() => Boolean(route.meta?.isHome) && !isScrolled.value && !menuOpen.value)
+const isHeroTransparent = computed(() => Boolean(route.meta?.isHome) && !isScrolled.value)
+const logoHeight = computed(() => (isCompact.value ? 34 : 42))
 
 function selectLang(code) {
   langOpen.value = false
-  menuOpen.value = false
   switchLang(code)
 }
 
 function onScroll() {
   scrollY.value = window.scrollY || 0
+}
+
+function onResize() {
+  isCompact.value = window.innerWidth <= 560
 }
 
 function onPointerDownOutside(e) {
@@ -155,11 +113,14 @@ function onPointerDownOutside(e) {
 
 onMounted(() => {
   onScroll()
+  onResize()
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onResize, { passive: true })
   document.addEventListener('pointerdown', onPointerDownOutside)
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onResize)
   document.removeEventListener('pointerdown', onPointerDownOutside)
 })
 </script>
@@ -236,10 +197,18 @@ onUnmounted(() => {
   transform-origin: left;
 }
 
+.header-logo {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .lang-switch {
@@ -351,97 +320,28 @@ onUnmounted(() => {
   color: var(--ink-on-dark);
 }
 
-.header-burger {
-  display: none;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 7px;
-  cursor: pointer;
-  color: var(--navy);
-}
-
-.site-header.is-transparent .header-burger {
-  color: var(--ink-on-dark);
-  border-color: rgba(245, 242, 236, 0.3);
-}
-
-.mobile-drawer {
-  position: fixed;
-  top: var(--header-h);
-  left: 0;
-  right: 0;
-  max-height: calc(100vh - var(--header-h));
-  overflow-y: auto;
-  background: var(--bg-cream);
-  border-bottom: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-lg);
-  padding: 18px 0 28px;
-}
-
-.mobile-drawer__inner {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mobile-drawer__inner > a {
-  padding: 12px 4px;
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--navy);
-  border-bottom: 1px solid var(--border);
-}
-
-.mobile-lang-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.mobile-lang-pill {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--navy);
-  font-size: 0.76rem;
-  cursor: pointer;
-}
-
-.mobile-lang-pill strong {
-  font-size: 0.72rem;
-  color: var(--bronze);
-}
-
-.mobile-lang-pill.is-active {
-  background: var(--btn-primary-bg);
-  border-color: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
-}
-
-.mobile-lang-pill.is-active strong {
-  color: var(--bronze-light);
-}
-
-.mobile-drawer__cta {
-  display: grid;
-  gap: 10px;
-  margin-top: 16px;
-}
-
 @media (max-width: 1120px) {
   .header-nav,
   .header-phone {
     display: none;
   }
-  .header-burger {
-    display: inline-flex;
+}
+
+@media (max-width: 560px) {
+  .header-inner {
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 7px;
+  }
+  .lang-switch__btn {
+    padding: 6px 8px;
+    font-size: 0.7rem;
+  }
+  .header-cta-btn {
+    padding: 8px 11px;
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
   }
 }
 </style>

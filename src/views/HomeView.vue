@@ -728,10 +728,10 @@ watchEffect(() => {
 
 .hero__title {
   color: var(--ink-on-dark);
-  font-size: clamp(2.55rem, 5vw, 4.2rem);
+  font-size: clamp(2.05rem, 5vw, 4.2rem);
   font-weight: 500;
   max-width: 680px;
-  line-height: 1.12;
+  line-height: 1.14;
   margin-bottom: 24px;
   text-shadow: 0 12px 40px rgba(8, 14, 22, 0.42);
 }
@@ -1074,6 +1074,10 @@ watchEffect(() => {
   align-items: center;
 }
 
+.estimator-left {
+  min-width: 0;
+}
+
 .estimator-left h3 {
   font-size: 1.75rem;
   margin-bottom: 20px;
@@ -1102,9 +1106,12 @@ watchEffect(() => {
 }
 
 .est-pill {
+  max-width: 100%;
   padding: 9px 14px;
   font-size: 0.82rem;
   font-weight: 600;
+  text-align: left;
+  white-space: normal;
   border: 1px solid var(--border-strong);
   background: var(--bg-cream);
   color: var(--navy);
@@ -1123,9 +1130,12 @@ watchEffect(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   padding: 8px 12px;
   font-size: 0.8rem;
   font-weight: 500;
+  text-align: left;
+  white-space: normal;
   border: 1px solid var(--border-strong);
   background: var(--bg-cream);
   color: var(--navy);
@@ -1166,7 +1176,8 @@ watchEffect(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   margin-bottom: 10px;
 }
 
@@ -1219,6 +1230,7 @@ watchEffect(() => {
 }
 
 .estimator-result {
+  min-width: 0;
   padding: 28px 24px;
   background: var(--band-dark);
   color: var(--ink-on-dark);
@@ -1309,6 +1321,60 @@ watchEffect(() => {
 @media (max-width: 900px) {
   .metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .home-page {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  .hero__eyebrow {
+    gap: 10px;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 16px;
+  }
+  .hero__eyebrow::before {
+    width: 22px;
+    flex-shrink: 0;
+  }
+  .hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hero__actions .btn {
+    width: 100%;
+  }
+  .metrics-grid {
+    gap: 18px;
+  }
+  .metric-item {
+    min-width: 0;
+    padding-left: 14px;
+  }
+  .metric-val {
+    font-size: 1.75rem;
+  }
+  .pricing-card {
+    padding: 24px 18px;
+    min-width: 0;
+  }
+  .estimator-card {
+    padding: 20px 16px;
+    gap: 22px;
+  }
+  .estimator-result {
+    padding: 22px 18px;
+  }
+  .cta-band {
+    padding: 52px 0;
+  }
+  .cta-band__actions {
+    width: 100%;
+  }
+  .cta-band__actions .btn {
+    flex: 1 1 auto;
   }
 }
 

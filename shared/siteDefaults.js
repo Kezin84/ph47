@@ -41,14 +41,43 @@ export function getSocialPlatformMeta(key) {
   )
 }
 
-export function getActiveSocialLinks(settings = {}) {
-  const list = Array.isArray(settings.socialLinks) ? settings.socialLinks : []
-  const cleaned = list.filter((x) => x && x.enabled !== false && String(x.url || '').trim())
-  if (cleaned.length) return cleaned
+export function normalizeSocialLinks(raw) {
+  if (!raw) return []
+  if (Array.isArray(raw)) return raw.filter((x) => x && typeof x === 'object')
+  if (typeof raw === 'object') {
+    return Object.values(raw).filter((x) => x && typeof x === 'object')
+  }
+  return []
+}
 
-  // Legacy fallback if older RTDB settings only saved individual fields
+export function mergeSiteSettings(remoteVal) {
+  if (!remoteVal || typeof remoteVal !== 'object') {
+    return { ...DEFAULT_SITE_SETTINGS }
+  }
+  const merged = { ...DEFAULT_SITE_SETTINGS, ...remoteVal }
+  if (remoteVal.socialLinksManaged) {
+    merged.socialLinks = normalizeSocialLinks(remoteVal.socialLinks)
+  } else if (remoteVal.socialLinks !== undefined) {
+    merged.socialLinks = normalizeSocialLinks(remoteVal.socialLinks)
+  }
+  return merged
+}
+
+export function getActiveSocialLinks(settings = {}) {
+  const hasManaged = Boolean(settings.socialLinksManaged)
+  const hasListField =
+    Array.isArray(settings.socialLinks) ||
+    (settings.socialLinks && typeof settings.socialLinks === 'object')
+
+  if (hasManaged || hasListField) {
+    return normalizeSocialLinks(settings.socialLinks).filter(
+      (x) => x.enabled === true && String(x.url || '').trim() !== '',
+    )
+  }
+
+  // Legacy fallback ONLY for older RTDB documents that never had socialLinks
   const fallback = []
-  if (settings.zaloUrl) {
+  if (String(settings.zaloUrl || '').trim()) {
     fallback.push({
       id: 'legacy-zalo',
       platform: 'zalo',
@@ -58,7 +87,7 @@ export function getActiveSocialLinks(settings = {}) {
       enabled: true,
     })
   }
-  if (settings.facebookUrl) {
+  if (String(settings.facebookUrl || '').trim()) {
     fallback.push({
       id: 'legacy-fb',
       platform: 'facebook',
@@ -68,7 +97,7 @@ export function getActiveSocialLinks(settings = {}) {
       enabled: true,
     })
   }
-  if (settings.instagramUrl) {
+  if (String(settings.instagramUrl || '').trim()) {
     fallback.push({
       id: 'legacy-ig',
       platform: 'instagram',
@@ -78,7 +107,7 @@ export function getActiveSocialLinks(settings = {}) {
       enabled: true,
     })
   }
-  if (settings.youtubeUrl) {
+  if (String(settings.youtubeUrl || '').trim()) {
     fallback.push({
       id: 'legacy-yt',
       platform: 'youtube',
@@ -160,9 +189,10 @@ export const DEFAULT_SITE_SETTINGS = {
     'https://www.google.com/maps/place/PH47+DESIGN/data=!4m2!3m1!1s0x0:0xb2be10f90f90c4e1?sa=X&ved=1t:2428&hl=vi&ictx=111',
   mapEmbedUrl: '',
   showFooterMap: true,
-  facebookUrl: 'https://facebook.com',
-  instagramUrl: 'https://instagram.com',
+  facebookUrl: '',
+  instagramUrl: '',
   youtubeUrl: '',
+  socialLinksManaged: true,
   socialLinks: [
     {
       id: 'soc-zalo',
@@ -170,30 +200,6 @@ export const DEFAULT_SITE_SETTINGS = {
       label: 'Zalo Tư vấn nhanh',
       handle: '0702 777 857',
       url: 'https://zalo.me/0702777857',
-      enabled: true,
-    },
-    {
-      id: 'soc-facebook',
-      platform: 'facebook',
-      label: 'Facebook Fanpage',
-      handle: 'PH_47 DESIGN',
-      url: 'https://facebook.com',
-      enabled: true,
-    },
-    {
-      id: 'soc-instagram',
-      platform: 'instagram',
-      label: 'Instagram Portfolio',
-      handle: '@ph47design',
-      url: 'https://instagram.com',
-      enabled: true,
-    },
-    {
-      id: 'soc-pinterest',
-      platform: 'pinterest',
-      label: 'Pinterest Moodboard',
-      handle: 'PH_47 DESIGN',
-      url: 'https://pinterest.com',
       enabled: true,
     },
   ],

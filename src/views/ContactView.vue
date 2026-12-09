@@ -20,26 +20,26 @@
             <span class="eyebrow">{{ t('contactDirectEyebrow') }}</span>
             <h2>{{ t('contactTalkTitle') }} {{ store.settings.brandName }}</h2>
             <ul class="contact-list">
-              <li>
+              <li v-if="store.settings.hotline">
                 <Phone :size="18" />
                 <div>
-                  <strong>Hotline / Zalo</strong>
-                  <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`">{{ store.settings.hotline }}</a>
+                  <strong>Hotline</strong>
+                  <a :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`">{{ store.settings.hotline }}</a>
                 </div>
               </li>
-              <li>
+              <li v-if="store.settings.email">
                 <Mail :size="18" />
                 <div>
                   <strong>Email</strong>
                   <a :href="`mailto:${store.settings.email}`">{{ store.settings.email }}</a>
                 </div>
               </li>
-              <li>
+              <li v-if="store.settings.address || store.settings.mapLink">
                 <MapPin :size="18" />
                 <div>
                   <strong>{{ t('mapEyebrow') }}</strong>
-                  <span>{{ store.settings.address }}</span>
-                  <small>{{ store.settings.serviceArea }}</small>
+                  <span v-if="store.settings.address">{{ store.settings.address }}</span>
+                  <small v-if="store.settings.serviceArea">{{ store.settings.serviceArea }}</small>
                   <a
                     v-if="store.settings.mapLink"
                     :href="store.settings.mapLink"
@@ -51,7 +51,7 @@
                   </a>
                 </div>
               </li>
-              <li>
+              <li v-if="store.settings.workingHours">
                 <Clock :size="18" />
                 <div>
                   <strong>Studio Hours</strong>
@@ -266,6 +266,11 @@ watchEffect(() => {
   align-items: start;
 }
 
+.contact-info,
+.contact-form-card {
+  min-width: 0;
+}
+
 .contact-info h2 {
   font-size: 2.1rem;
   margin-bottom: 24px;
@@ -307,6 +312,7 @@ watchEffect(() => {
   display: block;
   color: var(--navy);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .contact-list small {

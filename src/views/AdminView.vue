@@ -896,10 +896,13 @@
             <div class="sub-card__head">
               <div>
                 <h4>
-                  Danh sách nhiều Link &amp; Nền tảng liên hệ (Zalo, Telegram, WhatsApp, Viber, Signal, KakaoTalk, WeChat, LINE, X, Facebook...)
+                  Danh sách nhiều Link &amp; Nền tảng liên hệ
+                  <span class="badge badge--ok" style="margin-left: 8px; vertical-align: middle">
+                    Đang hiển thị {{ activeSocialCount }} / {{ settingsForm.socialLinks?.length || 0 }}
+                  </span>
                 </h4>
                 <small style="color: var(--ink-subtle)">
-                  Hiển thị đúng biểu tượng SVG gốc của từng nền tảng trên trang Liên hệ, Footer &amp; Nút liên hệ nổi góc phải.
+                  Ngoài web chỉ hiển thị đúng các kênh có URL và đang tick <strong>Hiển thị</strong> (đúng SVG gốc từng nền tảng).
                 </small>
               </div>
               <button type="button" class="btn btn--primary btn--sm" @click="addSocialLink">
@@ -912,6 +915,7 @@
                 v-for="(item, idx) in settingsForm.socialLinks"
                 :key="item.id || idx"
                 class="social-edit-row"
+                :class="{ 'is-disabled': !item.enabled || !String(item.url || '').trim() }"
               >
                 <div class="social-row-grid">
                   <div class="field" style="margin-bottom: 0">
@@ -952,6 +956,19 @@
                 </div>
 
                 <div class="social-row-controls">
+                  <span
+                    class="badge"
+                    :class="item.enabled && String(item.url || '').trim() ? 'badge--ok' : 'badge--muted'"
+                    style="margin-right: auto"
+                  >
+                    {{
+                      !item.enabled
+                        ? 'Đang ẩn'
+                        : !String(item.url || '').trim()
+                          ? 'Thiếu URL (chưa hiện)'
+                          : 'Đang hiển thị'
+                    }}
+                  </span>
                   <label class="toggle-inline">
                     <input v-model="item.enabled" type="checkbox" style="width: auto" /> Hiển thị
                   </label>
@@ -1169,6 +1186,7 @@ import {
   SOCIAL_PLATFORM_OPTIONS,
   getSocialPlatformMeta,
   getActiveSocialLinks,
+  normalizeSocialLinks,
   resolveGoogleMapEmbedUrl,
   extractEmbedSrc,
 } from '../../shared/siteDefaults.js'
@@ -1269,7 +1287,12 @@ const settingsForm = reactive({
   fontPreset: store.settings.fontPreset || DEFAULT_FONT_PRESET_ID,
   customAccent: store.settings.customAccent || '',
   showFooterMap: store.settings.showFooterMap !== false,
-  socialLinks: getActiveSocialLinks(store.settings).map((x) => ({ ...x })),
+  socialLinksManaged: true,
+  socialLinks: (
+    store.settings.socialLinksManaged || Array.isArray(store.settings.socialLinks)
+      ? normalizeSocialLinks(store.settings.socialLinks)
+      : getActiveSocialLinks(store.settings)
+  ).map((x) => ({ ...x, enabled: x.enabled !== false })),
   designPackages: clonePackages(store.settings.designPackages),
   pricingConfig: buildPricingClone(store.settings),
   pageContent: buildPageContentClone(store.settings),
@@ -1329,15 +1352,20 @@ const activeTabLabel = computed(() => {
 })
 
 function syncSettingsForm(val) {
-  const socialList = Array.isArray(val?.socialLinks)
-    ? val.socialLinks.map((x) => ({ ...x }))
-    : getActiveSocialLinks(val || {}).map((x) => ({ ...x }))
+  const hasExplicitList =
+    Boolean(val?.socialLinksManaged) ||
+    Array.isArray(val?.socialLinks) ||
+    (val?.socialLinks && typeof val.socialLinks === 'object')
+  const socialList = (
+    hasExplicitList ? normalizeSocialLinks(val?.socialLinks) : getActiveSocialLinks(val || {})
+  ).map((x) => ({ ...x, enabled: x.enabled !== false }))
   Object.assign(settingsForm, val || {}, {
     heroImage: val?.heroImage || DEFAULT_SITE_SETTINGS.heroImage,
     themeId: val?.themeId || DEFAULT_THEME_ID,
     fontPreset: val?.fontPreset || DEFAULT_FONT_PRESET_ID,
     customAccent: val?.customAccent || '',
     showFooterMap: val?.showFooterMap !== false,
+    socialLinksManaged: true,
     socialLinks: socialList,
     designPackages: clonePackages(val?.pricingConfig?.packages || val?.designPackages),
     pricingConfig: buildPricingClone(val),
@@ -1792,6 +1820,12 @@ async function removeLead(id) {
 
 // ---------- SETTINGS & CONTACT LINKS ----------
 const previewMapEmbedUrl = computed(() => resolveGoogleMapEmbedUrl(settingsForm))
+const activeSocialCount = computed(
+  () =>
+    (settingsForm.socialLinks || []).filter(
+      (x) => x && x.enabled === true && String(x.url || '').trim() !== '',
+    ).length,
+)
 
 const settingsHeroArr = computed(() =>
   settingsForm.heroImage
@@ -1837,12 +1871,12 @@ async function submitSettings() {
       .map((x) => ({
         id: x.id || `soc-${Math.random().toString(36).slice(2, 7)}`,
         platform: x.platform || 'other',
-        label: String(x.label || '').trim() || 'Liên kết',
+        label: String(x.label || '').trim() || getSocialPlatformMeta(x.platform).label,
         handle: String(x.handle || '').trim(),
         url: String(x.url || '').trim(),
-        enabled: x.enabled !== false,
+        enabled: x.enabled === true,
       }))
-      .filter((x) => x.url)
+      .filter((x) => x.url || x.handle || x.label)
 
     const rawPricing = settingsForm.pricingConfig || buildPricingClone(settingsForm)
     const cleanedPackages = (rawPricing.packages || []).map((p, i) => ({
@@ -1884,7 +1918,11 @@ async function submitSettings() {
     const cleanedPageContent = settingsForm.pageContent ? deepClone(settingsForm.pageContent) : {}
     const viHome = cleanedPageContent?.vi?.home
 
-    const zaloEntry = cleanedLinks.find((x) => x.platform === 'zalo' && x.enabled)
+    const activeEnabledLinks = cleanedLinks.filter((x) => x.enabled && x.url)
+    const zaloEntry = activeEnabledLinks.find((x) => x.platform === 'zalo')
+    const fbEntry = activeEnabledLinks.find((x) => x.platform === 'facebook')
+    const igEntry = activeEnabledLinks.find((x) => x.platform === 'instagram')
+    const ytEntry = activeEnabledLinks.find((x) => x.platform === 'youtube')
     const payload = {
       ...settingsForm,
       themeId: settingsForm.themeId || DEFAULT_THEME_ID,
@@ -1896,7 +1934,11 @@ async function submitSettings() {
       heroSubtitle: viHome?.heroSubtitle || settingsForm.heroSubtitle,
       stats: Array.isArray(viHome?.stats) && viHome.stats.length ? viHome.stats : settingsForm.stats,
       mapEmbedUrl: extractEmbedSrc(settingsForm.mapEmbedUrl || ''),
-      zaloUrl: zaloEntry?.url || settingsForm.zaloUrl || '',
+      zaloUrl: zaloEntry?.url || '',
+      facebookUrl: fbEntry?.url || '',
+      instagramUrl: igEntry?.url || '',
+      youtubeUrl: ytEntry?.url || '',
+      socialLinksManaged: true,
       socialLinks: cleanedLinks,
       designPackages: cleanedPackages,
       pricingConfig: cleanedPricingConfig,
@@ -2186,6 +2228,11 @@ async function submitSettings() {
   display: grid;
   grid-template-columns: 185px 1fr 1fr 1.3fr;
   gap: 10px;
+}
+
+.social-edit-row.is-disabled {
+  opacity: 0.62;
+  background: var(--bg-cream-alt);
 }
 
 .platform-select-wrap {

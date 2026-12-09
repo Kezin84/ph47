@@ -81,6 +81,8 @@ html {
   background-color: var(--bg-cream);
   color: var(--ink);
   font-variant-numeric: lining-nums tabular-nums;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
@@ -92,7 +94,8 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 ::selection {
@@ -267,6 +270,7 @@ h4 {
   align-items: center;
   justify-content: center;
   gap: 10px;
+  max-width: 100%;
   padding: 14px 28px;
   font-family: var(--font-sans);
   font-size: 0.8rem;
@@ -864,10 +868,49 @@ h4 {
 
 @media (max-width: 720px) {
   :root {
-    --header-h: 70px;
+    --header-h: 68px;
   }
   .section {
-    padding: 72px 0;
+    padding: 64px 0;
+  }
+  .section-head {
+    gap: 18px;
+    margin-bottom: 32px;
+  }
+  .eyebrow {
+    letter-spacing: 0.16em;
+    gap: 8px;
+  }
+  .eyebrow::before {
+    width: 22px;
+  }
+  .btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.38;
+    padding: 12px 18px;
+    letter-spacing: 0.09em;
+  }
+  .btn--sm {
+    padding: 9px 14px;
+    font-size: 0.72rem;
+  }
+  .search-box {
+    min-width: 0;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .page-banner {
+    padding: calc(var(--header-h) + 34px) 0 36px;
+  }
+  .page-banner h1 {
+    font-size: clamp(1.8rem, 7vw, 2.35rem);
+  }
+  .arch-card__body {
+    padding: 20px 18px;
+  }
+  .arch-card__foot {
+    flex-wrap: wrap;
   }
   .grid-2,
   .grid-3,
@@ -875,7 +918,7 @@ h4 {
     grid-template-columns: 1fr;
   }
   .container {
-    padding: 0 18px;
+    padding: 0 16px;
   }
 }
 

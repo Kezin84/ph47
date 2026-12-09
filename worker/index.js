@@ -1,4 +1,9 @@
-import { DEFAULT_SITE_SETTINGS, FIREBASE_RTDB_URL } from '../shared/siteDefaults.js'
+import {
+  DEFAULT_SITE_SETTINGS,
+  FIREBASE_RTDB_URL,
+  mergeSiteSettings,
+  getActiveSocialLinks,
+} from '../shared/siteDefaults.js'
 import { resolveThemeConfig, buildThemeStyleCss } from '../shared/themes.js'
 import {
   DEFAULT_LANG,
@@ -88,7 +93,7 @@ async function loadSiteData(env) {
     fetchRtdbJson(rtdbUrl, 'blog_posts'),
   ])
 
-  const settings = settingsVal ? { ...DEFAULT_SITE_SETTINGS, ...settingsVal } : { ...DEFAULT_SITE_SETTINGS }
+  const settings = mergeSiteSettings(settingsVal)
   const projCats = mapToArray(projCatsVal)
   const projs = mapToArray(projsVal)
   const prodCats = mapToArray(prodCatsVal)
@@ -264,11 +269,7 @@ function buildLlmsTxt(data, origin, full = false) {
     `- **Email:** ${settings.email}`,
     `- **Đơn giá thiết kế kiến trúc – nội thất:** ${settings.designPricingRange || '100.000 – 200.000 ₫ / m²'}`,
     ...(settings.mapLink ? [`- **Bản đồ Google Maps:** ${settings.mapLink}`] : []),
-    ...(Array.isArray(settings.socialLinks)
-      ? settings.socialLinks
-          .filter((s) => s && s.enabled !== false && s.url)
-          .map((s) => `- **${s.label || s.platform}:** ${s.url}`)
-      : []),
+    ...getActiveSocialLinks(settings).map((s) => `- **${s.label || s.platform}:** ${s.url}`),
     '',
     '## Trang cốt lõi (Core Pages)',
     `- [Trang chủ](${origin}/): ${settings.tagline}`,

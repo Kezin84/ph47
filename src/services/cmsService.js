@@ -1,5 +1,9 @@
 import { reactive } from 'vue'
-import { DEFAULT_SITE_SETTINGS, FIREBASE_RTDB_URL } from '../../shared/siteDefaults.js'
+import {
+  DEFAULT_SITE_SETTINGS,
+  FIREBASE_RTDB_URL,
+  mergeSiteSettings,
+} from '../../shared/siteDefaults.js'
 import {
   SEED_PROJECT_CATEGORIES,
   SEED_PRODUCT_CATEGORIES,
@@ -50,7 +54,7 @@ let previewSettingsLocked = false
 export function applyPreviewSettings(draftSettings) {
   if (!draftSettings || typeof draftSettings !== 'object') return
   previewSettingsLocked = true
-  state.settings = { ...DEFAULT_SITE_SETTINGS, ...draftSettings }
+  state.settings = mergeSiteSettings(draftSettings)
   state.loaded = true
 }
 
@@ -69,9 +73,7 @@ function applySnapshot({
   }
 
   if (!previewSettingsLocked) {
-    state.settings = settingsVal
-      ? { ...DEFAULT_SITE_SETTINGS, ...settingsVal }
-      : { ...DEFAULT_SITE_SETTINGS }
+    state.settings = mergeSiteSettings(settingsVal)
   }
 
   const projCats = mapToArray(projCatsVal)

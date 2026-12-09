@@ -1,5 +1,9 @@
 <template>
-  <div ref="rootRef" class="floating-contact" :class="{ 'is-open': open }">
+  <div
+    ref="rootRef"
+    class="floating-contact"
+    :class="{ 'is-open': open, 'is-dock-up': dockVisible }"
+  >
     <transition name="fab-fade">
       <button
         v-if="showTop && !open"
@@ -27,7 +31,8 @@
         </button>
 
         <a
-          :href="`tel:${store.settings.hotlineRaw || '0702777857'}`"
+          v-if="store.settings.hotline"
+          :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`"
           class="fab-item"
           style="--idx: 1"
           @click="open = false"
@@ -101,15 +106,17 @@ import { PhoneCall, Phone, MessageSquareText, MapPin, X, ArrowUp } from 'lucide-
 import SocialPlatformIcon from './SocialPlatformIcon.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useScrollDock } from '../composables/useScrollDock.js'
 import { getSocialPlatformMeta, getActiveSocialLinks } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
 const { t } = useI18n()
+const { dockVisible } = useScrollDock()
 const open = ref(false)
 const showTop = ref(false)
 const rootRef = ref(null)
 
-const socialLinks = computed(() => getActiveSocialLinks(store.settings).slice(0, 12))
+const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 
 function platformMeta(key) {
   return getSocialPlatformMeta(key)
@@ -152,6 +159,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
+  transition: bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fab-top {
@@ -356,13 +364,26 @@ onUnmounted(() => {
   transform: translateY(8px);
 }
 
+@media (max-width: 1120px) {
+  .floating-contact {
+    right: 16px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .floating-contact.is-dock-up,
+  .floating-contact.is-open {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 600px) {
   .floating-contact {
     right: 14px;
-    bottom: 16px;
   }
   .fab-pill-label {
     display: none;
+  }
+  .fab-menu {
+    max-height: 54vh;
   }
 }
 </style>
