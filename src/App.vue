@@ -71,6 +71,7 @@ watchEffect(() => {
   flex: 1;
   min-width: 0;
   max-width: 100%;
+  min-height: 85vh;
 }
 
 .ph47-route-view {

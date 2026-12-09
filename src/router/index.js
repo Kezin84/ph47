@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-// Eager-load the 6 main header tab views (~12KB gzip combined) so switching tabs is instant with 0ms stutter
+// Eager-load all public views (main tabs + detail views) so opening any tab or card
+// renders immediately on Frame 0 with zero blank-screen chunk waterfall
 import HomeView from '../views/HomeView.vue'
 import ProjectsView from '../views/ProjectsView.vue'
 import ProductsView from '../views/ProductsView.vue'
@@ -7,11 +8,11 @@ import BlogListView from '../views/BlogListView.vue'
 import AboutView from '../views/AboutView.vue'
 import ContactView from '../views/ContactView.vue'
 import FengShuiView from '../views/FengShuiView.vue'
+import ProjectDetailView from '../views/ProjectDetailView.vue'
+import ProductDetailView from '../views/ProductDetailView.vue'
+import BlogDetailView from '../views/BlogDetailView.vue'
 
-// Keep detail views & Admin lazy-loaded
-const ProjectDetailView = () => import('../views/ProjectDetailView.vue')
-const ProductDetailView = () => import('../views/ProductDetailView.vue')
-const BlogDetailView = () => import('../views/BlogDetailView.vue')
+// Keep Admin lazy-loaded (heavy Firebase SDK & CMS editors)
 const AdminView = () => import('../views/AdminView.vue')
 
 const LANG_PREFIX = '/:lang(en|zh|ko|ja|de)'

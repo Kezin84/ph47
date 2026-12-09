@@ -95,7 +95,7 @@
               <h2 class="section-title" data-cms-field="home.projectsTitle">{{ home.projectsTitle }}</h2>
               <p class="section-desc" data-cms-field="home.projectsDesc">{{ home.projectsDesc }}</p>
             </div>
-            <RouterLink :to="lp('/du-an')" class="btn btn--outline">
+            <RouterLink :to="lp('/du-an')" class="btn btn--outline home-head-cta-desktop">
               {{ t('ctaAllProjects') }} <ArrowUpRight :size="16" />
             </RouterLink>
           </div>
@@ -110,7 +110,7 @@
 
           <div class="grid-2">
             <article
-              v-for="(prj, idx) in filteredProjects"
+              v-for="(prj, idx) in displayedProjects"
               :key="prj.id"
               class="arch-card"
               v-reveal="(idx % 2) * 110"
@@ -150,6 +150,23 @@
               </div>
             </article>
           </div>
+
+          <div v-if="isMobileViewport && filteredProjects.length" class="home-mobile-actions">
+            <button
+              v-if="hiddenMobileProjectsCount > 0"
+              type="button"
+              class="btn btn--outline"
+              @click="mobileProjectsExpanded = true"
+            >
+              {{ mobileMoreLabel }} (+{{ hiddenMobileProjectsCount }})
+            </button>
+            <RouterLink
+              :to="activeProjectCat === 'all' ? lp('/du-an') : lp(`/du-an/danh-muc/${activeProjectCat}`)"
+              class="btn btn--primary"
+            >
+              {{ t('ctaAllProjects') }} <ArrowUpRight :size="16" />
+            </RouterLink>
+          </div>
         </div>
       </section>
 
@@ -162,14 +179,14 @@
               <h2 class="section-title" data-cms-field="home.productsTitle">{{ home.productsTitle }}</h2>
               <p class="section-desc" data-cms-field="home.productsDesc">{{ home.productsDesc }}</p>
             </div>
-            <RouterLink :to="lp('/san-pham')" class="btn btn--outline">
+            <RouterLink :to="lp('/san-pham')" class="btn btn--outline home-head-cta-desktop">
               {{ t('ctaAllProducts') }} <ArrowUpRight :size="16" />
             </RouterLink>
           </div>
 
           <div class="grid-3">
             <article
-              v-for="(prd, idx) in featuredProducts"
+              v-for="(prd, idx) in displayedProducts"
               :key="prd.id"
               class="arch-card"
               v-reveal="(idx % 3) * 90"
@@ -206,6 +223,20 @@
                 </div>
               </div>
             </article>
+          </div>
+
+          <div v-if="isMobileViewport && featuredProducts.length" class="home-mobile-actions">
+            <button
+              v-if="hiddenMobileProductsCount > 0"
+              type="button"
+              class="btn btn--outline"
+              @click="mobileProductsExpanded = true"
+            >
+              {{ mobileMoreLabel }} (+{{ hiddenMobileProductsCount }})
+            </button>
+            <RouterLink :to="lp('/san-pham')" class="btn btn--primary">
+              {{ t('ctaAllProducts') }} <ArrowUpRight :size="16" />
+            </RouterLink>
           </div>
         </div>
       </section>
@@ -495,7 +526,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, watchEffect } from 'vue'
+import { ref, computed, watch, watchEffect, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowRight, ArrowUpRight, Phone, Check } from 'lucide-vue-next'
 import ThreeArchCanvas from '../components/ThreeArchCanvas.vue'
@@ -521,6 +552,55 @@ const { lang, pageContent, pricingConfig, t, lp, field } = useI18n()
 
 const activeProjectCat = ref('all')
 const home = computed(() => pageContent.value.home)
+
+// Keep mobile homepage compact: show 2 cards for Projects & Products + Show more / View all buttons
+const isMobileViewport = ref(
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 720px)').matches
+    : false,
+)
+const mobileProjectsExpanded = ref(false)
+const mobileProductsExpanded = ref(false)
+let mobileMql = null
+
+function syncMobileViewport(e) {
+  isMobileViewport.value = Boolean(e?.matches)
+}
+
+onMounted(() => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+  mobileMql = window.matchMedia('(max-width: 720px)')
+  isMobileViewport.value = mobileMql.matches
+  if (typeof mobileMql.addEventListener === 'function') {
+    mobileMql.addEventListener('change', syncMobileViewport)
+  } else if (typeof mobileMql.addListener === 'function') {
+    mobileMql.addListener(syncMobileViewport)
+  }
+})
+
+onUnmounted(() => {
+  if (!mobileMql) return
+  if (typeof mobileMql.removeEventListener === 'function') {
+    mobileMql.removeEventListener('change', syncMobileViewport)
+  } else if (typeof mobileMql.removeListener === 'function') {
+    mobileMql.removeListener(syncMobileViewport)
+  }
+  mobileMql = null
+})
+
+watch(activeProjectCat, () => {
+  mobileProjectsExpanded.value = false
+})
+
+const MOBILE_MORE_LABELS = {
+  vi: 'Xem thêm',
+  en: 'Show more',
+  zh: '查看更多',
+  ko: '더 보기',
+  ja: 'もっと見る',
+  de: 'Mehr anzeigen',
+}
+const mobileMoreLabel = computed(() => MOBILE_MORE_LABELS[lang.value] || MOBILE_MORE_LABELS.en)
 
 const orderedSections = computed(() => normalizeHomeSectionOrder(home.value?.sectionOrder))
 
@@ -686,12 +766,32 @@ const filteredProjects = computed(() => {
   return list.slice(0, limit)
 })
 
+const displayedProjects = computed(() =>
+  isMobileViewport.value && !mobileProjectsExpanded.value
+    ? filteredProjects.value.slice(0, 2)
+    : filteredProjects.value,
+)
+
+const hiddenMobileProjectsCount = computed(() =>
+  Math.max(0, filteredProjects.value.length - displayedProjects.value.length),
+)
+
 const featuredProducts = computed(() => {
   const limit = Number(home.value?.productsLimit) > 0 ? Number(home.value.productsLimit) : 6
   const list = publishedProducts.value
   const feat = list.filter((p) => p.featured)
   return (feat.length >= 3 ? feat : list).slice(0, limit)
 })
+
+const displayedProducts = computed(() =>
+  isMobileViewport.value && !mobileProductsExpanded.value
+    ? featuredProducts.value.slice(0, 2)
+    : featuredProducts.value,
+)
+
+const hiddenMobileProductsCount = computed(() =>
+  Math.max(0, featuredProducts.value.length - displayedProducts.value.length),
+)
 
 const latestPosts = computed(() =>
   store.blogPosts.filter((p) => p.Status === 'published').slice(0, 3),
@@ -1435,7 +1535,24 @@ watchEffect(() => {
   }
 }
 
+.home-mobile-actions {
+  display: none;
+}
+
 @media (max-width: 720px) {
+  .home-head-cta-desktop {
+    display: none;
+  }
+  .home-mobile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .home-mobile-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
   .home-page {
     overflow-x: clip;
     max-width: 100%;

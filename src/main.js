@@ -12,11 +12,17 @@ if (typeof window !== 'undefined') {
   applyDocumentTheme(useSiteStore().settings, window.location.pathname.startsWith('/admin'))
 }
 
-// 2. Mount Vue IMMEDIATELY (never block first paint waiting on network / Firebase WebSocket!)
+// 2. Wait for initial route resolution before mounting so Frame 0 paints the real view
+// immediately (eliminates empty <main> white flash & footer jump on direct/new-tab loads)
 const app = createApp(App)
 app.use(router)
 app.directive('reveal', revealDirective)
-app.mount('#app')
+router
+  .isReady()
+  .catch(() => {})
+  .finally(() => {
+    app.mount('#app')
+  })
 
 // 3. Silently refresh live data from Firebase RTDB REST in the background
 loadCmsData(true)
