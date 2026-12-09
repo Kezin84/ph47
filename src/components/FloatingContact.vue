@@ -80,15 +80,15 @@
       class="fab-main"
       :aria-expanded="open"
       :aria-label="open ? 'Đóng kênh liên hệ' : 'Mở kênh liên hệ nhanh'"
-      @click="open = !open"
+      @click.stop="open = !open"
     >
-      <span v-if="!open" class="fab-pulse fab-pulse--1" aria-hidden="true"></span>
-      <span v-if="!open" class="fab-pulse fab-pulse--2" aria-hidden="true"></span>
+      <span v-show="!open" class="fab-pulse fab-pulse--1" aria-hidden="true"></span>
+      <span v-show="!open" class="fab-pulse fab-pulse--2" aria-hidden="true"></span>
       <span class="fab-main__core">
-        <X v-if="open" :size="22" />
-        <PhoneCall v-else :size="21" class="fab-ring-icon" />
+        <X v-show="open" :size="22" class="fab-icon-svg" />
+        <PhoneCall v-show="!open" :size="21" class="fab-ring-icon fab-icon-svg" />
       </span>
-      <span v-if="!open" class="fab-pill-label">Liên hệ</span>
+      <span v-show="!open" class="fab-pill-label">Liên hệ</span>
     </button>
   </div>
 </template>
@@ -124,21 +124,22 @@ function onScroll() {
   showTop.value = (window.scrollY || 0) > 420
 }
 
-function onDocClick(e) {
-  if (open.value && rootRef.value && !rootRef.value.contains(e.target)) {
-    open.value = false
-  }
+function onDocPointerDown(e) {
+  if (!open.value || !rootRef.value) return
+  const path = typeof e.composedPath === 'function' ? e.composedPath() : []
+  if (path.includes(rootRef.value) || rootRef.value.contains(e.target)) return
+  open.value = false
 }
 
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
-  document.addEventListener('click', onDocClick)
+  document.addEventListener('pointerdown', onDocPointerDown)
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
-  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('pointerdown', onDocPointerDown)
 })
 </script>
 
@@ -295,6 +296,10 @@ onUnmounted(() => {
 
 .fab-pulse--2 {
   animation-delay: 1.4s;
+}
+
+.fab-icon-svg {
+  pointer-events: none;
 }
 
 .fab-ring-icon {
