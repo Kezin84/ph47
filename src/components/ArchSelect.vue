@@ -20,7 +20,19 @@
       @click="toggleOpen"
       @keydown="onTriggerKeydown"
     >
-      <span class="arch-select__label" :class="{ 'is-placeholder': !selectedOption }">
+      <template v-if="selectedOption?.shortLabel">
+        <span class="arch-select__label arch-select__label--full">
+          {{ displayLabel }}
+        </span>
+        <span class="arch-select__label arch-select__label--short">
+          {{ selectedOption.shortLabel }}
+        </span>
+      </template>
+      <span
+        v-else
+        class="arch-select__label"
+        :class="{ 'is-placeholder': !selectedOption }"
+      >
         {{ displayLabel }}
       </span>
       <ChevronDown :size="variant === 'mini' ? 13 : 15" class="arch-select__chevron" aria-hidden="true" />
@@ -133,9 +145,13 @@ let typeTimer = null
 const normalizedOptions = computed(() =>
   (props.options || []).map((item) => {
     if (item && typeof item === 'object') {
-      return { value: item.value, label: String(item.label ?? item.value ?? '') }
+      return {
+        value: item.value,
+        label: String(item.label ?? item.value ?? ''),
+        shortLabel: item.shortLabel ? String(item.shortLabel) : '',
+      }
     }
-    return { value: item, label: String(item ?? '') }
+    return { value: item, label: String(item ?? ''), shortLabel: '' }
   }),
 )
 
@@ -417,6 +433,19 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.arch-select__label--short {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .arch-select__label--full {
+    display: none;
+  }
+  .arch-select__label--short {
+    display: block;
+  }
 }
 
 .arch-select__label.is-placeholder {

@@ -1989,30 +1989,41 @@ const ui = computed(() => {
 const p1DaySelectOptions = computed(() =>
   Array.from({ length: p1DaysCount.value }, (_, i) => {
     const d = i + 1
-    return { value: d, label: `${ui.value.dayPrefix} ${String(d).padStart(2, '0')}` }
+    const pad = String(d).padStart(2, '0')
+    return { value: d, label: `${ui.value.dayPrefix} ${pad}`, shortLabel: pad }
   }),
 )
 const p2DaySelectOptions = computed(() =>
   Array.from({ length: p2DaysCount.value }, (_, i) => {
     const d = i + 1
-    return { value: d, label: `${ui.value.dayPrefix} ${String(d).padStart(2, '0')}` }
+    const pad = String(d).padStart(2, '0')
+    return { value: d, label: `${ui.value.dayPrefix} ${pad}`, shortLabel: pad }
   }),
 )
 const monthSelectOptions = computed(() =>
   Array.from({ length: 12 }, (_, i) => {
     const m = i + 1
-    return { value: m, label: `${ui.value.monthPrefix} ${String(m).padStart(2, '0')}` }
+    const pad = String(m).padStart(2, '0')
+    return { value: m, label: `${ui.value.monthPrefix} ${pad}`, shortLabel: pad }
   }),
 )
 const birthYearSelectOptions = yearOptions.map((y) => ({ value: y, label: String(y) }))
 const buildYearSelectOptions = buildYearOptions.map((y) => ({ value: y, label: String(y) }))
 const planMonthSelectOptions = computed(() => [
-  { value: 0, label: ui.value.allYearOpt },
-  ...monthSelectOptions.value,
+  { value: 0, label: ui.value.allYearOpt, shortLabel: ui.value.allYearShort },
+  ...Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1
+    const pad = String(m).padStart(2, '0')
+    return { value: m, label: `${ui.value.monthPrefix} ${pad}` }
+  }),
 ])
 const miniMonthSelectOptions = computed(() => [
   { value: 0, label: ui.value.allYearShort },
-  ...monthSelectOptions.value,
+  ...Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1
+    const pad = String(m).padStart(2, '0')
+    return { value: m, label: `${ui.value.monthPrefix} ${pad}` }
+  }),
 ])
 const houseDirSelectOptions = computed(() => [
   { value: '', label: `${ui.value.autoBestDir} (${primaryRecommendedDir.value.dirLabel})` },
@@ -2498,7 +2509,7 @@ watchEffect(() => {
 
 .dob-triple {
   display: grid;
-  grid-template-columns: 1fr 1.08fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
   height: 44px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-strong);
@@ -4046,11 +4057,14 @@ watchEffect(() => {
   .fs-submit-btn {
     width: 100%;
   }
+  .dob-triple {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 0.88fr) minmax(0, 1.14fr);
+  }
   .dob-triple :deep(.arch-select__trigger),
   .plan-pair :deep(.arch-select__trigger) {
-    padding: 0 7px 0 8px;
-    font-size: 0.79rem;
-    gap: 3px;
+    padding: 0 9px 0 10px;
+    font-size: 0.84rem;
+    gap: 4px;
   }
 }
 </style>
