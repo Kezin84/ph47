@@ -62,8 +62,6 @@
           <a href="/sitemap_index.xml" target="_blank" rel="noopener">Sitemap</a>
           <span>·</span>
           <a href="/llms.txt" target="_blank" rel="noopener">LLMs.txt</a>
-          <span>·</span>
-          <RouterLink to="/admin">Quản trị</RouterLink>
         </div>
       </div>
     </div>

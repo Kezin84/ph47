@@ -40,14 +40,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter, useRoute, RouterLink } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '../firebase.js'
 import BrandLogo from '../components/BrandLogo.vue'
 import { applyPageHead } from '../composables/useHead.js'
 
-const router = useRouter()
-const route = useRoute()
+const emit = defineEmits(['authenticated'])
 const email = ref('')
 const password = ref('')
 const loading = ref(false)
@@ -58,7 +57,7 @@ onMounted(() => {
     title: 'Đăng nhập Quản trị — PH_47 DESIGN',
     description: 'Trang đăng nhập quản trị nội bộ.',
     robots: 'noindex, nofollow',
-    canonicalPath: '/login',
+    canonicalPath: '/admin',
   })
 })
 
@@ -67,8 +66,7 @@ async function onLogin() {
   errorMsg.value = ''
   try {
     await signInWithEmailAndPassword(auth, email.value.trim(), password.value)
-    const redirect = String(route.query.redirect || '/admin')
-    router.replace(redirect)
+    emit('authenticated')
   } catch (err) {
     const code = err?.code || ''
     if (code === 'auth/configuration-not-found' || code === 'auth/operation-not-allowed') {

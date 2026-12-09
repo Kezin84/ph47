@@ -1,5 +1,9 @@
 <template>
-  <div class="admin-shell">
+  <div v-if="!authReady" class="admin-auth-loading">
+    <span>Đang kiểm tra phiên quản trị PH_47 DESIGN...</span>
+  </div>
+  <AdminLoginView v-else-if="!currentUser" />
+  <div v-else class="admin-shell">
     <!-- Top Bar -->
     <header class="admin-topbar">
       <div class="admin-topbar__left">
@@ -829,9 +833,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { signOut } from 'firebase/auth'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
 import {
   Package,
   Building2,
@@ -845,6 +849,7 @@ import {
   Database,
 } from 'lucide-vue-next'
 import { auth } from '../firebase.js'
+import AdminLoginView from './AdminLoginView.vue'
 import BrandLogo from '../components/BrandLogo.vue'
 import MultiImageUploader from '../components/MultiImageUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
@@ -873,6 +878,8 @@ const route = useRoute()
 const router = useRouter()
 const store = useSiteStore()
 
+const authReady = ref(false)
+const currentUser = ref(auth.currentUser)
 const activeTab = ref(String(route.params.tab || 'products'))
 const saving = ref(false)
 const seeding = ref(false)
@@ -922,16 +929,28 @@ watch(
   { deep: true },
 )
 
-onMounted(async () => {
+let unsubAuth = null
+
+onMounted(() => {
   applyPageHead({
     title: 'Quản trị CMS — PH_47 DESIGN',
     description: 'Trang quản trị nội dung nội bộ.',
     robots: 'noindex, nofollow',
     canonicalPath: '/admin',
   })
-  await loadCmsData(true)
-  Object.assign(settingsForm, store.settings)
-  refreshLeads()
+  unsubAuth = onAuthStateChanged(auth, async (user) => {
+    currentUser.value = user
+    authReady.value = true
+    if (user) {
+      await loadCmsData(true)
+      Object.assign(settingsForm, store.settings)
+      refreshLeads()
+    }
+  })
+})
+
+onUnmounted(() => {
+  if (unsubAuth) unsubAuth()
 })
 
 async function handleSeed() {
@@ -950,7 +969,7 @@ async function handleSeed() {
 
 async function handleLogout() {
   await signOut(auth)
-  router.replace('/login')
+  router.replace('/admin')
 }
 
 // ---------- PRODUCTS ----------
@@ -1335,6 +1354,15 @@ async function submitSettings() {
 </script>
 
 <style scoped>
+.admin-auth-loading {
+  min-height: 100vh;
+  background: var(--navy-deep);
+  color: var(--ink-on-dark-muted);
+  display: grid;
+  place-items: center;
+  font-size: 0.92rem;
+}
+
 .admin-shell {
   min-height: 100vh;
   background: var(--bg-cream);

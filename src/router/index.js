@@ -1,6 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { onAuthStateChanged } from 'firebase/auth'
-import { auth } from '../firebase.js'
 
 const HomeView = () => import('../views/HomeView.vue')
 const ProjectsView = () => import('../views/ProjectsView.vue')
@@ -11,21 +9,7 @@ const BlogListView = () => import('../views/BlogListView.vue')
 const BlogDetailView = () => import('../views/BlogDetailView.vue')
 const AboutView = () => import('../views/AboutView.vue')
 const ContactView = () => import('../views/ContactView.vue')
-const AdminLoginView = () => import('../views/AdminLoginView.vue')
 const AdminView = () => import('../views/AdminView.vue')
-
-let authReadyPromise = null
-function waitForAuth() {
-  if (!authReadyPromise) {
-    authReadyPromise = new Promise((resolve) => {
-      const unsub = onAuthStateChanged(auth, (user) => {
-        unsub()
-        resolve(user)
-      })
-    })
-  }
-  return authReadyPromise
-}
 
 const router = createRouter({
   history: createWebHistory(),
@@ -56,34 +40,23 @@ const router = createRouter({
     { path: '/gioi-thieu', name: 'about', component: AboutView },
     { path: '/lien-he', name: 'contact', component: ContactView },
 
-    // Admin (noindex, robots blocked)
-    { path: '/login', name: 'login', component: AdminLoginView, meta: { hideChrome: true } },
+    // Chỉ đúng đường dẫn /admin mới vào khu vực Quản trị (tự hiển thị đăng nhập nếu chưa login)
     {
       path: '/admin',
       name: 'admin',
       component: AdminView,
-      meta: { requiresAuth: true, hideChrome: true },
+      meta: { hideChrome: true },
     },
     {
       path: '/admin/:tab',
       name: 'admin-tab',
       component: AdminView,
-      meta: { requiresAuth: true, hideChrome: true },
+      meta: { hideChrome: true },
     },
 
-    // Clean fallback
+    // Mọi đường dẫn thường / không khớp đều về Trang chủ
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-})
-
-router.beforeEach(async (to) => {
-  if (to.meta.requiresAuth) {
-    const user = auth.currentUser || (await waitForAuth())
-    if (!user) {
-      return { name: 'login', query: { redirect: to.fullPath } }
-    }
-  }
-  return true
 })
 
 export default router
