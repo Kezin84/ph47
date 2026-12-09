@@ -137,6 +137,7 @@ export const DEFAULT_SITE_SETTINGS = {
   mapLink:
     'https://www.google.com/maps/place/PH47+DESIGN/data=!4m2!3m1!1s0x0:0xb2be10f90f90c4e1?sa=X&ved=1t:2428&hl=vi&ictx=111',
   mapEmbedUrl: '',
+  showFooterMap: true,
   facebookUrl: 'https://facebook.com',
   instagramUrl: 'https://instagram.com',
   youtubeUrl: '',

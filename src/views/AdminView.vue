@@ -857,7 +857,11 @@
           <!-- Google Maps Section -->
           <div class="sub-card" style="margin-top: 22px">
             <div class="sub-card__head">
-              <h4>Bản đồ Google Maps (Trang Liên hệ &amp; Nút Chỉ đường)</h4>
+              <h4>Bản đồ Google Maps (Trang Liên hệ, Footer &amp; Nút Chỉ đường)</h4>
+              <label class="toggle-inline">
+                <input v-model="settingsForm.showFooterMap" type="checkbox" style="width: auto" />
+                Hiển thị bản đồ Mini ở Footer
+              </label>
             </div>
             <div class="form-grid-2">
               <div class="field">
@@ -1240,6 +1244,7 @@ const settingsForm = reactive({
   themeId: store.settings.themeId || DEFAULT_THEME_ID,
   fontPreset: store.settings.fontPreset || DEFAULT_FONT_PRESET_ID,
   customAccent: store.settings.customAccent || '',
+  showFooterMap: store.settings.showFooterMap !== false,
   socialLinks: getActiveSocialLinks(store.settings).map((x) => ({ ...x })),
   designPackages: clonePackages(store.settings.designPackages),
   pricingConfig: buildPricingClone(store.settings),
@@ -1307,6 +1312,7 @@ function syncSettingsForm(val) {
     themeId: val?.themeId || DEFAULT_THEME_ID,
     fontPreset: val?.fontPreset || DEFAULT_FONT_PRESET_ID,
     customAccent: val?.customAccent || '',
+    showFooterMap: val?.showFooterMap !== false,
     socialLinks: socialList,
     designPackages: clonePackages(val?.pricingConfig?.packages || val?.designPackages),
     pricingConfig: buildPricingClone(val),
@@ -1859,6 +1865,7 @@ async function submitSettings() {
       themeId: settingsForm.themeId || DEFAULT_THEME_ID,
       fontPreset: settingsForm.fontPreset || DEFAULT_FONT_PRESET_ID,
       customAccent: String(settingsForm.customAccent || '').trim(),
+      showFooterMap: settingsForm.showFooterMap !== false,
       heroEyebrow: viHome?.heroEyebrow || settingsForm.heroEyebrow,
       heroTitle: viHome?.heroTitle || settingsForm.heroTitle,
       heroSubtitle: viHome?.heroSubtitle || settingsForm.heroSubtitle,

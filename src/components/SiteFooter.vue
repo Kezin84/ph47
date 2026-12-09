@@ -1,7 +1,7 @@
 <template>
-  <footer class="site-footer">
+  <footer ref="footerRef" class="site-footer">
     <div class="container">
-      <div class="footer-grid">
+      <div class="footer-grid" :class="{ 'has-map': showMap }">
         <div class="footer-brand">
           <RouterLink :to="lp('/')">
             <BrandLogo :light="true" :height="46" />
@@ -18,7 +18,7 @@
               <a :href="`mailto:${store.settings.email}`">{{ store.settings.email }}</a>
             </li>
             <li><Clock :size="15" /> <span>{{ store.settings.workingHours }}</span></li>
-            <li v-if="store.settings.mapLink">
+            <li v-if="store.settings.mapLink && !showMap">
               <ExternalLink :size="15" />
               <a :href="store.settings.mapLink" target="_blank" rel="noopener noreferrer">{{ t('footerMap') }}</a>
             </li>
@@ -69,6 +69,35 @@
             <li><RouterLink :to="lp('/lien-he')">{{ t('footerContact') }}</RouterLink></li>
           </ul>
         </div>
+
+        <!-- Luxury Muted Lazy-Loaded Google Map -->
+        <div v-if="showMap" class="footer-map-col">
+          <h3 class="footer-heading">{{ t('mapTitle') }}</h3>
+          <div class="footer-map-frame">
+            <iframe
+              v-if="mapInView"
+              :src="mapEmbedSrc"
+              :title="`${store.settings.brandName} Google Maps`"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+            <div v-else class="footer-map-placeholder">
+              <MapPin :size="18" />
+              <span>{{ store.settings.brandName }}</span>
+            </div>
+          </div>
+          <a
+            v-if="store.settings.mapLink"
+            :href="store.settings.mapLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-map-btn"
+          >
+            <span>{{ t('footerMap') }}</span>
+            <ExternalLink :size="13" />
+          </a>
+        </div>
       </div>
 
       <div class="footer-bottom">
@@ -79,18 +108,47 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { MapPin, Phone, Mail, Clock, ExternalLink } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import { useSiteStore } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
-import { getActiveSocialLinks } from '../../shared/siteDefaults.js'
+import { getActiveSocialLinks, resolveGoogleMapEmbedUrl } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
 const { pageContent, t, lp, field } = useI18n()
 const socialLinks = computed(() => getActiveSocialLinks(store.settings))
+const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
+const showMap = computed(() => store.settings.showFooterMap !== false && Boolean(mapEmbedSrc.value))
 const year = new Date().getFullYear()
+
+const footerRef = ref(null)
+const mapInView = ref(false)
+let obs = null
+
+onMounted(() => {
+  if (typeof window === 'undefined') return
+  if (window.__PH47_PREVIEW_MODE__ || !('IntersectionObserver' in window)) {
+    mapInView.value = true
+    return
+  }
+  obs = new IntersectionObserver(
+    (entries) => {
+      if (entries[0]?.isIntersecting) {
+        mapInView.value = true
+        obs?.disconnect()
+        obs = null
+      }
+    },
+    { rootMargin: '360px 0px' },
+  )
+  if (footerRef.value) obs.observe(footerRef.value)
+})
+
+onUnmounted(() => {
+  obs?.disconnect()
+})
 </script>
 
 <style scoped>
@@ -107,14 +165,19 @@ const year = new Date().getFullYear()
 .footer-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1fr 1fr;
-  gap: 40px;
+  gap: 36px;
   padding-bottom: 48px;
   border-bottom: 1px solid var(--border-dark);
 }
 
+.footer-grid.has-map {
+  grid-template-columns: 1.35fr 0.85fr 0.85fr 0.9fr 1.25fr;
+  gap: 28px;
+}
+
 .footer-tagline {
   margin: 18px 0 22px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.7;
   max-width: 340px;
 }
@@ -125,7 +188,7 @@ const year = new Date().getFullYear()
   margin: 0;
   display: grid;
   gap: 10px;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
 }
 
 .footer-nap li {
@@ -149,7 +212,7 @@ const year = new Date().getFullYear()
 
 .footer-social-pill {
   padding: 5px 11px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   border: 1px solid rgba(245, 242, 236, 0.22);
   border-radius: 999px;
   color: var(--ink-on-dark);
@@ -163,7 +226,7 @@ const year = new Date().getFullYear()
 
 .footer-heading {
   font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -177,7 +240,7 @@ const year = new Date().getFullYear()
   margin: 0;
   display: grid;
   gap: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
 
 .footer-links a {
@@ -186,6 +249,66 @@ const year = new Date().getFullYear()
 
 .footer-links a:hover {
   color: var(--ink-on-dark);
+}
+
+/* Luxury Muted Architectural Mini Map */
+.footer-map-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.footer-map-frame {
+  position: relative;
+  width: 100%;
+  height: 172px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-bronze);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+
+.footer-map-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  filter: grayscale(0.76) contrast(1.06) brightness(0.84) sepia(0.16);
+  transition: filter 0.38s ease;
+}
+
+.footer-map-frame:hover iframe,
+.footer-map-frame:focus-within iframe {
+  filter: grayscale(0.06) contrast(1.02) brightness(1) sepia(0);
+}
+
+.footer-map-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--bronze-light);
+  opacity: 0.75;
+}
+
+.footer-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 11px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--bronze-light);
+  transition: color 0.2s, transform 0.2s;
+}
+
+.footer-map-btn:hover {
+  color: var(--ink-on-dark);
+  transform: translateX(2px);
 }
 
 .footer-bottom {
@@ -202,6 +325,19 @@ const year = new Date().getFullYear()
   margin: 0;
 }
 
+@media (max-width: 1160px) {
+  .footer-grid.has-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .footer-map-col {
+    grid-column: 1 / -1;
+  }
+  .footer-map-frame {
+    height: 210px;
+  }
+}
+
 @media (max-width: 960px) {
   .footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -209,9 +345,13 @@ const year = new Date().getFullYear()
 }
 
 @media (max-width: 600px) {
-  .footer-grid {
+  .footer-grid,
+  .footer-grid.has-map {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+  .footer-map-frame {
+    height: 190px;
   }
 }
 </style>
