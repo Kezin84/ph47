@@ -226,8 +226,8 @@
                   </div>
                 </div>
 
-                <div class="fs-year-col">
-                  <label class="fs-sub-label">
+                <div class="fs-year-col field" style="margin-bottom: 0">
+                  <label class="fs-sub-label" style="margin-bottom: 3px">
                     {{ propertyType === 'apartment' ? ui.moveInYearLabel : ui.buildYearLabel }}
                   </label>
                   <select v-model.number="buildYear" class="fs-year-select">
@@ -1728,19 +1728,61 @@ watchEffect(() => {
 
 .dob-triple {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.05fr;
-  gap: 8px;
+  grid-template-columns: 1fr 1.08fr 1fr;
+  height: 44px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.dob-triple:hover {
+  border-color: var(--border-bronze);
+}
+
+.dob-triple:focus-within {
+  border-color: var(--bronze);
+  box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.16);
+}
+
+.dob-triple select {
+  height: 100%;
+  min-height: 0;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent;
+  padding: 0 26px 0 11px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--navy);
+  background-position: right 9px center;
+  background-size: 13px 13px;
+}
+
+.dob-triple select + select {
+  border-left: 1px solid var(--border) !important;
+}
+
+.dob-triple select:hover {
+  background-color: var(--bg-cream);
 }
 
 .gender-toggle {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  gap: 4px;
   padding: 3px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   height: 44px;
+  transition: border-color 0.2s;
+}
+
+.gender-toggle:hover {
+  border-color: var(--border-bronze);
 }
 
 .gender-toggle button {
@@ -1757,6 +1799,7 @@ watchEffect(() => {
 .gender-toggle button.is-active {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-ink);
+  box-shadow: 0 3px 10px rgba(13, 22, 34, 0.14);
 }
 
 .fs-sub-row {
@@ -1826,11 +1869,11 @@ watchEffect(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 46px;
+  height: 44px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border-strong);
-  background: var(--bg-cream);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
   color: var(--navy);
   font-size: 0.86rem;
   font-weight: 700;
@@ -1838,21 +1881,29 @@ watchEffect(() => {
   transition: all 0.2s;
 }
 
+.fs-prop-btn:hover {
+  border-color: var(--border-bronze);
+}
+
 .fs-prop-btn.is-active {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-ink);
   border-color: var(--btn-primary-bg);
+  box-shadow: 0 6px 16px rgba(13, 22, 34, 0.14);
 }
 
 .fs-year-select {
-  width: 100%;
-  height: 46px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-surface);
-  font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 700 !important;
+}
+
+.fs-apt-selector-grid input[type='number']::-webkit-outer-spin-button,
+.fs-apt-selector-grid input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.fs-apt-selector-grid input[type='number'] {
+  -moz-appearance: textfield;
 }
 
 .fs-submit-bar {
@@ -2825,6 +2876,11 @@ watchEffect(() => {
   }
   .fs-submit-btn {
     width: 100%;
+  }
+  .dob-triple select {
+    padding: 0 22px 0 8px;
+    font-size: 0.8rem;
+    background-position: right 6px center;
   }
 }
 </style>
