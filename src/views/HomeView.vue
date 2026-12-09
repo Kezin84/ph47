@@ -845,42 +845,96 @@ watchEffect(() => {
 
 .manifesto-band {
   position: relative;
-  z-index: 1;
-  padding: 48px 0 22px;
-  background: var(--sec-cream-bg);
+  z-index: 2;
+  overflow: hidden;
+  padding: 52px 0;
+  background:
+    radial-gradient(ellipse 68% 92% at 50% 0%, rgba(184, 142, 92, 0.22) 0%, transparent 66%),
+    radial-gradient(ellipse 54% 82% at 50% 100%, rgba(212, 176, 130, 0.1) 0%, transparent 62%),
+    linear-gradient(112deg, var(--band-deep) 0%, var(--band-dark) 50%, var(--band-deep) 100%);
+  color: var(--ink-on-dark);
+  border-top: 1px solid var(--border-bronze);
+  border-bottom: 1.5px solid var(--border-bronze);
+}
+
+.manifesto-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(212, 176, 130, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 176, 130, 0.09) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 100% at 50% 50%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 58%, transparent 88%);
+  mask-image: radial-gradient(ellipse 72% 100% at 50% 50%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 58%, transparent 88%);
+}
+
+.manifesto-band::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, 60%);
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--bronze-bright) 50%, transparent 100%);
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .manifesto-inner {
+  position: relative;
+  z-index: 2;
   max-width: 860px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 
 .manifesto-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
   font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.28em;
+  font-weight: 700;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: var(--taupe);
+  color: var(--bronze-bright);
+}
+
+.manifesto-mark::before,
+.manifesto-mark::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bronze-light));
+  opacity: 0.75;
+}
+
+.manifesto-mark::after {
+  background: linear-gradient(90deg, var(--bronze-light), transparent);
 }
 
 .manifesto-quote {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 2.7vw, 2.2rem);
+  font-size: clamp(1.45rem, 2.55vw, 2.1rem);
   font-weight: 500;
-  line-height: 1.45;
-  color: var(--navy);
+  line-height: 1.48;
+  color: var(--ink-on-dark);
+  text-shadow: 0 8px 28px rgba(8, 14, 22, 0.36);
 }
 
 .manifesto-rule {
-  width: 68px;
-  height: 1px;
+  width: 84px;
+  height: 2px;
+  border-radius: 2px;
   background: var(--bronze-grad);
-  margin-top: 8px;
+  margin-top: 4px;
+  opacity: 0.92;
 }
 
 .home-sec-cream {
@@ -1402,6 +1456,18 @@ watchEffect(() => {
   }
   .metric-val {
     font-size: 1.75rem;
+  }
+  .manifesto-band {
+    padding: 38px 0;
+  }
+  .manifesto-mark {
+    gap: 10px;
+    font-size: 0.66rem;
+    letter-spacing: 0.18em;
+  }
+  .manifesto-mark::before,
+  .manifesto-mark::after {
+    width: 18px;
   }
   .pricing-card {
     padding: 24px 18px;
