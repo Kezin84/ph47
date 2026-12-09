@@ -78,7 +78,7 @@ const scrollY = ref(0)
 const isCompact = ref(false)
 
 const isScrolled = computed(() => scrollY.value > 36)
-const isHeroTransparent = computed(() => Boolean(route.meta?.isHome) && !isScrolled.value)
+const isHeroTransparent = computed(() => Boolean(route.meta?.hasDarkHero) && !isScrolled.value)
 const logoHeight = computed(() => (isCompact.value ? 34 : 42))
 
 function selectLang(code) {
@@ -162,7 +162,14 @@ onUnmounted(() => {
   color: var(--navy);
   padding: 6px 0;
   white-space: nowrap;
+  outline: none;
   transition: color 0.25s;
+}
+
+.header-nav a:focus-visible {
+  outline: 1.5px solid var(--bronze);
+  outline-offset: 5px;
+  border-radius: 4px;
 }
 
 .site-header.is-transparent .header-nav a {

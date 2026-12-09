@@ -476,24 +476,87 @@ h4 {
   color: var(--bronze);
 }
 
-/* Page Sub-Hero */
+/* Page Sub-Hero — Dark Architectural Contrast Banner with Subtle Blueprint Grid */
 .page-banner {
-  padding: calc(var(--header-h) + 34px) 0 34px;
-  background: radial-gradient(circle at 85% 20%, rgba(184, 142, 92, 0.09) 0%, transparent 50%),
-    linear-gradient(180deg, var(--bg-cream-alt) 0%, var(--bg-cream) 100%);
-  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  padding: calc(var(--header-h) + 42px) 0 42px;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(184, 142, 92, 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 14% 92%, rgba(212, 176, 130, 0.1) 0%, transparent 44%),
+    linear-gradient(112deg, var(--band-deep) 0%, var(--band-dark) 62%, var(--band-deep) 100%);
+  color: var(--ink-on-dark);
+  border-bottom: 1.5px solid var(--border-bronze);
+}
+
+.page-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(212, 176, 130, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 176, 130, 0.12) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 64% 92% at 84% 48%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 52%, transparent 86%);
+  mask-image: radial-gradient(ellipse 64% 92% at 84% 48%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 52%, transparent 86%);
+}
+
+.page-banner::after {
+  content: '';
+  position: absolute;
+  right: 7%;
+  top: 52%;
+  width: 240px;
+  height: 150px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(212, 176, 130, 0.22);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 0 0 14px transparent,
+    24px -18px 0 -1px rgba(212, 176, 130, 0.08),
+    24px -18px 0 0 rgba(212, 176, 130, 0.18);
+  pointer-events: none;
+}
+
+.page-banner .container {
+  position: relative;
+  z-index: 2;
+}
+
+.page-banner .breadcrumb {
+  color: rgba(244, 240, 232, 0.62);
+}
+
+.page-banner .breadcrumb a {
+  color: rgba(244, 240, 232, 0.78);
+}
+
+.page-banner .breadcrumb a:hover {
+  color: var(--bronze-bright);
+}
+
+.page-banner .breadcrumb .sep {
+  color: var(--bronze-light);
+}
+
+.page-banner .eyebrow {
+  color: var(--bronze-bright);
 }
 
 .page-banner h1 {
-  font-size: clamp(2.2rem, 4.2vw, 3.45rem);
-  margin-bottom: 14px;
+  font-size: clamp(2.1rem, 4vw, 3.25rem);
+  color: var(--ink-on-dark);
+  margin-bottom: 12px;
+  max-width: 780px;
+  text-shadow: 0 10px 30px rgba(8, 14, 22, 0.34);
 }
 
 .page-banner p {
-  max-width: 680px;
-  color: var(--ink-muted);
+  max-width: 660px;
+  color: var(--ink-on-dark-muted);
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
 }
 
 /* Museum-Gallery Architectural Cards */
@@ -894,6 +957,9 @@ h4 {
 
 /* Responsive */
 @media (max-width: 1024px) {
+  .page-banner::after {
+    display: none;
+  }
   .grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -966,7 +1032,10 @@ h4 {
     box-shadow: 0 4px 12px rgba(20, 32, 48, 0.14);
   }
   .page-banner {
-    padding: calc(var(--header-h) + 22px) 0 24px;
+    padding: calc(var(--header-h) + 26px) 0 28px;
+  }
+  .page-banner::after {
+    display: none;
   }
   .page-banner h1 {
     font-size: clamp(1.8rem, 7vw, 2.35rem);

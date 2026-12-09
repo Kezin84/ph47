@@ -23,26 +23,26 @@ function buildPublicRoutes(prefix = '', suffix = '') {
   const n = (name) => (suffix ? `${name}-${suffix}` : name)
 
   return [
-    { path: p('/'), name: n('home'), component: HomeView, meta: { isHome: true } },
+    { path: p('/'), name: n('home'), component: HomeView, meta: { isHome: true, hasDarkHero: true } },
 
     // Projects Silo
-    { path: p('/du-an'), name: n('projects'), component: ProjectsView },
-    { path: p('/du-an/danh-muc/:categorySlug'), name: n('projects-category'), component: ProjectsView },
+    { path: p('/du-an'), name: n('projects'), component: ProjectsView, meta: { hasDarkHero: true } },
+    { path: p('/du-an/danh-muc/:categorySlug'), name: n('projects-category'), component: ProjectsView, meta: { hasDarkHero: true } },
     { path: p('/du-an/:slug'), name: n('project-detail'), component: ProjectDetailView },
 
     // Products Silo
-    { path: p('/san-pham'), name: n('products'), component: ProductsView },
-    { path: p('/san-pham/danh-muc/:categorySlug'), name: n('products-category'), component: ProductsView },
+    { path: p('/san-pham'), name: n('products'), component: ProductsView, meta: { hasDarkHero: true } },
+    { path: p('/san-pham/danh-muc/:categorySlug'), name: n('products-category'), component: ProductsView, meta: { hasDarkHero: true } },
     { path: p('/san-pham/:slug'), name: n('product-detail'), component: ProductDetailView },
 
     // Blog Silo (Exact 3 routes per seo-geo-master)
-    { path: p('/blog'), name: n('blog'), component: BlogListView },
-    { path: p('/blog/danh-muc/:categorySlug'), name: n('blog-category'), component: BlogListView },
+    { path: p('/blog'), name: n('blog'), component: BlogListView, meta: { hasDarkHero: true } },
+    { path: p('/blog/danh-muc/:categorySlug'), name: n('blog-category'), component: BlogListView, meta: { hasDarkHero: true } },
     { path: p('/blog/:slug'), name: n('blog-detail'), component: BlogDetailView },
 
     // Entity / Contact pages
-    { path: p('/gioi-thieu'), name: n('about'), component: AboutView },
-    { path: p('/lien-he'), name: n('contact'), component: ContactView },
+    { path: p('/gioi-thieu'), name: n('about'), component: AboutView, meta: { hasDarkHero: true } },
+    { path: p('/lien-he'), name: n('contact'), component: ContactView, meta: { hasDarkHero: true } },
   ]
 }
 
