@@ -185,13 +185,13 @@
               rel="noopener noreferrer"
               class="arch-card__media"
             >
-              <img :src="item.Featured_Image" :alt="item.Featured_Alt || field(item, 'Title')" loading="lazy" />
+              <img :src="toCardThumbUrl(item.Featured_Image, 720)" :alt="item.Featured_Alt || field(item, 'Title')" loading="lazy" decoding="async" />
               <span class="arch-card__badge">{{ item.Category_Name }}</span>
             </RouterLink>
             <div class="arch-card__body">
               <div class="arch-card__meta">
                 <span>{{ formatDateVi(item.Published_at || item.Updated_at) }}</span>
-                <span>· ~{{ estimateReadingMinutes(field(item, 'Content_HTML')) }} {{ t('readMin') }}</span>
+                <span>· ~{{ item._readingMinutes || estimateReadingMinutes(field(item, 'Content_HTML')) }} {{ t('readMin') }}</span>
               </div>
               <h3 class="arch-card__title">
                 <RouterLink :to="lp(`/blog/${item.Slug}`)" target="_blank" rel="noopener noreferrer">
@@ -219,7 +219,8 @@
 import { ref, computed, watch, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { User, Calendar, Clock, ListTree, ChevronDown, ExternalLink } from 'lucide-vue-next'
-import { useSiteStore, openConsultation } from '../services/cmsService.js'
+import { useSiteStore, openConsultation, ensureBlogPostFull } from '../services/cmsService.js'
+import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { resolvePostAuthor } from '../../shared/siteDefaults.js'
@@ -246,6 +247,14 @@ const post = computed(
 const locTitle = computed(() => field(post.value, 'Title'))
 const locExcerpt = computed(() => field(post.value, 'Excerpt'))
 const locContentHtml = computed(() => field(post.value, 'Content_HTML'))
+
+watch(
+  () => post.value,
+  (val) => {
+    if (val?._slim) ensureBlogPostFull(val)
+  },
+  { immediate: true },
+)
 
 watch(
   () => post.value?.ID,

@@ -31,7 +31,7 @@
 
         <div v-if="filtered.length" class="grid-2">
           <article
-            v-for="(prj, idx) in filtered"
+            v-for="(prj, idx) in visibleProjects"
             :key="`${categorySlug}-${prj.id}`"
             class="arch-card"
             v-reveal="(idx % 2) * 90"
@@ -42,7 +42,7 @@
               rel="noopener noreferrer"
               class="arch-card__media"
             >
-              <img :src="prj.coverImage" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" />
+              <img :src="toCardThumbUrl(prj.coverImage, 840)" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" decoding="async" />
               <span class="arch-card__badge">{{ prj.categoryName }}</span>
             </RouterLink>
             <div class="arch-card__body">
@@ -73,7 +73,15 @@
           </article>
         </div>
 
-        <div v-else class="empty-state">
+        <LazyLoadMore
+          v-if="filtered.length"
+          :visible-count="visibleCount"
+          :total-count="totalCount"
+          :step="8"
+          @load-more="loadMore"
+        />
+
+        <div v-if="!filtered.length" class="empty-state">
           <p>{{ t('emptyProjects') }}</p>
           <RouterLink :to="lp('/du-an')" class="btn btn--outline" @click="query = ''">{{ t('ctaAllProjects') }}</RouterLink>
         </div>
@@ -87,10 +95,13 @@ import { ref, computed, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import CategoryFilterBar from '../components/CategoryFilterBar.vue'
+import LazyLoadMore from '../components/LazyLoadMore.vue'
+import { useLazyList } from '../composables/useLazyList.js'
 import { useSiteStore } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildCollectionJsonLd, normalizeVi } from '../../shared/blogSeo.js'
+import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 
 const route = useRoute()
 const store = useSiteStore()
@@ -132,6 +143,13 @@ const filtered = computed(() => {
     ).includes(q)
   })
 })
+
+const {
+  visibleItems: visibleProjects,
+  visibleCount,
+  totalCount,
+  loadMore,
+} = useLazyList(filtered, { initial: 8, step: 8, resetDeps: [categorySlug, query] })
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)

@@ -226,6 +226,82 @@ export function useSiteStore() {
   return state
 }
 
+// On-demand single-record hydration when a visitor opens a detail view from a slim list card
+const inflightDetailFetches = new Map()
+
+async function hydrateSingleEntity({ collectionKey, rtdbNode, idField, slugField, seedList, item }) {
+  if (!item || !item._slim) return item
+  const entityId = item._key || item[idField]
+  const slug = item[slugField]
+  const cacheKey = `${rtdbNode}:${entityId || slug}`
+  if (inflightDetailFetches.has(cacheKey)) return inflightDetailFetches.get(cacheKey)
+
+  const job = (async () => {
+    try {
+      let full = null
+      if (entityId && !state.usingSeedFallback) {
+        full = await fetchRtdbPublic(`${rtdbNode}/${encodeURIComponent(entityId)}`)
+      }
+      if (!full || typeof full !== 'object') {
+        full =
+          seedList.find(
+            (x) => (entityId && x[idField] === entityId) || (slug && x[slugField] === slug),
+          ) || null
+      }
+      if (full && typeof full === 'object') {
+        const merged = { ...item, ...full, _slim: false }
+        const list = state[collectionKey]
+        const idx = list.findIndex(
+          (x) => (entityId && (x._key === entityId || x[idField] === entityId)) || (slug && x[slugField] === slug),
+        )
+        if (idx >= 0) {
+          list.splice(idx, 1, merged)
+        }
+        return merged
+      }
+      return item
+    } finally {
+      inflightDetailFetches.delete(cacheKey)
+    }
+  })()
+
+  inflightDetailFetches.set(cacheKey, job)
+  return job
+}
+
+export function ensureProjectFull(item) {
+  return hydrateSingleEntity({
+    collectionKey: 'projects',
+    rtdbNode: 'projects',
+    idField: 'id',
+    slugField: 'slug',
+    seedList: SEED_PROJECTS,
+    item,
+  })
+}
+
+export function ensureProductFull(item) {
+  return hydrateSingleEntity({
+    collectionKey: 'products',
+    rtdbNode: 'products',
+    idField: 'id',
+    slugField: 'slug',
+    seedList: SEED_PRODUCTS,
+    item,
+  })
+}
+
+export function ensureBlogPostFull(item) {
+  return hydrateSingleEntity({
+    collectionKey: 'blogPosts',
+    rtdbNode: 'blog_posts',
+    idField: 'ID',
+    slugField: 'Slug',
+    seedList: SEED_BLOG_POSTS,
+    item,
+  })
+}
+
 export function openConsultation(subject = '', sourceUrl = '') {
   state.consultationModal.subject = subject
   state.consultationModal.sourceUrl =

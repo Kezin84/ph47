@@ -31,7 +31,7 @@
 
         <div v-if="filteredPosts.length" class="grid-3">
           <article
-            v-for="(post, idx) in filteredPosts"
+            v-for="(post, idx) in visiblePosts"
             :key="`${categorySlug}-${post.ID}`"
             class="arch-card"
             :class="{ 'is-pinned': post.Pinned }"
@@ -43,16 +43,16 @@
               rel="noopener noreferrer"
               class="arch-card__media"
             >
-              <img :src="post.Featured_Image" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" />
+              <img :src="toCardThumbUrl(post.Featured_Image, 720)" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" decoding="async" />
               <span class="arch-card__badge">
                 {{ post.Pinned ? '★ ' : '' }}{{ post.Category_Name }}
               </span>
             </RouterLink>
             <div class="arch-card__body">
               <div class="arch-card__meta">
-                <span>{{ post.Author }}</span>
+                <span>{{ resolvePostAuthor(post, store.settings).name }}</span>
                 <span>· {{ formatDateVi(post.Published_at || post.Updated_at) }}</span>
-                <span>· ~{{ estimateReadingMinutes(field(post, 'Content_HTML')) }} {{ t('readMin') }}</span>
+                <span>· ~{{ post._readingMinutes || estimateReadingMinutes(field(post, 'Content_HTML')) }} {{ t('readMin') }}</span>
               </div>
               <h2 class="arch-card__title">
                 <RouterLink :to="lp(`/blog/${post.Slug}`)" target="_blank" rel="noopener noreferrer">
@@ -81,7 +81,15 @@
           </article>
         </div>
 
-        <div v-else class="empty-state">
+        <LazyLoadMore
+          v-if="filteredPosts.length"
+          :visible-count="visibleCount"
+          :total-count="totalCount"
+          :step="12"
+          @load-more="loadMore"
+        />
+
+        <div v-if="!filteredPosts.length" class="empty-state">
           <p>{{ t('emptyBlog') }}</p>
           <RouterLink :to="lp('/blog')" class="btn btn--outline" @click="query = ''">{{ t('ctaAllPosts') }}</RouterLink>
         </div>
@@ -95,6 +103,8 @@ import { ref, computed, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import CategoryFilterBar from '../components/CategoryFilterBar.vue'
+import LazyLoadMore from '../components/LazyLoadMore.vue'
+import { useLazyList } from '../composables/useLazyList.js'
 import { useSiteStore } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -104,6 +114,8 @@ import {
   estimateReadingMinutes,
   normalizeVi,
 } from '../../shared/blogSeo.js'
+import { resolvePostAuthor } from '../../shared/siteDefaults.js'
+import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 
 const route = useRoute()
 const store = useSiteStore()
@@ -141,10 +153,17 @@ const filteredPosts = computed(() => {
     if (categorySlug.value && p.Category_Slug !== categorySlug.value) return false
     if (!q) return true
     return normalizeVi(
-      `${field(p, 'Title')} ${p.Title} ${field(p, 'Excerpt')} ${p.Excerpt} ${p.Tags} ${p.Category_Name}`,
+      `${field(p, 'Title')} ${p.Title} ${field(p, 'Excerpt')} ${p.Excerpt} ${p.Tags} ${p.Category_Name} ${resolvePostAuthor(p, store.settings).name}`,
     ).includes(q)
   })
 })
+
+const {
+  visibleItems: visiblePosts,
+  visibleCount,
+  totalCount,
+  loadMore,
+} = useLazyList(filteredPosts, { initial: 12, step: 12, resetDeps: [categorySlug, query] })
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)

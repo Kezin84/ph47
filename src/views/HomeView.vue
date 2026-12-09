@@ -106,7 +106,7 @@
                 rel="noopener noreferrer"
                 class="arch-card__media"
               >
-                <img :src="prj.coverImage" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" />
+                <img :src="toCardThumbUrl(prj.coverImage, 840)" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" decoding="async" />
                 <span class="arch-card__badge">{{ prj.categoryName }}</span>
               </RouterLink>
               <div class="arch-card__body">
@@ -165,7 +165,7 @@
                 rel="noopener noreferrer"
                 class="arch-card__media arch-card__media--square"
               >
-                <img :src="prd.coverImage" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" />
+                <img :src="toCardThumbUrl(prd.coverImage, 720)" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" decoding="async" />
                 <span class="arch-card__badge">{{ prd.categoryName }}</span>
               </RouterLink>
               <div class="arch-card__body">
@@ -414,14 +414,14 @@
                 rel="noopener noreferrer"
                 class="arch-card__media"
               >
-                <img :src="post.Featured_Image" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" />
+                <img :src="toCardThumbUrl(post.Featured_Image, 720)" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" decoding="async" />
                 <span class="arch-card__badge">{{ post.Category_Name }}</span>
               </RouterLink>
               <div class="arch-card__body">
                 <div class="arch-card__meta">
-                  <span>{{ post.Author }}</span>
+                  <span>{{ resolvePostAuthor(post, store.settings).name }}</span>
                   <span>· {{ formatDateVi(post.Published_at || post.Updated_at) }}</span>
-                  <span>· ~{{ estimateReadingMinutes(field(post, 'Content_HTML')) }} {{ t('readMin') }}</span>
+                  <span>· ~{{ post._readingMinutes || estimateReadingMinutes(field(post, 'Content_HTML')) }} {{ t('readMin') }}</span>
                 </div>
                 <h3 class="arch-card__title">
                   <RouterLink :to="lp(`/blog/${post.Slug}`)" target="_blank" rel="noopener noreferrer">
@@ -496,6 +496,8 @@ import {
   estimateReadingMinutes,
 } from '../../shared/blogSeo.js'
 import { DEFAULT_HOME_SECTION_ORDER } from '../../shared/i18n.js'
+import { resolvePostAuthor } from '../../shared/siteDefaults.js'
+import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 
 const store = useSiteStore()
 const { lang, pageContent, pricingConfig, t, lp, field } = useI18n()

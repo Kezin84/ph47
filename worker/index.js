@@ -24,13 +24,13 @@ import {
 } from '../shared/cloudinarySign.js'
 import {
   normalizeZaloBotConfig,
-  sanitizePublicSettings,
   renderZaloLeadMessage,
   buildSampleLead,
   zaloBotApiCall,
   scanZaloRecentChats,
   sendZaloMessageToRecipients,
 } from '../shared/zaloBot.js'
+import { buildSlimHydrationPayload } from '../shared/perfHelpers.js'
 import { FENG_SHUI_PURPOSES, resolveFengShuiRouteMeta } from '../shared/fengShuiPurposes.js'
 import { pickLang } from '../shared/fengShui.js'
 import {
@@ -1384,18 +1384,12 @@ export default {
         },
       })
 
-    // Inject live CMS payload into <head> for instant 0ms client hydration (excluding /admin & private zaloBot config)
+    // Inject slim, route-aware CMS payload into <head> for instant 0ms client hydration
+    // (keeps active detail item full while stripping heavy HTML/galleries from all other cards)
     const initPayloadScript = !seo.noIndexHeader
-      ? `<script>window.__PH47_DATA__=${JSON.stringify({
-          hasAnyRemote: data.hasAnyRemote,
-          settings: sanitizePublicSettings(data.settings),
-          projectCategories: data.projectCategories,
-          projects: data.projects,
-          productCategories: data.productCategories,
-          products: data.products,
-          blogCategories: data.blogCategories,
-          blogPosts: data.blogPosts,
-        }).replace(/<\/script/gi, '<\\/script')};</script>`
+      ? `<script>window.__PH47_DATA__=${JSON.stringify(
+          buildSlimHydrationPayload(data, pathname),
+        ).replace(/<\/script/gi, '<\\/script')};</script>`
       : ''
 
     const hreflangTags =

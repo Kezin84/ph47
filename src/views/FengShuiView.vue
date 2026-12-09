@@ -1004,7 +1004,7 @@
                     rel="noopener noreferrer"
                     class="arch-card__media"
                   >
-                    <img :src="prj.coverImage" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" />
+                    <img :src="toCardThumbUrl(prj.coverImage, 720)" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" decoding="async" />
                     <span class="arch-card__badge">{{ prj.categoryName }}</span>
                   </RouterLink>
                   <div class="arch-card__body">
@@ -1075,6 +1075,7 @@ import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildFengShuiJsonLd } from '../../shared/blogSeo.js'
+import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 import {
   FENG_SHUI_PURPOSES,
   getFengShuiPurposeBySlug,

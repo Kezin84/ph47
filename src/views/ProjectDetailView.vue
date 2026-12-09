@@ -135,7 +135,7 @@
                 rel="noopener noreferrer"
                 class="arch-card__media"
               >
-                <img :src="item.coverImage" :alt="item.coverAlt || field(item, 'title')" loading="lazy" />
+                <img :src="toCardThumbUrl(item.coverImage, 720)" :alt="item.coverAlt || field(item, 'title')" loading="lazy" decoding="async" />
                 <span class="arch-card__badge">{{ item.categoryName }}</span>
               </RouterLink>
               <div class="arch-card__body">
@@ -174,7 +174,8 @@ import { ref, computed, watch, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { Maximize2, Phone } from 'lucide-vue-next'
 import ImageLightbox from '../components/ImageLightbox.vue'
-import { useSiteStore, openConsultation } from '../services/cmsService.js'
+import { useSiteStore, openConsultation, ensureProjectFull } from '../services/cmsService.js'
+import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { sanitizeBlogHtml, wrapResponsiveTables, buildProjectJsonLd } from '../../shared/blogSeo.js'
@@ -187,6 +188,14 @@ const lightboxOpen = ref(false)
 
 const project = computed(
   () => store.projects.find((p) => p.slug === String(route.params.slug || '')) || null,
+)
+
+watch(
+  () => project.value,
+  (val) => {
+    if (val?._slim) ensureProjectFull(val)
+  },
+  { immediate: true },
 )
 
 watch(

@@ -31,7 +31,7 @@
 
         <div v-if="filtered.length" class="grid-3">
           <article
-            v-for="(prd, idx) in filtered"
+            v-for="(prd, idx) in visibleProducts"
             :key="`${categorySlug}-${prd.id}`"
             class="arch-card"
             v-reveal="(idx % 3) * 80"
@@ -42,7 +42,7 @@
               rel="noopener noreferrer"
               class="arch-card__media arch-card__media--square"
             >
-              <img :src="prd.coverImage" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" />
+              <img :src="toCardThumbUrl(prd.coverImage, 720)" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" decoding="async" />
               <span class="arch-card__badge">{{ prd.categoryName }}</span>
             </RouterLink>
             <div class="arch-card__body">
@@ -71,7 +71,15 @@
           </article>
         </div>
 
-        <div v-else class="empty-state">
+        <LazyLoadMore
+          v-if="filtered.length"
+          :visible-count="visibleCount"
+          :total-count="totalCount"
+          :step="12"
+          @load-more="loadMore"
+        />
+
+        <div v-if="!filtered.length" class="empty-state">
           <p>{{ t('emptyProducts') }}</p>
           <RouterLink :to="lp('/san-pham')" class="btn btn--outline" @click="query = ''">{{ t('ctaAllProducts') }}</RouterLink>
         </div>
@@ -85,10 +93,13 @@ import { ref, computed, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import CategoryFilterBar from '../components/CategoryFilterBar.vue'
+import LazyLoadMore from '../components/LazyLoadMore.vue'
+import { useLazyList } from '../composables/useLazyList.js'
 import { useSiteStore } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildCollectionJsonLd, formatPriceVnd, normalizeVi } from '../../shared/blogSeo.js'
+import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 
 const route = useRoute()
 const store = useSiteStore()
@@ -130,6 +141,13 @@ const filtered = computed(() => {
     ).includes(q)
   })
 })
+
+const {
+  visibleItems: visibleProducts,
+  visibleCount,
+  totalCount,
+  loadMore,
+} = useLazyList(filtered, { initial: 12, step: 12, resetDeps: [categorySlug, query] })
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)
