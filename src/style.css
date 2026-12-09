@@ -900,6 +900,35 @@ h4 {
     flex: 1 1 100%;
     width: 100%;
   }
+  .filter-bar {
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .pill-group {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 2px 0 4px;
+  }
+  .pill-group::-webkit-scrollbar {
+    display: none;
+  }
+  .pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 6px 12px;
+    font-size: 0.69rem;
+    letter-spacing: 0.05em;
+    border-radius: 999px;
+  }
+  .pill.is-active {
+    box-shadow: 0 4px 12px rgba(20, 32, 48, 0.14);
+  }
   .page-banner {
     padding: calc(var(--header-h) + 34px) 0 36px;
   }
