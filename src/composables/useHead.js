@@ -54,8 +54,21 @@ function setJsonLd(jsonLdObj) {
 }
 
 export function getEffectiveOrigin(settings) {
-  if (settings?.siteOrigin && /^https?:\/\//i.test(settings.siteOrigin)) {
-    return settings.siteOrigin.replace(/\/+$/, '')
+  const raw = String(settings?.siteOrigin || '').trim()
+  if (raw) {
+    if (/^https?:\/\//i.test(raw)) {
+      try {
+        return new URL(raw).origin.replace(/\/+$/, '')
+      } catch {
+        // fall through
+      }
+    } else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(raw)) {
+      try {
+        return new URL(`https://${raw}`).origin.replace(/\/+$/, '')
+      } catch {
+        // fall through
+      }
+    }
   }
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin.replace(/\/+$/, '')

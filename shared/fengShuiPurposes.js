@@ -386,8 +386,11 @@ export function getFengShuiPurposeByKey(key = 'build') {
   return FENG_SHUI_PURPOSES.find((p) => p.key === clean) || FENG_SHUI_PURPOSES[0]
 }
 
-export function resolveFengShuiRouteMeta(basePath = '/phong-thuy') {
-  const clean = String(basePath || '/phong-thuy').replace(/\/+$/, '') || '/phong-thuy'
+export function resolveFengShuiRouteMeta(basePath = '') {
+  const raw = String(basePath || '').trim()
+  if (!raw) return null
+  const clean = raw.replace(/\/+$/, '')
+  if (!clean) return null
   if (clean === '/phong-thuy') {
     return { isHub: true, basePath: '/phong-thuy', purpose: null }
   }

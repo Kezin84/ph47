@@ -64,12 +64,52 @@ function mapToArray(val) {
   return Object.values(val).filter(Boolean)
 }
 
+function normalizeOriginValue(raw) {
+  const s = String(raw || '').trim()
+  if (!s) return ''
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      return new URL(s).origin.replace(/\/+$/, '')
+    } catch {
+      return ''
+    }
+  }
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(s)) {
+    try {
+      return new URL(`https://${s}`).origin.replace(/\/+$/, '')
+    } catch {
+      return ''
+    }
+  }
+  return ''
+}
+
 function getOrigin(request, env, settings) {
-  const fromSetting = String(settings?.siteOrigin || '').trim()
-  if (/^https?:\/\//i.test(fromSetting)) return fromSetting.replace(/\/+$/, '')
-  const fromEnv = String(env?.SITE_ORIGIN || '').trim()
-  if (/^https?:\/\//i.test(fromEnv)) return fromEnv.replace(/\/+$/, '')
+  const fromSetting = normalizeOriginValue(settings?.siteOrigin)
+  if (fromSetting) return fromSetting
+  const fromEnv = normalizeOriginValue(env?.SITE_ORIGIN)
+  if (fromEnv) return fromEnv
   return new URL(request.url).origin.replace(/\/+$/, '')
+}
+
+function isBlockedProbePath(pathname) {
+  const p = String(pathname || '').toLowerCase()
+  if (/\/\.(?!well-known(?:\/|$))/.test(p)) return true
+  if (
+    /\.(?:php\d*|phtml|asp|aspx|jsp|cgi|pl|bak|old|orig|save|swp|sql|sqlite|db|env|ini|conf|cfg|log|yaml|yml|toml|dist|lock|sh|bat|ps1|zip|tar|gz|tgz|rar|7z|jar|war|pem|key|crt|list|json)$/i.test(
+      p,
+    )
+  ) {
+    return true
+  }
+  if (
+    /^\/(?:wp-admin|wp-content|wp-includes|wp-login|xmlrpc|laravel|vendor|phpmyadmin|pma|adminer|cgi-bin|server-status|server-info|phpinfo|telescope|horizon|actuator|debug)(?:\/|$)/i.test(
+      p,
+    )
+  ) {
+    return true
+  }
+  return false
 }
 
 async function fetchRtdbJson(rtdbUrl, path) {
@@ -223,6 +263,90 @@ function xmlEscape(str = '') {
     .replace(/'/g, '&apos;')
 }
 
+function buildSitemapXsl() {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0"
+  xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+  xmlns:sitemap="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <xsl:output method="html" version="1.0" encoding="UTF-8" indent="yes"/>
+  <xsl:template match="/">
+    <html lang="vi">
+      <head>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <title>XML Sitemap — PH_47 DESIGN</title>
+        <style>
+          body{margin:0;background:#f4f0e8;color:#1b2027;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55}
+          .wrap{max-width:1040px;margin:0 auto;padding:40px 20px 64px}
+          .head{background:#0d1622;color:#f4f0e8;padding:28px 32px;border-radius:12px;margin-bottom:24px}
+          .head h1{margin:0 0 8px;font-size:24px;font-weight:600;letter-spacing:.02em}
+          .head p{margin:0;opacity:.84;font-size:14px}
+          .head a{color:#e5c99f;text-decoration:none}
+          .card{background:#faf7f2;border:1px solid #dcd4c8;border-radius:12px;overflow:hidden}
+          table{width:100%;border-collapse:collapse;font-size:14px}
+          th{text-align:left;padding:12px 16px;background:#ebe4d8;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#4a3f35}
+          td{padding:11px 16px;border-top:1px solid #e5ded3;word-break:break-all}
+          tr:hover td{background:#f4efe6}
+          a{color:#73573d;text-decoration:none}
+          a:hover{text-decoration:underline}
+          .muted{color:#6d645b;white-space:nowrap}
+        </style>
+      </head>
+      <body>
+        <div class="wrap">
+          <div class="head">
+            <h1>XML Sitemap — PH_47 DESIGN</h1>
+            <p>
+              <xsl:choose>
+                <xsl:when test="sitemap:sitemapindex">
+                  Sitemap Index gồm <strong><xsl:value-of select="count(sitemap:sitemapindex/sitemap:sitemap)"/></strong> sitemap con · <a href="/">Về Trang chủ</a>
+                </xsl:when>
+                <xsl:otherwise>
+                  Danh sách gồm <strong><xsl:value-of select="count(sitemap:urlset/sitemap:url)"/></strong> URL · <a href="/sitemap_index.xml">Về Sitemap Index</a> · <a href="/">Trang chủ</a>
+                </xsl:otherwise>
+              </xsl:choose>
+            </p>
+          </div>
+          <div class="card">
+            <xsl:choose>
+              <xsl:when test="sitemap:sitemapindex">
+                <table>
+                  <thead><tr><th>Sitemap</th><th>Cập nhật</th></tr></thead>
+                  <tbody>
+                    <xsl:for-each select="sitemap:sitemapindex/sitemap:sitemap">
+                      <tr>
+                        <td><a href="{sitemap:loc}"><xsl:value-of select="sitemap:loc"/></a></td>
+                        <td class="muted"><xsl:value-of select="substring(sitemap:lastmod,1,19)"/></td>
+                      </tr>
+                    </xsl:for-each>
+                  </tbody>
+                </table>
+              </xsl:when>
+              <xsl:otherwise>
+                <table>
+                  <thead><tr><th>URL</th><th>Ưu tiên</th><th>Ảnh</th><th>Cập nhật</th></tr></thead>
+                  <tbody>
+                    <xsl:for-each select="sitemap:urlset/sitemap:url">
+                      <tr>
+                        <td><a href="{sitemap:loc}"><xsl:value-of select="sitemap:loc"/></a></td>
+                        <td class="muted"><xsl:value-of select="sitemap:priority"/></td>
+                        <td class="muted"><xsl:value-of select="count(image:image)"/></td>
+                        <td class="muted"><xsl:value-of select="substring(sitemap:lastmod,1,19)"/></td>
+                      </tr>
+                    </xsl:for-each>
+                  </tbody>
+                </table>
+              </xsl:otherwise>
+            </xsl:choose>
+          </div>
+        </div>
+      </body>
+    </html>
+  </xsl:template>
+</xsl:stylesheet>`
+}
+
 function buildSitemapIndexXml(origin) {
   const now = new Date().toISOString()
   const children = [
@@ -238,7 +362,7 @@ function buildSitemapIndexXml(origin) {
         `  <sitemap>\n    <loc>${xmlEscape(`${origin}/${name}`)}</loc>\n    <lastmod>${now}</lastmod>\n  </sitemap>`,
     )
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>`
 }
 
 function buildUrlSetXml(entries) {
@@ -262,7 +386,7 @@ function buildUrlSetXml(entries) {
       }${altTags}${imgTag}\n  </url>`
     })
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>`
 }
 
 function buildLlmsTxt(data, origin, full = false) {
@@ -1157,7 +1281,7 @@ export default {
       return handleZaloBotNotifyLead(request, env)
     }
 
-    // 1. Static asset direct passthrough
+    // 1. Static asset direct passthrough & XSL sitemap stylesheet (zero Firebase calls)
     if (
       pathname.startsWith('/assets/') ||
       pathname.startsWith('/images/') ||
@@ -1165,6 +1289,30 @@ export default {
       pathname === '/favicon.ico'
     ) {
       return env.ASSETS.fetch(request)
+    }
+
+    const lowerCleanPath = pathname.toLowerCase().replace(/\/+$/, '') || '/'
+
+    if (lowerCleanPath === '/sitemap.xsl') {
+      return new Response(buildSitemapXsl(), {
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400',
+        },
+      })
+    }
+
+    // 1b. Early 404 for exploit/scanner probes (.env, .php, .bak, .yaml, .git, wp-*, *.json)
+    // Prevents Soft-404 SEO issues and avoids 7 unnecessary Firebase RTDB fetches per probe
+    if (isBlockedProbePath(pathname)) {
+      return new Response('Not Found', {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      })
     }
 
     // 2. Dynamic WebP media stored in Firebase RTDB /media/{id}
@@ -1177,20 +1325,24 @@ export default {
     const data = await loadSiteData(env)
     const origin = getOrigin(request, env, data.settings)
 
-    // 3. Technical SEO & GEO endpoints
-    if (pathname === '/robots.txt') {
+    // 3. Technical SEO & GEO endpoints (normalized for trailing slash & uppercase variants)
+    if (lowerCleanPath === '/robots.txt') {
       return new Response(buildRobotsTxt(origin), {
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
       })
     }
 
-    if (pathname === '/sitemap.xml' || pathname === '/sitemap_index.xml') {
+    if (lowerCleanPath === '/sitemap' || lowerCleanPath === '/sitemap.xml' || lowerCleanPath === '/sitemap_index.xml') {
+      if (pathname !== '/sitemap.xml' && pathname !== '/sitemap_index.xml') {
+        const target = lowerCleanPath === '/sitemap_index.xml' ? '/sitemap_index.xml' : '/sitemap.xml'
+        return Response.redirect(`${url.origin}${target}`, 301)
+      }
       return new Response(buildSitemapIndexXml(origin), {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
       })
     }
 
-    if (pathname === '/page-sitemap.xml') {
+    if (lowerCleanPath === '/page-sitemap.xml') {
       const now = Date.now()
       const coreRoutes = [
         { base: '/', priority: '1.0', image: normalizeImageUrl(data.settings.heroImage, origin) },
@@ -1220,7 +1372,7 @@ export default {
       })
     }
 
-    if (pathname === '/category-sitemap.xml') {
+    if (lowerCleanPath === '/category-sitemap.xml') {
       const now = Date.now()
       const entries = [
         ...data.projectCategories.map((c) => ({
@@ -1247,7 +1399,7 @@ export default {
       })
     }
 
-    if (pathname === '/project-sitemap.xml') {
+    if (lowerCleanPath === '/project-sitemap.xml') {
       const entries = data.projects.map((p) => ({
         loc: `${origin}/du-an/${p.slug}`,
         lastmod: p.updatedAt || p.createdAt,
@@ -1261,7 +1413,7 @@ export default {
       })
     }
 
-    if (pathname === '/product-sitemap.xml') {
+    if (lowerCleanPath === '/product-sitemap.xml') {
       const entries = data.products.map((p) => ({
         loc: `${origin}/san-pham/${p.slug}`,
         lastmod: p.updatedAt || p.createdAt,
@@ -1275,7 +1427,7 @@ export default {
       })
     }
 
-    if (pathname === '/post-sitemap.xml') {
+    if (lowerCleanPath === '/post-sitemap.xml') {
       const entries = data.blogPosts.map((p) => ({
         loc: `${origin}/blog/${p.Slug}`,
         lastmod: p.Updated_at || p.Published_at,
@@ -1289,8 +1441,8 @@ export default {
       })
     }
 
-    if (pathname === '/llms.txt' || pathname === '/llms-full.txt') {
-      const body = buildLlmsTxt(data, origin, pathname === '/llms-full.txt')
+    if (lowerCleanPath === '/llms.txt' || lowerCleanPath === '/llms-full.txt') {
+      const body = buildLlmsTxt(data, origin, lowerCleanPath === '/llms-full.txt')
       return new Response(body, {
         headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
       })
