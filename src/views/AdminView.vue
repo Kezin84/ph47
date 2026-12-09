@@ -297,8 +297,15 @@
           </div>
 
           <div class="field">
-            <label>Mô tả chi tiết (hỗ trợ HTML)</label>
-            <textarea v-model="editingProduct.descriptionHtml" rows="6"></textarea>
+            <label>Mô tả chi tiết (hỗ trợ định dạng trực quan &amp; HTML)</label>
+            <AdminHtmlEditor
+              v-model="editingProduct.descriptionHtml"
+              folder="products"
+              :default-alt="editingProduct.name || 'Sản phẩm nội thất PH_47 DESIGN'"
+              placeholder="Mô tả chất liệu, quy trình chế tác, ưu điểm nổi bật của sản phẩm..."
+              :min-height="170"
+              :code-rows="8"
+            />
           </div>
 
           <div class="seo-box-inline">
@@ -485,8 +492,15 @@
           </div>
 
           <div class="field">
-            <label>Thuyết minh chi tiết (hỗ trợ HTML)</label>
-            <textarea v-model="editingProject.descriptionHtml" rows="6"></textarea>
+            <label>Thuyết minh chi tiết (hỗ trợ định dạng trực quan &amp; HTML)</label>
+            <AdminHtmlEditor
+              v-model="editingProject.descriptionHtml"
+              folder="projects"
+              :default-alt="editingProject.title || 'Công trình kiến trúc PH_47 DESIGN'"
+              placeholder="Thuyết minh ý tưởng kiến trúc, giải pháp công năng, vật liệu hoàn thiện..."
+              :min-height="170"
+              :code-rows="8"
+            />
           </div>
 
           <div class="seo-box-inline">
@@ -667,20 +681,17 @@
               @update:model-value="onPostCoverUpdate"
             />
 
-            <!-- HTML Editor + Toolbar -->
+            <!-- Rich Visual + HTML Toolkit Editor -->
             <div class="field">
               <label>Nội dung bài viết (HTML chuẩn SEO — không đặt &lt;h1&gt;, mỗi đoạn ≤ 100 từ)</label>
-              <div class="html-toolbar">
-                <button type="button" @click="insertSnippet('<h2>Tiêu đề mục H2</h2>\n')">+ H2</button>
-                <button type="button" @click="insertSnippet('<h3>Tiêu đề phụ H3</h3>\n')">+ H3</button>
-                <button type="button" @click="insertSnippet('<p>Đoạn văn ngắn 3–4 dòng...</p>\n')">+ Đoạn &lt;p&gt;</button>
-                <button type="button" @click="insertSnippet('<ul>\n  <li><strong>Điểm 1:</strong> Mô tả</li>\n</ul>\n')">+ List</button>
-                <button type="button" @click="insertSnippet('<blockquote>Lưu ý chuyên môn từ PH_47 DESIGN...</blockquote>\n')">+ Quote</button>
-                <button type="button" @click="insertSnippet('<table><thead><tr><th>Hạng mục</th><th>Chi tiết</th></tr></thead><tbody><tr><td>Mục 1</td><td>Giá trị</td></tr></tbody></table>\n')">+ Bảng</button>
-                <button type="button" @click="inlineImgInput?.click()">+ Chèn ảnh WebP</button>
-                <input ref="inlineImgInput" type="file" accept="image/*" hidden @change="uploadInlineBlogImg" />
-              </div>
-              <textarea v-model="editingPost.Content_HTML" rows="15" class="code-textarea"></textarea>
+              <AdminHtmlEditor
+                v-model="editingPost.Content_HTML"
+                folder="blog"
+                :default-alt="editingPost.Focus_Keyword || editingPost.Title || 'PH_47 DESIGN'"
+                placeholder="Bắt đầu viết bài SEO chuẩn E-E-A-T với thanh công cụ định dạng phía trên..."
+                :min-height="340"
+                :code-rows="16"
+              />
             </div>
 
             <!-- FAQ Repeater -->
@@ -1156,6 +1167,7 @@ import VideoUploader from '../components/VideoUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
 import AdminPagesPanel from '../components/AdminPagesPanel.vue'
 import AdminTranslationsBox from '../components/AdminTranslationsBox.vue'
+import AdminHtmlEditor from '../components/AdminHtmlEditor.vue'
 import {
   DEFAULT_PAGE_CONTENT_BY_LANG,
   getResolvedPricingConfig,
@@ -1178,7 +1190,6 @@ import {
   updateLeadStatus,
   deleteLead,
 } from '../services/cmsService.js'
-import { uploadWebPImage } from '../services/mediaService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { slugifyVi, formatPriceVnd, formatDateVi, auditSeoPost } from '../../shared/blogSeo.js'
 import {
@@ -1202,7 +1213,6 @@ const initialTab = String(route.params.tab || 'pages')
 const activeTab = ref(initialTab === 'pricing' ? 'pages' : initialTab)
 const saving = ref(false)
 const seeding = ref(false)
-const inlineImgInput = ref(null)
 const toast = reactive({ text: '', type: 'ok' })
 
 const editingProduct = ref(null)
@@ -1720,29 +1730,6 @@ function onPostCoverUpdate(arr) {
   if (!editingPost.value) return
   editingPost.value.Featured_Image = arr[0]?.url || ''
   editingPost.value.Featured_Alt = arr[0]?.alt || ''
-}
-
-function insertSnippet(snippet) {
-  if (!editingPost.value) return
-  editingPost.value.Content_HTML = `${editingPost.value.Content_HTML || ''}\n${snippet}`
-}
-
-async function uploadInlineBlogImg(e) {
-  const file = e.target.files?.[0]
-  if (!file || !editingPost.value) return
-  try {
-    notify('Đang nén WebP & chèn ảnh vào bài...')
-    const alt = editingPost.value.Focus_Keyword || editingPost.value.Title || 'Hình minh họa PH_47 DESIGN'
-    const res = await uploadWebPImage(file, { folder: 'blog', alt })
-    insertSnippet(
-      `<figure><img src="${res.url}" alt="${alt}" loading="lazy" /><figcaption>${alt}</figcaption></figure>\n`,
-    )
-    notify(`Đã chèn ảnh WebP (${Math.round(res.sizeBytes / 1024)}KB)!`)
-  } catch (err) {
-    notify('Lỗi tải ảnh: ' + err?.message, 'err')
-  } finally {
-    if (inlineImgInput.value) inlineImgInput.value.value = ''
-  }
 }
 
 function addFaqRow() {
@@ -2559,27 +2546,6 @@ async function submitSettings() {
   grid-template-columns: minmax(0, 1fr) 390px;
   gap: 26px;
   align-items: start;
-}
-
-.html-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.html-toolbar button {
-  padding: 5px 10px;
-  font-size: 0.76rem;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-cream-alt);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.html-toolbar button:hover {
-  background: var(--navy);
-  color: #fff;
 }
 
 .code-textarea {

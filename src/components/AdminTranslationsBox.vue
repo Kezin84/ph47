@@ -25,11 +25,19 @@
         <label>
           {{ f.label }} — [{{ currentLangMeta.nativeName }}]
         </label>
+        <AdminHtmlEditor
+          v-if="f.type === 'html'"
+          :key="`tr-${activeLang}-${f.key}`"
+          :model-value="getVal(f.key)"
+          :placeholder="placeholderFor(f.key)"
+          :min-height="150"
+          :code-rows="f.rows || 6"
+          @update:model-value="setVal(f.key, $event)"
+        />
         <textarea
-          v-if="f.type === 'textarea' || f.type === 'html'"
+          v-else-if="f.type === 'textarea'"
           :value="getVal(f.key)"
-          :rows="f.rows || (f.type === 'html' ? 5 : 2)"
-          :class="{ 'code-textarea': f.type === 'html' }"
+          :rows="f.rows || 2"
           :placeholder="placeholderFor(f.key)"
           @input="setVal(f.key, $event.target.value)"
         ></textarea>
@@ -46,6 +54,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import AdminHtmlEditor from './AdminHtmlEditor.vue'
 import { LANG_LIST } from '../../shared/i18n.js'
 
 const props = defineProps({

@@ -406,8 +406,16 @@
           </div>
         </div>
         <div class="field" data-hl="about.storyHtml" data-hl-label="Nội dung Giới thiệu">
-          <label>Nội dung giới thiệu (Hỗ trợ thẻ HTML &lt;p&gt;, &lt;strong&gt;...)</label>
-          <textarea v-model="curAbout.storyHtml" rows="5"></textarea>
+          <label>Nội dung giới thiệu (hỗ trợ định dạng trực quan &amp; HTML)</label>
+          <AdminHtmlEditor
+            :key="`about-story-${editLang}`"
+            v-model="curAbout.storyHtml"
+            folder="about"
+            :default-alt="curAbout.storyTitle || 'PH_47 DESIGN Studio'"
+            placeholder="Nhập câu chuyện thương hiệu và triết lý thiết kế..."
+            :min-height="160"
+            :code-rows="6"
+          />
         </div>
         <div class="field" data-hl="about.values" data-hl-label="Giá trị cốt lõi">
           <label>Các giá trị cốt lõi (Mỗi dòng 1 ý)</label>
@@ -489,6 +497,7 @@ import MultiImageUploader from './MultiImageUploader.vue'
 import AdminPageLivePreview from './AdminPageLivePreview.vue'
 import AdminPricingPanel from './AdminPricingPanel.vue'
 import AdminThemePanel from './AdminThemePanel.vue'
+import AdminHtmlEditor from './AdminHtmlEditor.vue'
 import {
   LANG_LIST,
   DEFAULT_HOME_SECTION_ORDER,
