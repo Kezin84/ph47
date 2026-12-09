@@ -2,14 +2,14 @@
   <div>
     <section class="page-banner">
       <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
+        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
           <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
           <span>{{ t('navContact') }}</span>
         </nav>
-        <span class="eyebrow" data-cms-field="contactPage.eyebrow">{{ pg.eyebrow }}</span>
-        <h1 data-cms-field="contactPage.title">{{ pg.title }}</h1>
-        <p data-cms-field="contactPage.subtitle">{{ pg.subtitle }}</p>
+        <span class="eyebrow" data-cms-field="contactPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
+        <h1 data-cms-field="contactPage.title" v-reveal="{ delay: 130, y: 16 }">{{ pg.title }}</h1>
+        <p data-cms-field="contactPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ pg.subtitle }}</p>
       </div>
     </section>
 

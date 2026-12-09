@@ -2,14 +2,14 @@
   <div>
     <section class="page-banner">
       <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
+        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
           <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
           <span>{{ t('navAbout') }}</span>
         </nav>
-        <span class="eyebrow" data-cms-field="about.eyebrow">{{ about.eyebrow }}</span>
-        <h1 data-cms-field="about.title">{{ about.title }}</h1>
-        <p data-cms-field="about.subtitle">{{ about.subtitle }}</p>
+        <span class="eyebrow" data-cms-field="about.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ about.eyebrow }}</span>
+        <h1 data-cms-field="about.title" v-reveal="{ delay: 130, y: 16 }">{{ about.title }}</h1>
+        <p data-cms-field="about.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ about.subtitle }}</p>
       </div>
     </section>
 
@@ -40,7 +40,7 @@
 
     <section v-if="about.showEntitySection !== false" class="section section--alt" data-cms-field="about.entity">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head" v-reveal>
           <div>
             <span class="eyebrow">{{ t('contactDirectEyebrow') }}</span>
             <h2 class="section-title">{{ store.settings.brandName }}</h2>
@@ -48,12 +48,12 @@
         </div>
 
         <div class="grid-3">
-          <div class="info-box">
+          <div class="info-box" v-reveal="0">
             <h3>{{ t('mapTitle') }}</h3>
             <p>{{ store.settings.address }}</p>
             <p style="color: var(--taupe); margin-top: 6px">{{ store.settings.serviceArea }}</p>
           </div>
-          <div v-if="store.settings.hotline || store.settings.email" class="info-box">
+          <div v-if="store.settings.hotline || store.settings.email" class="info-box" v-reveal="90">
             <h3>Hotline &amp; Email</h3>
             <p v-if="store.settings.hotline">
               <strong>Hotline:</strong>
@@ -64,7 +64,7 @@
               <a :href="`mailto:${store.settings.email}`">{{ store.settings.email }}</a>
             </p>
           </div>
-          <div class="info-box">
+          <div class="info-box" v-reveal="180">
             <h3>Studio Hours</h3>
             <p>{{ store.settings.workingHours }}</p>
           </div>

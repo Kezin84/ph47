@@ -2,7 +2,7 @@
   <div>
     <section class="page-banner">
       <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
+        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
           <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
           <RouterLink v-if="activeCategory" :to="lp('/du-an')">{{ t('navProjects') }}</RouterLink>
@@ -13,9 +13,9 @@
           </template>
         </nav>
 
-        <span class="eyebrow" data-cms-field="projectsPage.eyebrow">{{ pg.eyebrow }}</span>
-        <h1 data-cms-field="projectsPage.title">{{ activeCategory ? field(activeCategory, 'name') : pg.title }}</h1>
-        <p data-cms-field="projectsPage.subtitle">{{ activeCategory ? field(activeCategory, 'description') : pg.subtitle }}</p>
+        <span class="eyebrow" data-cms-field="projectsPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
+        <h1 data-cms-field="projectsPage.title" v-reveal="{ delay: 130, y: 16 }">{{ activeCategory ? field(activeCategory, 'name') : pg.title }}</h1>
+        <p data-cms-field="projectsPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ activeCategory ? field(activeCategory, 'description') : pg.subtitle }}</p>
       </div>
     </section>
 
@@ -26,12 +26,13 @@
           :active-key="categorySlug || 'all'"
           v-model:search-query="query"
           :search-placeholder="t('searchProjects')"
+          v-reveal="{ delay: 150, y: 12 }"
         />
 
         <div v-if="filtered.length" class="grid-2">
           <article
             v-for="(prj, idx) in filtered"
-            :key="prj.id"
+            :key="`${categorySlug}-${prj.id}`"
             class="arch-card"
             v-reveal="(idx % 2) * 90"
           >

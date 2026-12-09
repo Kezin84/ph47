@@ -25,6 +25,7 @@ export const revealDirective = {
     }
 
     const revealNow = () => {
+      if (el.classList.contains('is-visible')) return
       el.classList.add('is-visible')
       const onEnd = (e) => {
         if (e.target === el && (e.propertyName === 'transform' || e.propertyName === 'opacity')) {
@@ -35,9 +36,9 @@ export const revealDirective = {
       el.addEventListener('transitionend', onEnd)
     }
 
-    // If element is already inside initial viewport (e.g. Hero), trigger smoothly after 1 painted frame
+    // If element is already inside initial viewport (e.g. Hero / Banner), trigger smoothly after 1 painted frame
     const rect = el.getBoundingClientRect()
-    if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+    if (rect.top < window.innerHeight * 0.98 && rect.bottom > 0) {
       requestAnimationFrame(() => {
         requestAnimationFrame(revealNow)
       })
@@ -54,15 +55,29 @@ export const revealDirective = {
         }
       },
       {
-        threshold: 0.04,
-        rootMargin: '0px 0px -24px 0px',
+        threshold: 0.02,
+        rootMargin: '0px 0px -12px 0px',
       },
     )
 
     el._ph47RevealObserver = observer
     observer.observe(el)
+
+    // Safety check after route scroll reset completes
+    el._ph47RevealTimer = window.setTimeout(() => {
+      if (!el.isConnected || el.classList.contains('is-visible')) return
+      const r = el.getBoundingClientRect()
+      if (r.top < window.innerHeight * 0.98 && r.bottom > 0) {
+        revealNow()
+        observer.unobserve(el)
+      }
+    }, 220)
   },
   unmounted(el) {
+    if (el._ph47RevealTimer) {
+      clearTimeout(el._ph47RevealTimer)
+      delete el._ph47RevealTimer
+    }
     if (el._ph47RevealObserver) {
       el._ph47RevealObserver.disconnect()
       delete el._ph47RevealObserver

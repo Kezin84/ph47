@@ -2,7 +2,7 @@
   <div>
     <section class="page-banner">
       <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
+        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
           <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
           <RouterLink v-if="activeCategory" :to="lp('/blog')">{{ t('navBlog') }}</RouterLink>
@@ -13,9 +13,9 @@
           </template>
         </nav>
 
-        <span class="eyebrow" data-cms-field="blogPage.eyebrow">{{ pg.eyebrow }}</span>
-        <h1 data-cms-field="blogPage.title">{{ activeCategory ? activeCategory.Name : pg.title }}</h1>
-        <p data-cms-field="blogPage.subtitle">{{ activeCategory ? activeCategory.Description : pg.subtitle }}</p>
+        <span class="eyebrow" data-cms-field="blogPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
+        <h1 data-cms-field="blogPage.title" v-reveal="{ delay: 130, y: 16 }">{{ activeCategory ? activeCategory.Name : pg.title }}</h1>
+        <p data-cms-field="blogPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ activeCategory ? activeCategory.Description : pg.subtitle }}</p>
       </div>
     </section>
 
@@ -26,12 +26,13 @@
           :active-key="categorySlug || 'all'"
           v-model:search-query="query"
           :search-placeholder="t('searchBlog')"
+          v-reveal="{ delay: 150, y: 12 }"
         />
 
         <div v-if="filteredPosts.length" class="grid-3">
           <article
             v-for="(post, idx) in filteredPosts"
-            :key="post.ID"
+            :key="`${categorySlug}-${post.ID}`"
             class="arch-card"
             :class="{ 'is-pinned': post.Pinned }"
             v-reveal="(idx % 3) * 80"

@@ -48,9 +48,18 @@ function buildPublicRoutes(prefix = '', suffix = '') {
 
 const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior(to, _from, savedPosition) {
+  scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash, behavior: 'smooth', top: 96 }
+    if (to.meta?.hideChrome || (typeof window !== 'undefined' && window.__PH47_PREVIEW_MODE__)) {
+      return { top: 0, left: 0 }
+    }
+    // Sync scroll reset with the 140ms page-veil fade-out so the leaving view never jumps
+    if (from?.name && from.name !== to.name) {
+      return new Promise((resolve) => {
+        setTimeout(() => resolve({ top: 0, left: 0 }), 145)
+      })
+    }
     return { top: 0, left: 0 }
   },
   routes: [
