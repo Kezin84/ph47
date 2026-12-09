@@ -23,6 +23,15 @@ import {
   verifyFirebaseAdminToken,
 } from '../shared/cloudinarySign.js'
 import {
+  normalizeZaloBotConfig,
+  sanitizePublicSettings,
+  renderZaloLeadMessage,
+  buildSampleLead,
+  zaloBotApiCall,
+  scanZaloRecentChats,
+  sendZaloMessageToRecipients,
+} from '../shared/zaloBot.js'
+import {
   SEED_PROJECT_CATEGORIES,
   SEED_PRODUCT_CATEGORIES,
   SEED_PROJECTS,
@@ -921,6 +930,169 @@ async function handleCloudinaryDelete(request, env) {
   return jsonResp({ ok: resp.ok, result: data?.result || 'done' })
 }
 
+async function fetchRtdbFresh(rtdbUrl, path) {
+  try {
+    const resp = await fetch(`${rtdbUrl.replace(/\/+$/, '')}/${path}.json`, {
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(3500) : undefined,
+      cf: { cacheTtl: 0, cacheEverything: false },
+    })
+    if (!resp.ok) return null
+    return await resp.json()
+  } catch {
+    return null
+  }
+}
+
+async function handleZaloBotStatus(request, env) {
+  if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
+
+  const firebaseApiKey = String(env?.FIREBASE_API_KEY || '').trim()
+  const adminUser = await verifyFirebaseAdminToken(request.headers.get('Authorization'), firebaseApiKey)
+  if (!adminUser) return jsonResp({ error: 'Phiên đăng nhập Admin không hợp lệ.' }, 401)
+
+  const body = await request.json().catch(() => ({}))
+  const serverToken = String(env?.ZALO_BOT_TOKEN || '').trim()
+  const token = serverToken || String(body?.tempToken || '').trim()
+
+  if (!token) {
+    return jsonResp({
+      ok: false,
+      configured: false,
+      botInfo: null,
+      error: 'Chưa cấu hình biến Secret ZALO_BOT_TOKEN trên Cloudflare Worker.',
+    })
+  }
+
+  const res = await zaloBotApiCall(token, 'getMe', {}, 7000)
+  return jsonResp({
+    ok: Boolean(res?.ok),
+    configured: Boolean(serverToken),
+    usingTempToken: !serverToken && Boolean(token),
+    botInfo: res?.ok ? res.result || null : null,
+    error: res?.ok ? '' : res?.description || 'Token Bot Zalo không hợp lệ hoặc kết nối thất bại.',
+  })
+}
+
+async function handleZaloBotUpdates(request, env) {
+  if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
+
+  const firebaseApiKey = String(env?.FIREBASE_API_KEY || '').trim()
+  const adminUser = await verifyFirebaseAdminToken(request.headers.get('Authorization'), firebaseApiKey)
+  if (!adminUser) return jsonResp({ error: 'Phiên đăng nhập Admin không hợp lệ.' }, 401)
+
+  const body = await request.json().catch(() => ({}))
+  const serverToken = String(env?.ZALO_BOT_TOKEN || '').trim()
+  const token = serverToken || String(body?.tempToken || '').trim()
+
+  if (!token) {
+    return jsonResp(
+      { ok: false, configured: false, chats: [], error: 'Chưa cấu hình biến Secret ZALO_BOT_TOKEN trên server.' },
+      503,
+    )
+  }
+
+  const scan = await scanZaloRecentChats(token, 5)
+  return jsonResp({
+    ...scan,
+    configured: Boolean(serverToken),
+  })
+}
+
+async function handleZaloBotTest(request, env) {
+  if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
+
+  const firebaseApiKey = String(env?.FIREBASE_API_KEY || '').trim()
+  const adminUser = await verifyFirebaseAdminToken(request.headers.get('Authorization'), firebaseApiKey)
+  if (!adminUser) return jsonResp({ error: 'Phiên đăng nhập Admin không hợp lệ.' }, 401)
+
+  const body = await request.json().catch(() => ({}))
+  const serverToken = String(env?.ZALO_BOT_TOKEN || '').trim()
+  const token = serverToken || String(body?.tempToken || '').trim()
+
+  if (!token) {
+    return jsonResp(
+      { ok: false, configured: false, error: 'Chưa cấu hình biến Secret ZALO_BOT_TOKEN trên Cloudflare Worker.' },
+      503,
+    )
+  }
+
+  const rtdbUrl = String(env?.FIREBASE_RTDB_URL || FIREBASE_RTDB_URL).replace(/\/+$/, '')
+  const rawSettings = await fetchRtdbFresh(rtdbUrl, 'settings')
+  const settings = mergeSiteSettings(rawSettings)
+  const origin = getOrigin(request, env, settings)
+
+  const cfg = normalizeZaloBotConfig(body?.config || settings.zaloBot)
+  const targetRecipients = body?.chatId
+    ? [{ chatId: String(body.chatId).trim(), name: String(body.name || 'Test').trim(), chatType: body.chatType || 'PRIVATE', enabled: true }]
+    : cfg.recipients
+
+  const text =
+    String(body?.text || '').trim() ||
+    renderZaloLeadMessage(cfg, body?.lead || buildSampleLead(settings.brandName), settings, origin)
+
+  const report = await sendZaloMessageToRecipients(token, targetRecipients, text)
+  return jsonResp({
+    ...report,
+    configured: Boolean(serverToken),
+    previewText: text,
+  })
+}
+
+async function handleZaloBotNotifyLead(request, env) {
+  if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
+
+  // Lightweight same-origin guard so third-party spam scripts cannot abuse the relay
+  const reqOrigin = request.headers.get('Origin')
+  const hostOrigin = new URL(request.url).origin
+  if (reqOrigin && reqOrigin !== hostOrigin) {
+    return jsonResp({ ok: false, error: 'Forbidden origin' }, 403)
+  }
+
+  const serverToken = String(env?.ZALO_BOT_TOKEN || '').trim()
+  if (!serverToken) {
+    return jsonResp({ ok: false, skipped: true, reason: 'ZALO_BOT_TOKEN_NOT_CONFIGURED' }, 200)
+  }
+
+  const body = await request.json().catch(() => ({}))
+  const lead = body?.lead || body
+  const name = String(lead?.name || '').trim()
+  const phone = String(lead?.phone || '').trim()
+  if (!name || !phone || name.length > 160 || phone.length > 40) {
+    return jsonResp({ ok: false, error: 'Invalid lead payload' }, 400)
+  }
+
+  const rtdbUrl = String(env?.FIREBASE_RTDB_URL || FIREBASE_RTDB_URL).replace(/\/+$/, '')
+  const rawSettings = await fetchRtdbFresh(rtdbUrl, 'settings')
+  const settings = mergeSiteSettings(rawSettings)
+  const cfg = normalizeZaloBotConfig(settings.zaloBot)
+
+  if (!cfg.enabled) {
+    return jsonResp({ ok: true, skipped: true, reason: 'DISABLED' }, 200)
+  }
+
+  const sourceType = String(body?.sourceType || lead?.sourceType || 'modal').toLowerCase()
+  if (sourceType === 'contact' && cfg.notifyOnContactPage === false) {
+    return jsonResp({ ok: true, skipped: true, reason: 'CONTACT_CHANNEL_OFF' }, 200)
+  }
+  if (sourceType !== 'contact' && cfg.notifyOnModal === false) {
+    return jsonResp({ ok: true, skipped: true, reason: 'MODAL_CHANNEL_OFF' }, 200)
+  }
+
+  const activeRecipients = cfg.recipients.filter((r) => r.enabled !== false && r.chatId)
+  if (!activeRecipients.length) {
+    return jsonResp({ ok: true, skipped: true, reason: 'NO_RECIPIENTS' }, 200)
+  }
+
+  const origin = getOrigin(request, env, settings)
+  const text = renderZaloLeadMessage(cfg, lead, settings, origin)
+  const report = await sendZaloMessageToRecipients(serverToken, activeRecipients, text)
+  return jsonResp({
+    ok: report.ok,
+    sentCount: report.sentCount,
+    failedCount: report.failedCount,
+  })
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
@@ -935,6 +1107,20 @@ export default {
     }
     if (pathname === '/api/delete-image') {
       return handleCloudinaryDelete(request, env)
+    }
+
+    // 0b. Zalo Bot Notification & Admin Management APIs
+    if (pathname === '/api/zalo-bot/status') {
+      return handleZaloBotStatus(request, env)
+    }
+    if (pathname === '/api/zalo-bot/updates') {
+      return handleZaloBotUpdates(request, env)
+    }
+    if (pathname === '/api/zalo-bot/test') {
+      return handleZaloBotTest(request, env)
+    }
+    if (pathname === '/api/zalo-bot/notify-lead') {
+      return handleZaloBotNotifyLead(request, env)
     }
 
     // 1. Static asset direct passthrough
@@ -1163,11 +1349,11 @@ export default {
         },
       })
 
-    // Inject live CMS payload into <head> for instant 0ms client hydration (excluding /admin)
+    // Inject live CMS payload into <head> for instant 0ms client hydration (excluding /admin & private zaloBot config)
     const initPayloadScript = !seo.noIndexHeader
       ? `<script>window.__PH47_DATA__=${JSON.stringify({
           hasAnyRemote: data.hasAnyRemote,
-          settings: data.settings,
+          settings: sanitizePublicSettings(data.settings),
           projectCategories: data.projectCategories,
           projects: data.projects,
           productCategories: data.productCategories,

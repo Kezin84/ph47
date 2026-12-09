@@ -1,5 +1,6 @@
 import { DEFAULT_PRICING_CONFIG, DEFAULT_PAGE_CONTENT_BY_LANG } from './i18n.js'
 import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from './themes.js'
+import { DEFAULT_ZALO_BOT_CONFIG, normalizeZaloBotConfig } from './zaloBot.js'
 
 export const FIREBASE_RTDB_URL =
   'https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app'
@@ -52,7 +53,10 @@ export function normalizeSocialLinks(raw) {
 
 export function mergeSiteSettings(remoteVal) {
   if (!remoteVal || typeof remoteVal !== 'object') {
-    return { ...DEFAULT_SITE_SETTINGS }
+    return {
+      ...DEFAULT_SITE_SETTINGS,
+      zaloBot: normalizeZaloBotConfig(DEFAULT_ZALO_BOT_CONFIG),
+    }
   }
   const merged = { ...DEFAULT_SITE_SETTINGS, ...remoteVal }
   if (remoteVal.socialLinksManaged) {
@@ -60,6 +64,7 @@ export function mergeSiteSettings(remoteVal) {
   } else if (remoteVal.socialLinks !== undefined) {
     merged.socialLinks = normalizeSocialLinks(remoteVal.socialLinks)
   }
+  merged.zaloBot = normalizeZaloBotConfig(remoteVal.zaloBot)
   return merged
 }
 
@@ -219,6 +224,7 @@ export const DEFAULT_SITE_SETTINGS = {
   themeId: DEFAULT_THEME_ID,
   fontPreset: DEFAULT_FONT_PRESET_ID,
   customAccent: '',
+  zaloBot: DEFAULT_ZALO_BOT_CONFIG,
   stats: [
     { value: '120+', label: 'Công trình thiết kế & thi công' },
     { value: '08+', label: 'Năm kinh nghiệm kiến trúc' },

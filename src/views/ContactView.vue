@@ -236,7 +236,7 @@ async function handleSubmit() {
   sending.value = true
   errorMsg.value = ''
   try {
-    await submitLead({ ...form, sourceUrl: lp('/lien-he') })
+    await submitLead({ ...form, sourceUrl: lp('/lien-he'), sourceType: 'contact' })
     sent.value = true
   } catch {
     errorMsg.value = `${t('ctaCall')} ${store.settings.hotline}`

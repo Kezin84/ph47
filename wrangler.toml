@@ -16,6 +16,8 @@ FIREBASE_RTDB_URL = "https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedat
 FIREBASE_API_KEY = "AIzaSyBZSvi_zAKzUuMSvGWz9093s7_77V5HTfk"
 CLOUDINARY_CLOUD_NAME = "engdwmki"
 CLOUDINARY_API_KEY = "891225366921629"
-# Lưu ý bảo mật: KHÔNG đặt CLOUDINARY_API_SECRET trong file này!
-# Thêm CLOUDINARY_API_SECRET vào Cloudflare Dashboard -> Settings -> Variables and Secrets (type: Secret)
-# hoặc chạy: npx wrangler secret put CLOUDINARY_API_SECRET
+# Lưu ý bảo mật: KHÔNG đặt CLOUDINARY_API_SECRET hoặc ZALO_BOT_TOKEN trong file này!
+# Thêm CLOUDINARY_API_SECRET và ZALO_BOT_TOKEN vào Cloudflare Dashboard -> Settings -> Variables and Secrets (type: Secret)
+# hoặc chạy:
+#   npx wrangler secret put CLOUDINARY_API_SECRET
+#   npx wrangler secret put ZALO_BOT_TOKEN

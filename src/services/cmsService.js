@@ -236,9 +236,10 @@ export function closeConsultation() {
   state.consultationModal.open = false
 }
 
-// Public Lead submission via zero-SDK Firebase RTDB REST API
+// Public Lead submission via zero-SDK Firebase RTDB REST API + non-blocking Zalo Bot relay
 export async function submitLead(form) {
   const id = `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+  const sourceType = form.sourceType === 'contact' ? 'contact' : 'modal'
   const payload = {
     id,
     name: String(form.name || '').trim(),
@@ -249,6 +250,7 @@ export async function submitLead(form) {
     budget: String(form.budget || '').trim(),
     message: String(form.message || '').trim(),
     sourceUrl: String(form.sourceUrl || '').trim(),
+    sourceType,
     status: 'new',
     createdAt: Date.now(),
   }
@@ -258,6 +260,15 @@ export async function submitLead(form) {
     body: JSON.stringify(payload),
   })
   if (!resp.ok) throw new Error('Lead submit failed')
+
+  // Fire-and-forget Zalo Bot notification via Worker API (never blocks customer confirmation)
+  fetch('/api/zalo-bot/notify-lead', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lead: payload, sourceType }),
+    keepalive: true,
+  }).catch(() => {})
+
   return payload
 }
 

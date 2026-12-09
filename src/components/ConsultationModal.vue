@@ -105,6 +105,7 @@ async function onSubmit() {
     await submitLead({
       ...form,
       sourceUrl: store.consultationModal.sourceUrl,
+      sourceType: 'modal',
     })
     submitted.value = true
   } catch {

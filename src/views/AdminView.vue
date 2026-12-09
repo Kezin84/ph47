@@ -804,7 +804,18 @@
                   </select>
                 </td>
                 <td style="text-align: right">
-                  <button type="button" class="btn btn--danger btn--sm" @click="removeLead(lead.id)">Xóa</button>
+                  <div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end">
+                    <button
+                      type="button"
+                      class="btn btn--outline btn--sm"
+                      :disabled="pushingLeadId === lead.id"
+                      title="Gửi thông tin khách này qua Bot Zalo"
+                      @click="pushLeadToZalo(lead)"
+                    >
+                      <Send :size="13" /> {{ pushingLeadId === lead.id ? 'Đang gửi...' : 'Gửi Zalo' }}
+                    </button>
+                    <button type="button" class="btn btn--danger btn--sm" @click="removeLead(lead.id)">Xóa</button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -1018,6 +1029,17 @@
         </div>
       </section>
 
+      <!-- ================= TAB 5B: ZALO BOT CUSTOMIZER ================= -->
+      <section v-if="activeTab === 'zaloBot'">
+        <AdminZaloBotPanel
+          :settings="settingsForm"
+          :saving="saving"
+          :has-changes="isSettingsDirty"
+          @save="submitSettings"
+          @notify="notify"
+        />
+      </section>
+
       <!-- ================= TAB 6: SETTINGS & BRAND ================= -->
       <section v-if="activeTab === 'settings'">
         <div class="editor-card">
@@ -1148,6 +1170,8 @@ import {
   Building2,
   FileText,
   Inbox,
+  Bot,
+  Send,
   MapPin,
   Settings,
   Plus,
@@ -1166,8 +1190,11 @@ import MultiImageUploader from '../components/MultiImageUploader.vue'
 import VideoUploader from '../components/VideoUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
 import AdminPagesPanel from '../components/AdminPagesPanel.vue'
+import AdminZaloBotPanel from '../components/AdminZaloBotPanel.vue'
 import AdminTranslationsBox from '../components/AdminTranslationsBox.vue'
 import AdminHtmlEditor from '../components/AdminHtmlEditor.vue'
+import { normalizeZaloBotConfig } from '../../shared/zaloBot.js'
+import { sendZaloBotTest } from '../services/zaloBotService.js'
 import {
   DEFAULT_PAGE_CONTENT_BY_LANG,
   getResolvedPricingConfig,
@@ -1306,6 +1333,7 @@ const settingsForm = reactive({
   designPackages: clonePackages(store.settings.designPackages),
   pricingConfig: buildPricingClone(store.settings),
   pageContent: buildPageContentClone(store.settings),
+  zaloBot: deepClone(normalizeZaloBotConfig(store.settings.zaloBot)),
 })
 settingsBaseline.value = safeSnapshot(settingsForm)
 
@@ -1319,7 +1347,7 @@ const isProjectDirty = computed(
 const isPostDirty = computed(
   () => Boolean(editingPost.value) && safeSnapshot(editingPost.value) !== postBaseline.value,
 )
-const isSettingsTab = computed(() => ['pages', 'contact', 'settings'].includes(activeTab.value))
+const isSettingsTab = computed(() => ['pages', 'contact', 'settings', 'zaloBot'].includes(activeTab.value))
 const showFloatingSaveBar = computed(() => {
   if (isSettingsTab.value) return isSettingsDirty.value
   if (activeTab.value === 'products') return isProductDirty.value
@@ -1352,6 +1380,12 @@ const contentTabs = computed(() => [
 
 const configTabs = computed(() => [
   { id: 'leads', label: 'Khách tư vấn', icon: Inbox, count: store.leads.length },
+  {
+    id: 'zaloBot',
+    label: 'Bot Zalo',
+    icon: Bot,
+    count: settingsForm.zaloBot?.enabled ? 'ON' : 'OFF',
+  },
   { id: 'contact', label: 'Liên hệ & Bản đồ', icon: MapPin },
   { id: 'settings', label: 'Cài đặt Thương hiệu', icon: Settings },
 ])
@@ -1380,6 +1414,7 @@ function syncSettingsForm(val) {
     designPackages: clonePackages(val?.pricingConfig?.packages || val?.designPackages),
     pricingConfig: buildPricingClone(val),
     pageContent: buildPageContentClone(val),
+    zaloBot: deepClone(normalizeZaloBotConfig(val?.zaloBot)),
   })
   settingsBaseline.value = safeSnapshot(settingsForm)
 }
@@ -1402,7 +1437,7 @@ function switchTab(id) {
   editingPost.value = null
   router.replace(`/admin/${id}`)
   if (id === 'leads') refreshLeads()
-  if (['settings', 'contact', 'pages', 'pricing'].includes(id)) syncSettingsForm(store.settings)
+  if (['settings', 'contact', 'pages', 'pricing', 'zaloBot'].includes(id)) syncSettingsForm(store.settings)
 }
 
 watch(
@@ -1799,6 +1834,30 @@ async function changeLeadStatus(id, status) {
   notify('Đã cập nhật trạng thái khách hàng.')
 }
 
+const pushingLeadId = ref('')
+
+async function pushLeadToZalo(lead) {
+  const cfg = normalizeZaloBotConfig(settingsForm.zaloBot || store.settings.zaloBot)
+  const activeCount = cfg.recipients.filter((r) => r.enabled !== false && r.chatId).length
+  if (!activeCount) {
+    notify('Chưa có Chat ID người nhận Zalo — hãy cấu hình ở mục Bot Zalo trước nhé!', 'err')
+    return
+  }
+  pushingLeadId.value = lead.id
+  try {
+    const res = await sendZaloBotTest({ config: cfg, lead })
+    if (res.ok) {
+      notify(`Đã đẩy yêu cầu của "${lead.name}" tới ${res.sentCount} người/nhóm Zalo!`)
+    } else {
+      notify(res.error || res.results?.[0]?.error || 'Không gửi được tin nhắn Zalo.', 'err')
+    }
+  } catch (err) {
+    notify(err?.message || 'Lỗi gửi Bot Zalo.', 'err')
+  } finally {
+    pushingLeadId.value = ''
+  }
+}
+
 async function removeLead(id) {
   if (!confirm('Xóa yêu cầu tư vấn này?')) return
   await deleteLead(id)
@@ -1930,6 +1989,7 @@ async function submitSettings() {
       designPackages: cleanedPackages,
       pricingConfig: cleanedPricingConfig,
       pageContent: cleanedPageContent,
+      zaloBot: normalizeZaloBotConfig(settingsForm.zaloBot),
     }
     await saveSettings(payload)
     syncSettingsForm(store.settings)

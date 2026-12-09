@@ -1,12 +1,20 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { FIREBASE_RTDB_URL } from './shared/siteDefaults.js'
+import { FIREBASE_RTDB_URL, mergeSiteSettings } from './shared/siteDefaults.js'
 import {
   signCloudinaryParams,
   buildOptimizedCloudinaryUrl,
   extractCloudinaryPublicId,
   verifyFirebaseAdminToken,
 } from './shared/cloudinarySign.js'
+import {
+  normalizeZaloBotConfig,
+  renderZaloLeadMessage,
+  buildSampleLead,
+  zaloBotApiCall,
+  scanZaloRecentChats,
+  sendZaloMessageToRecipients,
+} from './shared/zaloBot.js'
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -169,6 +177,106 @@ function ph47DevMediaProxy(env) {
             return sendJson(res, 200, { ok: resp.ok, result: data?.result || 'done' })
           } catch (err) {
             return sendJson(res, 500, { error: err?.message || 'Delete Error' })
+          }
+        }
+
+        // 2b. Local dev Zalo Bot APIs (mirrors Cloudflare Worker endpoints)
+        if (req.url === '/api/zalo-bot/status' && req.method === 'POST') {
+          try {
+            const adminUser = await verifyFirebaseAdminToken(req.headers.authorization, env.FIREBASE_API_KEY || '')
+            if (!adminUser) return sendJson(res, 401, { error: 'Phiên đăng nhập Admin không hợp lệ.' })
+            const body = await readJsonBody(req)
+            const serverToken = String(env.ZALO_BOT_TOKEN || '').trim()
+            const token = serverToken || String(body?.tempToken || '').trim()
+            if (!token) {
+              return sendJson(res, 200, {
+                ok: false,
+                configured: false,
+                botInfo: null,
+                error: 'Thiếu ZALO_BOT_TOKEN trong .env.local',
+              })
+            }
+            const r = await zaloBotApiCall(token, 'getMe', {}, 7000)
+            return sendJson(res, 200, {
+              ok: Boolean(r?.ok),
+              configured: Boolean(serverToken),
+              usingTempToken: !serverToken && Boolean(token),
+              botInfo: r?.ok ? r.result || null : null,
+              error: r?.ok ? '' : r?.description || 'Token Bot Zalo không hợp lệ.',
+            })
+          } catch (err) {
+            return sendJson(res, 500, { error: err?.message || 'Zalo Status Error' })
+          }
+        }
+
+        if (req.url === '/api/zalo-bot/updates' && req.method === 'POST') {
+          try {
+            const adminUser = await verifyFirebaseAdminToken(req.headers.authorization, env.FIREBASE_API_KEY || '')
+            if (!adminUser) return sendJson(res, 401, { error: 'Phiên đăng nhập Admin không hợp lệ.' })
+            const body = await readJsonBody(req)
+            const serverToken = String(env.ZALO_BOT_TOKEN || '').trim()
+            const token = serverToken || String(body?.tempToken || '').trim()
+            if (!token) {
+              return sendJson(res, 503, { ok: false, configured: false, chats: [], error: 'Thiếu ZALO_BOT_TOKEN trong .env.local' })
+            }
+            const scan = await scanZaloRecentChats(token, 5)
+            return sendJson(res, 200, { ...scan, configured: Boolean(serverToken) })
+          } catch (err) {
+            return sendJson(res, 500, { error: err?.message || 'Zalo Updates Error' })
+          }
+        }
+
+        if (req.url === '/api/zalo-bot/test' && req.method === 'POST') {
+          try {
+            const adminUser = await verifyFirebaseAdminToken(req.headers.authorization, env.FIREBASE_API_KEY || '')
+            if (!adminUser) return sendJson(res, 401, { error: 'Phiên đăng nhập Admin không hợp lệ.' })
+            const body = await readJsonBody(req)
+            const serverToken = String(env.ZALO_BOT_TOKEN || '').trim()
+            const token = serverToken || String(body?.tempToken || '').trim()
+            if (!token) {
+              return sendJson(res, 503, { ok: false, configured: false, error: 'Thiếu ZALO_BOT_TOKEN trong .env.local' })
+            }
+            const rawResp = await fetch(`${FIREBASE_RTDB_URL}/settings.json`).catch(() => null)
+            const rawSettings = rawResp?.ok ? await rawResp.json().catch(() => null) : null
+            const settings = mergeSiteSettings(rawSettings)
+            const cfg = normalizeZaloBotConfig(body?.config || settings.zaloBot)
+            const targets = body?.chatId
+              ? [{ chatId: String(body.chatId).trim(), name: String(body.name || 'Test').trim(), chatType: body.chatType || 'PRIVATE', enabled: true }]
+              : cfg.recipients
+            const origin = `http://${req.headers.host || 'localhost:5173'}`
+            const text =
+              String(body?.text || '').trim() ||
+              renderZaloLeadMessage(cfg, body?.lead || buildSampleLead(settings.brandName), settings, origin)
+            const report = await sendZaloMessageToRecipients(token, targets, text)
+            return sendJson(res, 200, { ...report, configured: Boolean(serverToken), previewText: text })
+          } catch (err) {
+            return sendJson(res, 500, { error: err?.message || 'Zalo Test Error' })
+          }
+        }
+
+        if (req.url === '/api/zalo-bot/notify-lead' && req.method === 'POST') {
+          try {
+            const serverToken = String(env.ZALO_BOT_TOKEN || '').trim()
+            if (!serverToken) return sendJson(res, 200, { ok: false, skipped: true, reason: 'ZALO_BOT_TOKEN_NOT_CONFIGURED' })
+            const body = await readJsonBody(req)
+            const lead = body?.lead || body
+            if (!lead?.name || !lead?.phone) return sendJson(res, 400, { ok: false, error: 'Invalid lead' })
+            const rawResp = await fetch(`${FIREBASE_RTDB_URL}/settings.json`).catch(() => null)
+            const rawSettings = rawResp?.ok ? await rawResp.json().catch(() => null) : null
+            const settings = mergeSiteSettings(rawSettings)
+            const cfg = normalizeZaloBotConfig(settings.zaloBot)
+            if (!cfg.enabled) return sendJson(res, 200, { ok: true, skipped: true, reason: 'DISABLED' })
+            const sourceType = String(body?.sourceType || lead?.sourceType || 'modal').toLowerCase()
+            if (sourceType === 'contact' && cfg.notifyOnContactPage === false) return sendJson(res, 200, { ok: true, skipped: true })
+            if (sourceType !== 'contact' && cfg.notifyOnModal === false) return sendJson(res, 200, { ok: true, skipped: true })
+            const active = cfg.recipients.filter((r) => r.enabled !== false && r.chatId)
+            if (!active.length) return sendJson(res, 200, { ok: true, skipped: true, reason: 'NO_RECIPIENTS' })
+            const origin = `http://${req.headers.host || 'localhost:5173'}`
+            const text = renderZaloLeadMessage(cfg, lead, settings, origin)
+            const report = await sendZaloMessageToRecipients(serverToken, active, text)
+            return sendJson(res, 200, { ok: report.ok, sentCount: report.sentCount, failedCount: report.failedCount })
+          } catch (err) {
+            return sendJson(res, 500, { ok: false, error: err?.message || 'Zalo Notify Error' })
           }
         }
 
