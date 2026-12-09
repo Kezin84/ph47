@@ -3,487 +3,606 @@
     <!-- Continuous Scroll-Driven Three.js Architectural Layer behind all Cream sections -->
     <ThreeArchCanvas variant="ambient-light" />
 
-    <!-- 1. Editorial Dark Architectural Hero + Three.js 3D Spatial Wireframe -->
-    <section class="hero">
-      <div class="hero__bg">
-        <img
-          :src="store.settings.heroImage || '/images/project-modern-kitchen-living.webp'"
-          :alt="store.settings.heroImageAlt || 'PH_47 DESIGN Kiến trúc & Nội thất'"
-          loading="eager"
-          fetchpriority="high"
-        />
-        <div class="hero__scrim"></div>
-      </div>
-
-      <ThreeArchCanvas variant="hero" />
-
-      <div class="container hero__content">
-        <span class="hero__eyebrow" v-reveal="40">{{ store.settings.heroEyebrow }}</span>
-        <h1 class="hero__title" v-reveal="120">{{ store.settings.heroTitle }}</h1>
-        <p class="hero__sub" v-reveal="200">{{ store.settings.heroSubtitle }}</p>
-
-        <div class="hero__actions" v-reveal="280">
-          <RouterLink to="/du-an" class="btn btn--bronze">
-            Khám phá Dự án <ArrowRight :size="16" />
-          </RouterLink>
-          <RouterLink to="/san-pham" class="btn btn--outline-light">
-            Sản phẩm Nội thất May đo
-          </RouterLink>
-        </div>
-      </div>
-
-      <!-- Luxury Architectural Scroll Indicator -->
-      <div class="hero__scroll-cue" aria-hidden="true">
-        <span>Khám phá</span>
-        <i class="hero__scroll-line"></i>
-      </div>
-    </section>
-
-    <!-- 2. Architectural Credibility Ledger Bar -->
-    <section class="metrics-bar">
-      <div class="container metrics-grid">
-        <div
-          v-for="(item, idx) in store.settings.stats"
-          :key="idx"
-          class="metric-item"
-          v-reveal="idx * 80"
-        >
-          <strong class="metric-val">{{ item.value }}</strong>
-          <span class="metric-lbl">{{ item.label }}</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2.5 Quiet Luxury Editorial Atelier Manifesto -->
-    <section class="manifesto-band">
-      <div class="container manifesto-inner" v-reveal>
-        <span class="manifesto-mark">PH_47 ATELIER · TRIẾT LÝ KHÔNG GIAN</span>
-        <blockquote class="manifesto-quote">
-          “Kiến trúc đích thực không phô trương bằng sự cầu kỳ — mà chinh phục bằng <em>tỷ lệ ánh sáng</em>, <em>chất liệu thật</em> và sự tĩnh tại bền bỉ qua từng thập kỷ.”
-        </blockquote>
-        <span class="manifesto-rule" aria-hidden="true"></span>
-      </div>
-    </section>
-
-    <!-- 3. Featured Architectural Projects (Light Cream Surface with Ambient 3D Blueprint) -->
-    <section class="section home-sec-cream">
-      <div class="container">
-        <div class="section-head" v-reveal>
-          <div>
-            <span class="eyebrow">CÔNG TRÌNH TIÊU BIỂU</span>
-            <h2 class="section-title">Dự án Kiến trúc &amp; Nội thất</h2>
-            <p class="section-desc">
-              Từ biệt thự tân cổ điển đăng đối, nhà phố thông tầng đến phòng giám đốc và phòng ngủ Master đậm chất tĩnh tại.
-            </p>
-          </div>
-          <RouterLink to="/du-an" class="btn btn--outline">
-            Xem tất cả dự án <ArrowUpRight :size="16" />
-          </RouterLink>
+    <template v-for="secId in orderedSections" :key="secId">
+      <!-- 1. Editorial Dark Architectural Hero + Three.js 3D Spatial Wireframe -->
+      <section v-if="secId === 'hero' && home.visible.hero !== false" class="hero">
+        <div class="hero__bg">
+          <img
+            :src="store.settings.heroImage || '/images/project-modern-kitchen-living.webp'"
+            :alt="store.settings.heroImageAlt || 'PH_47 DESIGN'"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <div class="hero__scrim"></div>
         </div>
 
-        <div class="pill-group" style="margin-bottom: 30px" v-reveal="60">
-          <button
-            type="button"
-            class="pill"
-            :class="{ 'is-active': activeProjectCat === 'all' }"
-            @click="activeProjectCat = 'all'"
-          >
-            Tất cả
-          </button>
-          <button
-            v-for="cat in store.projectCategories"
-            :key="cat.id"
-            type="button"
-            class="pill"
-            :class="{ 'is-active': activeProjectCat === cat.slug }"
-            @click="activeProjectCat = cat.slug"
-          >
-            {{ cat.name }}
-          </button>
-        </div>
+        <ThreeArchCanvas v-if="home.hero3dEnabled !== false" variant="hero" />
 
-        <div class="grid-2">
-          <article
-            v-for="(prj, idx) in filteredProjects"
-            :key="prj.id"
-            class="arch-card"
-            v-reveal="(idx % 2) * 110"
-          >
-            <RouterLink :to="`/du-an/${prj.slug}`" class="arch-card__media">
-              <img :src="prj.coverImage" :alt="prj.coverAlt || prj.title" loading="lazy" />
-              <span class="arch-card__badge">{{ prj.categoryName }}</span>
+        <div class="container hero__content">
+          <span class="hero__eyebrow" v-reveal="40">{{ home.heroEyebrow }}</span>
+          <h1 class="hero__title" v-reveal="120">{{ home.heroTitle }}</h1>
+          <p class="hero__sub" v-reveal="200">{{ home.heroSubtitle }}</p>
+
+          <div class="hero__actions" v-reveal="280">
+            <RouterLink :to="lp(home.heroPrimaryLink || '/du-an')" class="btn btn--bronze">
+              {{ home.heroPrimaryBtn || t('ctaExploreProjects') }} <ArrowRight :size="16" />
             </RouterLink>
-            <div class="arch-card__body">
-              <div class="arch-card__meta">
-                <span v-if="prj.style">{{ prj.style }}</span>
-                <span v-if="prj.area">· {{ prj.area }}</span>
-                <span v-if="prj.location">· {{ prj.location }}</span>
-              </div>
-              <h3 class="arch-card__title">
-                <RouterLink :to="`/du-an/${prj.slug}`">{{ prj.title }}</RouterLink>
-              </h3>
-              <p class="arch-card__desc">{{ prj.summary }}</p>
-              <div class="arch-card__foot">
-                <span style="color: var(--ink-subtle)">{{ prj.scale || 'Thiết kế & Thi công' }}</span>
-                <RouterLink :to="`/du-an/${prj.slug}`" class="btn btn--ghost">
-                  Xem công trình <ArrowRight :size="14" />
-                </RouterLink>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Featured Bespoke Interior Products (Soft Warm Greige-Cream Surface with Ambient 3D) -->
-    <section class="section home-sec-greige">
-      <div class="container">
-        <div class="section-head" v-reveal>
-          <div>
-            <span class="eyebrow">SẢN PHẨM MAY ĐO</span>
-            <h2 class="section-title">Nội thất &amp; Hạng mục Kiến trúc</h2>
-            <p class="section-desc">
-              Gia công trực tiếp theo tỷ lệ công trình thực tế với vật liệu đá nung kết, gỗ chống ẩm và phụ kiện hoàn thiện sắc nét.
-            </p>
-          </div>
-          <RouterLink to="/san-pham" class="btn btn--outline">
-            Xem toàn bộ sản phẩm <ArrowUpRight :size="16" />
-          </RouterLink>
-        </div>
-
-        <div class="grid-3">
-          <article
-            v-for="(prd, idx) in featuredProducts"
-            :key="prd.id"
-            class="arch-card"
-            v-reveal="(idx % 3) * 90"
-          >
-            <RouterLink :to="`/san-pham/${prd.slug}`" class="arch-card__media arch-card__media--square">
-              <img :src="prd.coverImage" :alt="prd.coverAlt || prjFallbackAlt(prd)" loading="lazy" />
-              <span class="arch-card__badge">{{ prd.categoryName }}</span>
+            <RouterLink
+              v-if="home.heroSecondaryBtn"
+              :to="lp(home.heroSecondaryLink || '/san-pham')"
+              class="btn btn--outline-light"
+            >
+              {{ home.heroSecondaryBtn }}
             </RouterLink>
-            <div class="arch-card__body">
-              <div class="arch-card__meta">
-                <span v-if="prd.colorTone">{{ prd.colorTone }}</span>
-              </div>
-              <h3 class="arch-card__title">
-                <RouterLink :to="`/san-pham/${prd.slug}`">{{ prd.name }}</RouterLink>
-              </h3>
-              <p class="arch-card__desc">{{ prd.summary }}</p>
-              <div class="arch-card__foot">
-                <span class="price-tag">{{ formatPriceVnd(prd.price, prd.priceText) }}</span>
-                <RouterLink :to="`/san-pham/${prd.slug}`" class="btn btn--ghost">
-                  Chi tiết <ArrowRight :size="14" />
-                </RouterLink>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. Dark Luxury Contrast Block: Architectural Process + Subtle Three.js Spatial Backdrop -->
-    <section class="section section--dark process-section">
-      <ThreeArchCanvas variant="dark" />
-      <div class="container process-inner">
-        <div class="section-head" v-reveal>
-          <div>
-            <span class="eyebrow">QUY TRÌNH CHUẨN MỰC</span>
-            <h2 class="section-title">Từ ý niệm kiến trúc đến công trình thực tế</h2>
-            <p class="section-desc">
-              Kiểm soát chặt chẽ tỷ lệ, bảng vật liệu mẫu thực tế và tiến độ thi công để mỗi không gian bàn giao đều trọn vẹn cảm xúc.
-            </p>
           </div>
-          <button
-            type="button"
-            class="btn btn--bronze"
-            @click="openConsultation('Đặt lịch khảo sát & tư vấn kiến trúc')"
-          >
-            Đặt lịch khảo sát miễn phí <ArrowRight :size="16" />
-          </button>
         </div>
 
-        <div class="grid-4 process-grid">
+        <div class="hero__scroll-cue" aria-hidden="true">
+          <span>{{ t('scrollExplore') }}</span>
+          <i class="hero__scroll-line"></i>
+        </div>
+      </section>
+
+      <!-- 2. Architectural Credibility Ledger Bar -->
+      <section v-else-if="secId === 'metrics' && home.visible.metrics !== false && homeStats.length" class="metrics-bar">
+        <div class="container metrics-grid">
           <div
-            v-for="(step, idx) in processSteps"
-            :key="step.num"
-            class="process-card"
-            v-reveal="idx * 90"
+            v-for="(item, idx) in homeStats"
+            :key="idx"
+            class="metric-item"
+            v-reveal="idx * 80"
           >
-            <span class="process-num">{{ step.num }}</span>
-            <h3>{{ step.title }}</h3>
-            <p>{{ step.desc }}</p>
+            <strong class="metric-val">{{ item.value }}</strong>
+            <span class="metric-lbl">{{ item.label }}</span>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 5.5 Design Fee Schedule (100k - 200k / m2) & Interactive Quick Estimator -->
-    <section class="section home-sec-greige pricing-section">
-      <div class="container">
-        <div class="section-head" v-reveal>
-          <div>
-            <span class="eyebrow">ĐƠN GIÁ THIẾT KẾ MINH BẠCH</span>
-            <h2 class="section-title">Gói Thiết kế Kiến trúc &amp; Nội thất</h2>
-            <p class="section-desc">
-              Mức đầu tư hợp lý trong khung <strong>{{ store.settings.designPricingRange || '100.000 – 200.000 ₫ / m²' }}</strong> — minh bạch hạng mục hồ sơ, cam kết không phát sinh và ưu đãi giảm phí thiết kế khi thi công trọn gói.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="btn btn--outline"
-            @click="openConsultation('Nhận bảng báo giá thiết kế 100k - 200k/m²')"
-          >
-            Nhận bảng báo giá <ArrowUpRight :size="16" />
-          </button>
+      <!-- 2.5 Quiet Luxury Editorial Atelier Manifesto -->
+      <section v-else-if="secId === 'manifesto' && home.visible.manifesto !== false" class="manifesto-band">
+        <div class="container manifesto-inner" v-reveal>
+          <span class="manifesto-mark">{{ home.manifestoMark }}</span>
+          <blockquote class="manifesto-quote">{{ home.manifestoQuote }}</blockquote>
+          <span class="manifesto-rule" aria-hidden="true"></span>
         </div>
+      </section>
 
-        <div class="grid-3 pricing-grid">
-          <div
-            v-for="(pkg, idx) in designPackages"
-            :key="pkg.id"
-            class="pricing-card"
-            :class="{ 'is-featured': pkg.recommended }"
-            v-reveal="idx * 90"
-          >
-            <div class="pricing-card__top">
-              <span class="pricing-code">{{ pkg.code }}</span>
-              <span v-if="pkg.recommended" class="pricing-pill">Phổ biến nhất</span>
+      <!-- 3. Featured Architectural Projects -->
+      <section v-else-if="secId === 'projects' && home.visible.projects !== false" class="section home-sec-cream">
+        <div class="container">
+          <div class="section-head" v-reveal>
+            <div>
+              <span class="eyebrow">{{ home.projectsEyebrow }}</span>
+              <h2 class="section-title">{{ home.projectsTitle }}</h2>
+              <p class="section-desc">{{ home.projectsDesc }}</p>
             </div>
-            <h3>{{ pkg.name }}</h3>
-            <div class="pricing-rate">{{ pkg.priceLabel }}</div>
-            <p class="pricing-suit">{{ pkg.suitableFor }}</p>
+            <RouterLink :to="lp('/du-an')" class="btn btn--outline">
+              {{ t('ctaAllProjects') }} <ArrowUpRight :size="16" />
+            </RouterLink>
+          </div>
 
-            <ul class="pricing-features">
-              <li v-for="(feat, fIdx) in pkg.features" :key="fIdx">
-                <Check :size="15" />
-                <span>{{ feat }}</span>
-              </li>
-            </ul>
-
+          <div class="pill-group" style="margin-bottom: 30px" v-reveal="60">
             <button
               type="button"
-              class="btn"
-              :class="pkg.recommended ? 'btn--bronze' : 'btn--outline'"
-              style="width: 100%; margin-top: auto"
-              @click="selectPackageAndConsult(pkg)"
+              class="pill"
+              :class="{ 'is-active': activeProjectCat === 'all' }"
+              @click="activeProjectCat = 'all'"
             >
-              Nhận báo giá
+              {{ t('allLabel') }}
+            </button>
+            <button
+              v-for="cat in store.projectCategories"
+              :key="cat.id"
+              type="button"
+              class="pill"
+              :class="{ 'is-active': activeProjectCat === cat.slug }"
+              @click="activeProjectCat = cat.slug"
+            >
+              {{ field(cat, 'name') }}
             </button>
           </div>
+
+          <div class="grid-2">
+            <article
+              v-for="(prj, idx) in filteredProjects"
+              :key="prj.id"
+              class="arch-card"
+              v-reveal="(idx % 2) * 110"
+            >
+              <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="arch-card__media">
+                <img :src="prj.coverImage" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" />
+                <span class="arch-card__badge">{{ prj.categoryName }}</span>
+              </RouterLink>
+              <div class="arch-card__body">
+                <div class="arch-card__meta">
+                  <span v-if="prj.style">{{ prj.style }}</span>
+                  <span v-if="prj.area">· {{ prj.area }}</span>
+                  <span v-if="prj.location">· {{ prj.location }}</span>
+                </div>
+                <h3 class="arch-card__title">
+                  <RouterLink :to="lp(`/du-an/${prj.slug}`)">{{ field(prj, 'title') }}</RouterLink>
+                </h3>
+                <p class="arch-card__desc">{{ field(prj, 'summary') }}</p>
+                <div class="arch-card__foot">
+                  <span style="color: var(--ink-subtle)">{{ prj.scale || '' }}</span>
+                  <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="btn btn--ghost">
+                    {{ t('ctaViewProject') }} <ArrowRight :size="14" />
+                  </RouterLink>
+                </div>
+              </div>
+            </article>
+          </div>
         </div>
+      </section>
 
-        <!-- Interactive Architectural Fee Estimator -->
-        <div class="estimator-card" v-reveal="140">
-          <div class="estimator-left">
-            <span class="eyebrow">KHÁI TOÁN NHANH THEO DIỆN TÍCH</span>
-            <h3>Ước tính phí thiết kế cho công trình của bạn</h3>
-
-            <div class="estimator-controls">
-              <div class="est-group">
-                <label>Chọn gói thiết kế</label>
-                <div class="est-pkg-pills">
-                  <button
-                    v-for="pkg in designPackages"
-                    :key="pkg.id"
-                    type="button"
-                    class="est-pill"
-                    :class="{ 'is-active': selectedPkgId === pkg.id }"
-                    @click="selectedPkgId = pkg.id"
-                  >
-                    {{ pkg.name }}
-                  </button>
-                </div>
-              </div>
-
-              <div class="est-group">
-                <div class="est-area-head">
-                  <label for="ph47-area-range">Tổng diện tích sàn dự kiến</label>
-                  <div class="est-area-input-wrap">
-                    <input
-                      v-model.number="estimatedArea"
-                      type="number"
-                      min="40"
-                      max="2000"
-                      step="10"
-                      aria-label="Nhập diện tích sàn"
-                    />
-                    <span>m²</span>
-                  </div>
-                </div>
-                <input
-                  id="ph47-area-range"
-                  v-model.number="estimatedArea"
-                  type="range"
-                  min="50"
-                  max="600"
-                  step="10"
-                  class="est-slider"
-                />
-                <div class="est-scale">
-                  <span>50 m²</span>
-                  <span>200 m²</span>
-                  <span>400 m²</span>
-                  <span>600 m²</span>
-                </div>
-              </div>
+      <!-- 4. Featured Bespoke Interior Products -->
+      <section v-else-if="secId === 'products' && home.visible.products !== false" class="section home-sec-greige">
+        <div class="container">
+          <div class="section-head" v-reveal>
+            <div>
+              <span class="eyebrow">{{ home.productsEyebrow }}</span>
+              <h2 class="section-title">{{ home.productsTitle }}</h2>
+              <p class="section-desc">{{ home.productsDesc }}</p>
             </div>
+            <RouterLink :to="lp('/san-pham')" class="btn btn--outline">
+              {{ t('ctaAllProducts') }} <ArrowUpRight :size="16" />
+            </RouterLink>
           </div>
 
-          <div class="estimator-result">
-            <span class="est-res-kicker">PHÍ THIẾT KẾ DỰ KIẾN ({{ safeArea }} m²)</span>
-            <div class="est-res-price">{{ estimatedRangeText }}</div>
-            <p class="est-res-note">
-              Đơn giá áp dụng: <strong>{{ selectedPackage.priceLabel }}</strong>. Tặng ưu đãi chiết khấu trực tiếp khi ký hợp đồng thi công trọn gói.
-            </p>
+          <div class="grid-3">
+            <article
+              v-for="(prd, idx) in featuredProducts"
+              :key="prd.id"
+              class="arch-card"
+              v-reveal="(idx % 3) * 90"
+            >
+              <RouterLink :to="lp(`/san-pham/${prd.slug}`)" class="arch-card__media arch-card__media--square">
+                <img :src="prd.coverImage" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" />
+                <span class="arch-card__badge">{{ prd.categoryName }}</span>
+              </RouterLink>
+              <div class="arch-card__body">
+                <div class="arch-card__meta">
+                  <span v-if="prd.colorTone">{{ prd.colorTone }}</span>
+                </div>
+                <h3 class="arch-card__title">
+                  <RouterLink :to="lp(`/san-pham/${prd.slug}`)">{{ field(prd, 'name') }}</RouterLink>
+                </h3>
+                <p class="arch-card__desc">{{ field(prd, 'summary') }}</p>
+                <div class="arch-card__foot">
+                  <span class="price-tag">{{ formatPriceVnd(prd.price, prd.priceText, lang) }}</span>
+                  <RouterLink :to="lp(`/san-pham/${prd.slug}`)" class="btn btn--ghost">
+                    {{ t('ctaDetail') }} <ArrowRight :size="14" />
+                  </RouterLink>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Dark Luxury Contrast Block: Architectural Process -->
+      <section v-else-if="secId === 'process' && home.visible.process !== false" class="section section--dark process-section">
+        <ThreeArchCanvas v-if="home.process3dEnabled !== false" variant="dark" />
+        <div class="container process-inner">
+          <div class="section-head" v-reveal>
+            <div>
+              <span class="eyebrow">{{ home.processEyebrow }}</span>
+              <h2 class="section-title">{{ home.processTitle }}</h2>
+              <p class="section-desc">{{ home.processDesc }}</p>
+            </div>
             <button
               type="button"
               class="btn btn--bronze"
-              style="width: 100%"
-              @click="openEstimatorConsult"
+              @click="openConsultation(home.processCta || t('ctaConsult'))"
             >
-              Nhận báo giá cho {{ safeArea }} m² <ArrowRight :size="15" />
+              {{ home.processCta || t('ctaConsult') }} <ArrowRight :size="16" />
             </button>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- 6. Latest Blog Articles (Internal Link Bridge from Home -> Blog Silo) -->
-    <section class="section home-sec-cream">
-      <div class="container">
-        <div class="section-head" v-reveal>
-          <div>
-            <span class="eyebrow">CẨM NANG &amp; GÓC NHÌN KIẾN TRÚC</span>
-            <h2 class="section-title">Bài viết chuyên sâu mới nhất</h2>
-            <p class="section-desc">
-              Chia sẻ kinh nghiệm phối màu xám – đà – kem, chuẩn mực thiết kế biệt thự, phòng giám đốc và kiểm soát dự toán thực tế.
-            </p>
+          <div class="grid-4 process-grid">
+            <div
+              v-for="(step, idx) in homeProcessSteps"
+              :key="step.num || idx"
+              class="process-card"
+              v-reveal="idx * 90"
+            >
+              <span class="process-num">{{ step.num }}</span>
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.desc }}</p>
+            </div>
           </div>
-          <RouterLink to="/blog" class="btn btn--outline">
-            Đọc tất cả bài viết <ArrowUpRight :size="16" />
-          </RouterLink>
         </div>
+      </section>
 
-        <div class="grid-3">
-          <article
-            v-for="(post, idx) in latestPosts"
-            :key="post.ID"
-            class="arch-card"
-            v-reveal="idx * 95"
-          >
-            <RouterLink :to="`/blog/${post.Slug}`" class="arch-card__media">
-              <img :src="post.Featured_Image" :alt="post.Featured_Alt || post.Title" loading="lazy" />
-              <span class="arch-card__badge">{{ post.Category_Name }}</span>
-            </RouterLink>
-            <div class="arch-card__body">
-              <div class="arch-card__meta">
-                <span>{{ post.Author }}</span>
-                <span>· {{ formatDateVi(post.Published_at || post.Updated_at) }}</span>
-                <span>· ~{{ estimateReadingMinutes(post.Content_HTML) }} phút đọc</span>
+      <!-- 5.5 Fully Admin-Customizable Design Fee Schedule & Quick Estimator -->
+      <section
+        v-else-if="secId === 'pricing' && home.visible.pricing !== false && pricingConfig.enabled !== false && localizedPackages.length"
+        class="section home-sec-greige pricing-section"
+      >
+        <div class="container">
+          <div class="section-head" v-reveal>
+            <div>
+              <span class="eyebrow">{{ home.pricingEyebrow }}</span>
+              <h2 class="section-title">{{ home.pricingTitle }}</h2>
+              <p class="section-desc">{{ home.pricingDesc }}</p>
+            </div>
+            <button
+              type="button"
+              class="btn btn--outline"
+              @click="openConsultation(home.pricingTitle || t('ctaQuote'))"
+            >
+              {{ t('ctaQuote') }} <ArrowUpRight :size="16" />
+            </button>
+          </div>
+
+          <div :class="[pricingGridClass, 'pricing-grid']">
+            <div
+              v-for="(pkg, idx) in localizedPackages"
+              :key="pkg.id"
+              class="pricing-card"
+              :class="{ 'is-featured': pkg.recommended }"
+              v-reveal="idx * 90"
+            >
+              <div class="pricing-card__top">
+                <span class="pricing-code">{{ pkg.code }}</span>
+                <span v-if="pkg.recommended" class="pricing-pill">{{ t('popularBadge') }}</span>
               </div>
-              <h3 class="arch-card__title">
-                <RouterLink :to="`/blog/${post.Slug}`">{{ post.Title }}</RouterLink>
-              </h3>
-              <p class="arch-card__desc">{{ post.Excerpt }}</p>
-              <div class="arch-card__foot">
-                <RouterLink :to="`/blog/danh-muc/${post.Category_Slug}`" style="color: var(--ink-subtle)">
-                  {{ post.Category_Name }}
-                </RouterLink>
-                <RouterLink :to="`/blog/${post.Slug}`" class="btn btn--ghost">
-                  Đọc tiếp <ArrowRight :size="14" />
-                </RouterLink>
+              <h3>{{ pkg.name }}</h3>
+              <div class="pricing-rate">{{ pkg.priceLabel }}</div>
+              <p class="pricing-suit">{{ pkg.suitableFor }}</p>
+
+              <ul class="pricing-features">
+                <li v-for="(feat, fIdx) in pkg.features" :key="fIdx">
+                  <Check :size="15" />
+                  <span>{{ feat }}</span>
+                </li>
+              </ul>
+
+              <button
+                type="button"
+                class="btn"
+                :class="pkg.recommended ? 'btn--bronze' : 'btn--outline'"
+                style="width: 100%; margin-top: auto"
+                @click="selectPackageAndConsult(pkg)"
+              >
+                {{ t('ctaQuote') }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Architectural Fee Estimator (100% Configurable from Admin) -->
+          <div v-if="pricingConfig.estimatorEnabled !== false" class="estimator-card" v-reveal="140">
+            <div class="estimator-left">
+              <span class="eyebrow">{{ home.estimatorEyebrow }}</span>
+              <h3>{{ home.estimatorTitle }}</h3>
+
+              <div class="estimator-controls">
+                <div class="est-group">
+                  <label>{{ t('estChoosePkg') }}</label>
+                  <div class="est-pkg-pills">
+                    <button
+                      v-for="pkg in localizedPackages"
+                      :key="pkg.id"
+                      type="button"
+                      class="est-pill"
+                      :class="{ 'is-active': selectedPackage?.id === pkg.id }"
+                      @click="selectedPkgId = pkg.id"
+                    >
+                      {{ pkg.name }}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Optional Add-ons (Admin-configured) -->
+                <div v-if="activeAddons.length" class="est-group">
+                  <label>{{ t('estAddons') }}</label>
+                  <div class="est-addons">
+                    <button
+                      v-for="addon in activeAddons"
+                      :key="addon.id"
+                      type="button"
+                      class="est-addon-btn"
+                      :class="{ 'is-checked': selectedAddonIds.includes(addon.id) }"
+                      @click="toggleAddon(addon.id)"
+                    >
+                      <span class="est-addon-check">
+                        <Check v-if="selectedAddonIds.includes(addon.id)" :size="12" />
+                      </span>
+                      <span>{{ addon.label }}</span>
+                      <small>+{{ formatMoney(addon.rateAdd) }}/{{ pricingConfig.unit }}</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="est-group">
+                  <div class="est-area-head">
+                    <label for="ph47-area-range">{{ t('estAreaLabel') }}</label>
+                    <div class="est-area-input-wrap">
+                      <input
+                        v-model.number="estimatedArea"
+                        type="number"
+                        :min="Math.max(10, Math.round(pricingConfig.minArea / 2))"
+                        :max="Math.max(5000, pricingConfig.maxArea * 3)"
+                        :step="pricingConfig.step"
+                        :aria-label="t('estAreaLabel')"
+                      />
+                      <span>{{ pricingConfig.unit }}</span>
+                    </div>
+                  </div>
+                  <input
+                    id="ph47-area-range"
+                    v-model.number="estimatedArea"
+                    type="range"
+                    :min="pricingConfig.minArea"
+                    :max="pricingConfig.maxArea"
+                    :step="pricingConfig.step"
+                    class="est-slider"
+                  />
+                  <div class="est-scale">
+                    <span v-for="(tick, tIdx) in scaleTicks" :key="tIdx">{{ tick }} {{ pricingConfig.unit }}</span>
+                  </div>
+                </div>
               </div>
             </div>
-          </article>
-        </div>
-      </div>
-    </section>
 
-    <!-- 7. Closing Architectural CTA Band -->
-    <section class="cta-band">
-      <div class="container cta-band__inner" v-reveal>
-        <div>
-          <span class="eyebrow">BẮT ĐẦU CÔNG TRÌNH CỦA BẠN</span>
-          <h2>Bạn đang lên kế hoạch thiết kế kiến trúc hoặc nội thất?</h2>
-          <p>
-            Gửi yêu cầu diện tích và nhu cầu sử dụng — đội ngũ kiến trúc sư {{ store.settings.brandName }} sẽ tư vấn bố trí mặt bằng và khái toán sát thực tế.
-          </p>
+            <div class="estimator-result">
+              <span class="est-res-kicker">{{ t('estResultKicker') }} ({{ safeArea }} {{ pricingConfig.unit }})</span>
+              <div class="est-res-price">{{ estimatedRangeText }}</div>
+              <p class="est-res-note">
+                {{ t('estAppliedRate') }}: <strong>{{ selectedPackage?.priceLabel }}</strong>
+                <template v-if="addonsRateTotal > 0">
+                  (+{{ formatMoney(addonsRateTotal) }}/{{ pricingConfig.unit }})
+                </template>.
+                {{ home.estimatorNote }}
+              </p>
+              <button
+                type="button"
+                class="btn btn--bronze"
+                style="width: 100%"
+                @click="openEstimatorConsult"
+              >
+                {{ t('estBtnPrefix') }} {{ safeArea }} {{ pricingConfig.unit }} <ArrowRight :size="15" />
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="cta-band__actions">
-          <button
-            type="button"
-            class="btn btn--primary"
-            @click="openConsultation('Nhận khái toán Thiết kế & Thi công')"
-          >
-            Nhận tư vấn &amp; Khái toán <ArrowRight :size="16" />
-          </button>
-          <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`" class="btn btn--outline">
-            <Phone :size="16" /> {{ store.settings.hotline }}
-          </a>
+      </section>
+
+      <!-- 6. Latest Blog Articles -->
+      <section v-else-if="secId === 'blog' && home.visible.blog !== false" class="section home-sec-cream">
+        <div class="container">
+          <div class="section-head" v-reveal>
+            <div>
+              <span class="eyebrow">{{ home.blogEyebrow }}</span>
+              <h2 class="section-title">{{ home.blogTitle }}</h2>
+              <p class="section-desc">{{ home.blogDesc }}</p>
+            </div>
+            <RouterLink :to="lp('/blog')" class="btn btn--outline">
+              {{ t('ctaAllPosts') }} <ArrowUpRight :size="16" />
+            </RouterLink>
+          </div>
+
+          <div class="grid-3">
+            <article
+              v-for="(post, idx) in latestPosts"
+              :key="post.ID"
+              class="arch-card"
+              v-reveal="idx * 95"
+            >
+              <RouterLink :to="lp(`/blog/${post.Slug}`)" class="arch-card__media">
+                <img :src="post.Featured_Image" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" />
+                <span class="arch-card__badge">{{ post.Category_Name }}</span>
+              </RouterLink>
+              <div class="arch-card__body">
+                <div class="arch-card__meta">
+                  <span>{{ post.Author }}</span>
+                  <span>· {{ formatDateVi(post.Published_at || post.Updated_at) }}</span>
+                  <span>· ~{{ estimateReadingMinutes(field(post, 'Content_HTML')) }} {{ t('readMin') }}</span>
+                </div>
+                <h3 class="arch-card__title">
+                  <RouterLink :to="lp(`/blog/${post.Slug}`)">{{ field(post, 'Title') }}</RouterLink>
+                </h3>
+                <p class="arch-card__desc">{{ field(post, 'Excerpt') }}</p>
+                <div class="arch-card__foot">
+                  <RouterLink :to="lp(`/blog/danh-muc/${post.Category_Slug}`)" style="color: var(--ink-subtle)">
+                    {{ post.Category_Name }}
+                  </RouterLink>
+                  <RouterLink :to="lp(`/blog/${post.Slug}`)" class="btn btn--ghost">
+                    {{ t('ctaReadMore') }} <ArrowRight :size="14" />
+                  </RouterLink>
+                </div>
+              </div>
+            </article>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <!-- 7. Closing Architectural CTA Band -->
+      <section v-else-if="secId === 'cta' && home.visible.cta !== false" class="cta-band">
+        <div class="container cta-band__inner" v-reveal>
+          <div>
+            <span class="eyebrow">{{ home.ctaEyebrow }}</span>
+            <h2>{{ home.ctaTitle }}</h2>
+            <p>{{ home.ctaDesc }}</p>
+          </div>
+          <div class="cta-band__actions">
+            <button
+              type="button"
+              class="btn btn--primary"
+              @click="openConsultation(home.ctaBtn || t('ctaConsult'))"
+            >
+              {{ home.ctaBtn || t('ctaConsult') }} <ArrowRight :size="16" />
+            </button>
+            <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`" class="btn btn--outline">
+              <Phone :size="16" /> {{ store.settings.hotline }}
+            </a>
+          </div>
+        </div>
+      </section>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watchEffect } from 'vue'
+import { ref, computed, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowRight, ArrowUpRight, Phone, Check } from 'lucide-vue-next'
 import ThreeArchCanvas from '../components/ThreeArchCanvas.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
+import { useI18n } from '../composables/useI18n.js'
 import {
   buildHomeJsonLd,
   formatPriceVnd,
   formatDateVi,
   estimateReadingMinutes,
 } from '../../shared/blogSeo.js'
-import { DEFAULT_SITE_SETTINGS } from '../../shared/siteDefaults.js'
+import { DEFAULT_HOME_SECTION_ORDER } from '../../shared/i18n.js'
 
 const store = useSiteStore()
-const activeProjectCat = ref('all')
+const { lang, pageContent, pricingConfig, t, lp, field } = useI18n()
 
-const designPackages = computed(() =>
-  Array.isArray(store.settings.designPackages) && store.settings.designPackages.length
-    ? store.settings.designPackages
-    : DEFAULT_SITE_SETTINGS.designPackages,
+const activeProjectCat = ref('all')
+const home = computed(() => pageContent.value.home)
+
+const orderedSections = computed(() => {
+  const custom = Array.isArray(home.value?.sectionOrder) ? home.value.sectionOrder : []
+  const valid = custom.filter((id) => DEFAULT_HOME_SECTION_ORDER.includes(id))
+  for (const id of DEFAULT_HOME_SECTION_ORDER) {
+    if (!valid.includes(id)) valid.push(id)
+  }
+  return valid
+})
+
+const homeStats = computed(() => (Array.isArray(home.value?.stats) ? home.value.stats : []))
+const homeProcessSteps = computed(() =>
+  Array.isArray(home.value?.processSteps) ? home.value.processSteps : [],
 )
 
-const selectedPkgId = ref('pkg-standard')
-const estimatedArea = ref(200)
+// Localized Packages & Add-ons driven 100% by Admin Pricing Config
+const localizedPackages = computed(() => {
+  const list = Array.isArray(pricingConfig.value.packages) ? pricingConfig.value.packages : []
+  return list.map((pkg, idx) => {
+    const tr = lang.value !== 'vi' ? pkg.translations?.[lang.value] : null
+    const trFeats = Array.isArray(tr?.features) && tr.features.filter(Boolean).length ? tr.features : null
+    return {
+      ...pkg,
+      code: pkg.code || String(idx + 1).padStart(2, '0'),
+      name: (tr?.name && String(tr.name).trim()) || pkg.name || '',
+      priceLabel: (tr?.priceLabel && String(tr.priceLabel).trim()) || pkg.priceLabel || '',
+      suitableFor: (tr?.suitableFor && String(tr.suitableFor).trim()) || pkg.suitableFor || '',
+      features: trFeats || (Array.isArray(pkg.features) ? pkg.features : []),
+    }
+  })
+})
+
+const pricingGridClass = computed(() => {
+  const n = localizedPackages.value.length
+  if (n === 1) return 'grid-1-center'
+  if (n === 2) return 'grid-2'
+  if (n === 4) return 'grid-4'
+  return 'grid-3'
+})
+
+const activeAddons = computed(() => {
+  const list = Array.isArray(pricingConfig.value.addons) ? pricingConfig.value.addons : []
+  return list
+    .filter((a) => a && a.enabled !== false)
+    .map((a) => {
+      const tr = lang.value !== 'vi' ? a.translations?.[lang.value] : null
+      return {
+        ...a,
+        label: (tr?.label && String(tr.label).trim()) || a.label || '',
+        rateAdd: Number(a.rateAdd) || 0,
+      }
+    })
+})
+
+const selectedPkgId = ref('')
+const selectedAddonIds = ref([])
+const estimatedArea = ref(pricingConfig.value.defaultArea || 200)
+
+watch(
+  () => pricingConfig.value.defaultArea,
+  (val) => {
+    if (Number(val) > 0) estimatedArea.value = Number(val)
+  },
+)
+
+watch(
+  localizedPackages,
+  (list) => {
+    if (!list.length) return
+    if (!list.some((p) => p.id === selectedPkgId.value)) {
+      const rec = list.find((p) => p.recommended) || list[0]
+      selectedPkgId.value = rec.id
+    }
+  },
+  { immediate: true },
+)
 
 const selectedPackage = computed(
-  () => designPackages.value.find((p) => p.id === selectedPkgId.value) || designPackages.value[0],
+  () => localizedPackages.value.find((p) => p.id === selectedPkgId.value) || localizedPackages.value[0] || null,
+)
+
+function toggleAddon(id) {
+  const idx = selectedAddonIds.value.indexOf(id)
+  if (idx >= 0) selectedAddonIds.value.splice(idx, 1)
+  else selectedAddonIds.value.push(id)
+}
+
+const addonsRateTotal = computed(() =>
+  activeAddons.value
+    .filter((a) => selectedAddonIds.value.includes(a.id))
+    .reduce((sum, a) => sum + (Number(a.rateAdd) || 0), 0),
 )
 
 const safeArea = computed(() => {
+  const minVal = Math.max(10, Math.round((pricingConfig.value.minArea || 50) / 2))
+  const maxVal = Math.max(5000, (pricingConfig.value.maxArea || 600) * 3)
   const n = Number(estimatedArea.value)
-  if (!n || Number.isNaN(n) || n < 20) return 100
-  return Math.min(5000, Math.round(n))
+  if (!n || Number.isNaN(n) || n < minVal) return pricingConfig.value.defaultArea || 100
+  return Math.min(maxVal, Math.round(n))
 })
 
-function formatShortVnd(amount) {
-  return `${Math.round(amount).toLocaleString('vi-VN')} ₫`
+const scaleTicks = computed(() => {
+  const min = Number(pricingConfig.value.minArea) || 50
+  const max = Number(pricingConfig.value.maxArea) || 600
+  const step = Number(pricingConfig.value.step) || 10
+  if (max <= min) return [min]
+  const t1 = Math.round((min + (max - min) / 3) / step) * step
+  const t2 = Math.round((min + ((max - min) * 2) / 3) / step) * step
+  return [min, t1, t2, max]
+})
+
+function formatMoney(amount) {
+  const suffix = pricingConfig.value.currencySuffix || '₫'
+  return `${Math.round(Number(amount) || 0).toLocaleString('vi-VN')} ${suffix}`
 }
 
 const estimatedRangeText = computed(() => {
   const pkg = selectedPackage.value
-  if (!pkg) return '100.000 – 200.000 ₫ / m²'
-  const minVal = safeArea.value * (Number(pkg.minRate) || 100000)
-  const maxVal = safeArea.value * (Number(pkg.maxRate) || 200000)
-  return `${formatShortVnd(minVal)} – ${formatShortVnd(maxVal)}`
+  if (!pkg) return ''
+  const baseMin = Number(pkg.minRate) || 0
+  const baseMax = Number(pkg.maxRate) || baseMin
+  const minVal = safeArea.value * (baseMin + addonsRateTotal.value)
+  const maxVal = safeArea.value * (baseMax + addonsRateTotal.value)
+  if (minVal === maxVal) return formatMoney(minVal)
+  return `${formatMoney(minVal)} – ${formatMoney(maxVal)}`
 })
 
 function selectPackageAndConsult(pkg) {
-  openConsultation(`Nhận báo giá gói ${pkg.name} (${pkg.priceLabel})`)
+  openConsultation(`${t('ctaQuote')}: ${pkg.name} (${pkg.priceLabel})`)
 }
 
 function openEstimatorConsult() {
   const pkg = selectedPackage.value
+  const checkedNames = activeAddons.value
+    .filter((a) => selectedAddonIds.value.includes(a.id))
+    .map((a) => a.label)
+  const addonPart = checkedNames.length ? ` + ${checkedNames.join(', ')}` : ''
   openConsultation(
-    `Khái toán gói ${pkg?.name || 'Thiết kế'} — Diện tích ${safeArea.value}m² (${estimatedRangeText.value})`,
+    `${pkg?.name || t('ctaQuote')}${addonPart} — ${safeArea.value} ${pricingConfig.value.unit} (${estimatedRangeText.value})`,
   )
 }
 
@@ -492,59 +611,41 @@ const publishedProjects = computed(() =>
 )
 
 const filteredProjects = computed(() => {
+  const limit = Number(home.value?.projectsLimit) > 0 ? Number(home.value.projectsLimit) : 6
   const list =
     activeProjectCat.value === 'all'
       ? publishedProjects.value
       : publishedProjects.value.filter((p) => p.categorySlug === activeProjectCat.value)
-  return list.slice(0, 6)
+  return list.slice(0, limit)
 })
 
 const featuredProducts = computed(() => {
+  const limit = Number(home.value?.productsLimit) > 0 ? Number(home.value.productsLimit) : 6
   const list = store.products.filter((p) => p.status !== 'draft' && p.status !== 'hidden')
   const feat = list.filter((p) => p.featured)
-  return (feat.length >= 3 ? feat : list).slice(0, 6)
+  return (feat.length >= 3 ? feat : list).slice(0, limit)
 })
 
 const latestPosts = computed(() =>
   store.blogPosts.filter((p) => p.Status === 'published').slice(0, 3),
 )
 
-const processSteps = [
-  {
-    num: '01',
-    title: 'Khảo sát & Tư duy Mặt bằng',
-    desc: 'Đo đạc hiện trạng, phân tích hướng nắng gió, thói quen sinh hoạt và bài toán ngân sách của từng gia chủ.',
-  },
-  {
-    num: '02',
-    title: 'Concept 3D & Material Board',
-    desc: 'Thiết kế phối cảnh sắc nét kết hợp trình mẫu đá, gỗ, vải và kim loại thực tế dưới ánh sáng công trình.',
-  },
-  {
-    num: '03',
-    title: 'Hồ sơ Kỹ thuật & Xưởng CNC',
-    desc: 'Triển khai đầy đủ bản vẽ kiến trúc, kết cấu, điện nước MEP và gia công đồ gỗ may đo chuẩn milimet.',
-  },
-  {
-    num: '04',
-    title: 'Thi công & Giám sát Tác giả',
-    desc: 'Kiến trúc sư đồng hành kiểm soát từng chi tiết hoàn thiện đến ngày bàn giao chìa khóa trao tay.',
-  },
-]
-
-function prjFallbackAlt(prd) {
-  return `${prd.name} — Sản phẩm nội thất may đo PH_47 DESIGN`
-}
-
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)
+  const title =
+    lang.value === 'vi'
+      ? store.settings.seoTitle
+      : `${store.settings.brandName} — ${home.value.heroTitle}`
+  const description =
+    lang.value === 'vi' ? store.settings.seoDescription : home.value.heroSubtitle
   applyPageHead({
-    title: store.settings.seoTitle,
-    description: store.settings.seoDescription,
-    canonicalPath: '/',
+    title,
+    description,
+    basePath: '/',
+    lang: lang.value,
     image: store.settings.heroImage || store.settings.defaultShareImage,
     settings: store.settings,
-    jsonLd: buildHomeJsonLd(store.settings, origin),
+    jsonLd: buildHomeJsonLd(store.settings, origin, lang.value),
   })
 })
 </script>
@@ -688,7 +789,6 @@ watchEffect(() => {
   }
 }
 
-/* Metrics Architectural Ledger */
 .metrics-bar {
   position: relative;
   z-index: 1;
@@ -698,7 +798,6 @@ watchEffect(() => {
   padding: 42px 0;
 }
 
-/* Editorial Atelier Manifesto */
 .manifesto-band {
   position: relative;
   z-index: 1;
@@ -730,11 +829,6 @@ watchEffect(() => {
   font-weight: 500;
   line-height: 1.45;
   color: var(--navy);
-}
-
-.manifesto-quote em {
-  color: var(--taupe);
-  font-style: italic;
 }
 
 .manifesto-rule {
@@ -793,7 +887,6 @@ watchEffect(() => {
   color: var(--ink-muted);
 }
 
-/* Process dark section with Three.js backdrop */
 .process-section {
   position: relative;
   z-index: 2;
@@ -831,7 +924,25 @@ watchEffect(() => {
   margin-bottom: 14px;
 }
 
-/* Pricing & Quick Area Estimator */
+.process-card h3 {
+  font-size: 1.3rem;
+  margin-bottom: 10px;
+}
+
+.process-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-on-dark-muted);
+  line-height: 1.7;
+}
+
+.grid-1-center {
+  display: grid;
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
+  gap: 24px;
+}
+
 .pricing-card {
   padding: 32px 26px;
   background: rgba(250, 247, 242, 0.96);
@@ -949,7 +1060,6 @@ watchEffect(() => {
   color: var(--bronze-bright);
 }
 
-/* Interactive Estimator Ledger */
 .estimator-card {
   margin-top: 34px;
   padding: 34px 32px;
@@ -983,7 +1093,8 @@ watchEffect(() => {
   margin-bottom: 10px;
 }
 
-.est-pkg-pills {
+.est-pkg-pills,
+.est-addons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1005,6 +1116,49 @@ watchEffect(() => {
   background: var(--navy);
   color: var(--ink-on-dark);
   border-color: var(--navy);
+}
+
+.est-addon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-cream);
+  color: var(--navy);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.est-addon-btn small {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  color: var(--taupe);
+}
+
+.est-addon-check {
+  width: 17px;
+  height: 17px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.est-addon-btn.is-checked {
+  border-color: var(--bronze);
+  background: rgba(184, 142, 92, 0.12);
+}
+
+.est-addon-btn.is-checked .est-addon-check {
+  background: var(--bronze);
+  border-color: var(--bronze);
 }
 
 .est-area-head {
@@ -1097,19 +1251,6 @@ watchEffect(() => {
   line-height: 1.65;
 }
 
-.process-card h3 {
-  font-size: 1.3rem;
-  margin-bottom: 10px;
-}
-
-.process-card p {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--ink-on-dark-muted);
-  line-height: 1.7;
-}
-
-/* Closing CTA */
 .cta-band {
   position: relative;
   z-index: 1;

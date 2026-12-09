@@ -106,6 +106,16 @@
         </button>
       </div>
 
+      <!-- ================= TAB 0A: PAGE CONTENT CMS (6 LANGUAGES) ================= -->
+      <section v-if="activeTab === 'pages'">
+        <AdminPagesPanel :settings="settingsForm" :saving="saving" @save="submitSettings" />
+      </section>
+
+      <!-- ================= TAB 0B: PRICING & AREA ESTIMATOR ================= -->
+      <section v-if="activeTab === 'pricing'">
+        <AdminPricingPanel :settings="settingsForm" :saving="saving" @save="submitSettings" />
+      </section>
+
       <!-- ================= TAB 1: PRODUCTS ================= -->
       <section v-if="activeTab === 'products'">
         <div v-if="!editingProduct">
@@ -300,6 +310,8 @@
               </div>
             </div>
           </div>
+
+          <AdminTranslationsBox :entity="editingProduct" :fields="PRODUCT_TR_FIELDS" />
         </div>
       </section>
 
@@ -480,6 +492,8 @@
               </div>
             </div>
           </div>
+
+          <AdminTranslationsBox :entity="editingProject" :fields="PROJECT_TR_FIELDS" />
         </div>
       </section>
 
@@ -703,6 +717,8 @@
                 </div>
               </div>
             </div>
+
+            <AdminTranslationsBox :entity="editingPost" :fields="BLOG_TR_FIELDS" />
           </div>
 
           <BlogSeoSidebar :post="editingPost" :origin="effectiveOrigin" />
@@ -958,62 +974,22 @@
             <input v-model="settingsForm.designPricingRange" placeholder="100.000 – 200.000 ₫ / m²" />
           </div>
 
-          <!-- 3-Tier Design Packages Editor (powers Homepage Pricing Cards & Area Estimator) -->
+          <!-- Quick Shortcuts to Modular CMS & Pricing Tabs -->
           <div class="sub-card" style="margin-bottom: 22px">
-            <div class="sub-card__head">
+            <div class="sub-card__head" style="margin-bottom: 0">
               <div>
-                <h4>Bảng 3 Gói Đơn giá Thiết kế &amp; Công cụ Khái toán theo m² (Trang chủ)</h4>
+                <h4>Quản lý Bảng giá, Thanh kéo Khái toán &amp; Nội dung từng Trang (6 Ngôn ngữ)</h4>
                 <small style="color: var(--ink-subtle)">
-                  Thanh kéo khái toán trên trang chủ sẽ tự động lấy Đơn giá tối thiểu &amp; tối đa (VNĐ/m²) ở đây để nhân với diện tích sàn khách nhập.
+                  Đã tách riêng thành 2 mục chuyên dụng ở thanh bên trái để chỉnh chi tiết hơn.
                 </small>
               </div>
-            </div>
-
-            <div class="pkg-edit-grid">
-              <div v-for="(pkg, idx) in settingsForm.designPackages" :key="pkg.id || idx" class="pkg-edit-card">
-                <div class="pkg-edit-head">
-                  <strong>Gói {{ pkg.code || `0${idx + 1}` }}</strong>
-                  <label class="toggle-inline" style="margin-right: 0">
-                    <input
-                      type="radio"
-                      name="recommendedPkg"
-                      :checked="pkg.recommended"
-                      style="width: auto"
-                      @change="setRecommendedPkg(idx)"
-                    />
-                    Phổ biến nhất
-                  </label>
-                </div>
-                <div class="field">
-                  <label>Tên gói thiết kế</label>
-                  <input v-model="pkg.name" />
-                </div>
-                <div class="field">
-                  <label>Nhãn giá hiển thị</label>
-                  <input v-model="pkg.priceLabel" placeholder="140.000 – 160.000 ₫ / m²" />
-                </div>
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Giá Min (₫/m²)</label>
-                    <input v-model.number="pkg.minRate" type="number" step="5000" min="0" />
-                  </div>
-                  <div class="field">
-                    <label>Giá Max (₫/m²)</label>
-                    <input v-model.number="pkg.maxRate" type="number" step="5000" min="0" />
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Phù hợp công trình</label>
-                  <input v-model="pkg.suitableFor" />
-                </div>
-                <div class="field" style="margin-bottom: 0">
-                  <label>Quyền lợi (mỗi dòng 1 ý)</label>
-                  <textarea
-                    :value="(pkg.features || []).join('\n')"
-                    rows="4"
-                    @input="pkg.features = $event.target.value.split(/\r?\n/).filter(Boolean)"
-                  ></textarea>
-                </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn--outline btn--sm" @click="switchTab('pages')">
+                  Mở Nội dung Trang
+                </button>
+                <button type="button" class="btn btn--primary btn--sm" @click="switchTab('pricing')">
+                  Mở Bảng giá &amp; Khái toán
+                </button>
               </div>
             </div>
           </div>
@@ -1027,12 +1003,12 @@
             <textarea v-model="settingsForm.seoDescription" rows="2"></textarea>
           </div>
           <div class="field">
-            <label>Tiêu đề lớn Hero Trang chủ (H1)</label>
-            <input v-model="settingsForm.heroTitle" />
+            <label>Tiêu đề lớn Hero Trang chủ (H1 — Tiếng Việt)</label>
+            <input v-model="settingsForm.pageContent.vi.home.heroTitle" />
           </div>
           <div class="field">
-            <label>Mô tả phụ Hero Trang chủ</label>
-            <textarea v-model="settingsForm.heroSubtitle" rows="2"></textarea>
+            <label>Mô tả phụ Hero Trang chủ (Tiếng Việt)</label>
+            <textarea v-model="settingsForm.pageContent.vi.home.heroSubtitle" rows="2"></textarea>
           </div>
 
           <MultiImageUploader
@@ -1065,6 +1041,8 @@ import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import {
+  LayoutDashboard,
+  Calculator,
   Package,
   Building2,
   FileText,
@@ -1085,6 +1063,13 @@ import BrandLogo from '../components/BrandLogo.vue'
 import MultiImageUploader from '../components/MultiImageUploader.vue'
 import VideoUploader from '../components/VideoUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
+import AdminPagesPanel from '../components/AdminPagesPanel.vue'
+import AdminPricingPanel from '../components/AdminPricingPanel.vue'
+import AdminTranslationsBox from '../components/AdminTranslationsBox.vue'
+import {
+  DEFAULT_PAGE_CONTENT_BY_LANG,
+  getResolvedPricingConfig,
+} from '../../shared/i18n.js'
 import {
   useSiteStore,
   loadCmsData,
@@ -1129,16 +1114,71 @@ const toast = reactive({ text: '', type: 'ok' })
 const editingProduct = ref(null)
 const editingProject = ref(null)
 const editingPost = ref(null)
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj))
+}
+
 function clonePackages(list) {
   const src =
     Array.isArray(list) && list.length ? list : DEFAULT_SITE_SETTINGS.designPackages
-  return src.map((p) => ({ ...p, features: Array.isArray(p.features) ? [...p.features] : [] }))
+  return src.map((p) => ({
+    ...deepClone(p),
+    features: Array.isArray(p.features) ? [...p.features] : [],
+  }))
 }
+
+function buildPricingClone(val) {
+  const resolved = getResolvedPricingConfig(val || {})
+  return deepClone(resolved)
+}
+
+function buildPageContentClone(val) {
+  const base = deepClone(DEFAULT_PAGE_CONTENT_BY_LANG)
+  const saved = val?.pageContent
+  if (saved && typeof saved === 'object') {
+    for (const [langCode, pages] of Object.entries(saved)) {
+      if (!base[langCode]) base[langCode] = {}
+      if (pages && typeof pages === 'object') {
+        for (const [pKey, pVal] of Object.entries(pages)) {
+          base[langCode][pKey] = { ...(base[langCode][pKey] || {}), ...deepClone(pVal) }
+        }
+      }
+    }
+  }
+  return base
+}
+
+const PRODUCT_TR_FIELDS = [
+  { key: 'name', label: 'Tên sản phẩm', type: 'input' },
+  { key: 'material', label: 'Chất liệu & Hoàn thiện', type: 'input' },
+  { key: 'summary', label: 'Tóm tắt ngắn (Card)', type: 'textarea', rows: 2 },
+  { key: 'descriptionHtml', label: 'Mô tả chi tiết (HTML)', type: 'html', rows: 5 },
+  { key: 'seoTitle', label: 'SEO Title', type: 'input' },
+  { key: 'seoDescription', label: 'SEO Meta Description', type: 'textarea', rows: 2 },
+]
+
+const PROJECT_TR_FIELDS = [
+  { key: 'title', label: 'Tên dự án', type: 'input' },
+  { key: 'summary', label: 'Tóm tắt dự án', type: 'textarea', rows: 2 },
+  { key: 'descriptionHtml', label: 'Thuyết minh chi tiết (HTML)', type: 'html', rows: 5 },
+  { key: 'seoTitle', label: 'SEO Title', type: 'input' },
+  { key: 'seoDescription', label: 'SEO Meta Description', type: 'textarea', rows: 2 },
+]
+
+const BLOG_TR_FIELDS = [
+  { key: 'Title', label: 'Tiêu đề H1 bài viết', type: 'input' },
+  { key: 'Excerpt', label: 'Tóm tắt Excerpt', type: 'textarea', rows: 2 },
+  { key: 'Content_HTML', label: 'Nội dung bài viết (HTML)', type: 'html', rows: 7 },
+  { key: 'SEO_Title', label: 'SEO Title', type: 'input' },
+  { key: 'SEO_Description', label: 'SEO Meta Description', type: 'textarea', rows: 2 },
+]
 
 const settingsForm = reactive({
   ...store.settings,
   socialLinks: getActiveSocialLinks(store.settings).map((x) => ({ ...x })),
   designPackages: clonePackages(store.settings.designPackages),
+  pricingConfig: buildPricingClone(store.settings),
+  pageContent: buildPageContentClone(store.settings),
 })
 
 const newProdCat = reactive({ name: '', description: '' })
@@ -1146,6 +1186,8 @@ const newProjCat = reactive({ name: '', description: '' })
 const newBlogCat = reactive({ Name: '', Description: '' })
 
 const contentTabs = computed(() => [
+  { id: 'pages', label: 'Nội dung Trang', icon: LayoutDashboard },
+  { id: 'pricing', label: 'Bảng giá & Khái toán', icon: Calculator },
   { id: 'products', label: 'Sản phẩm', icon: Package, count: store.products.length },
   { id: 'projects', label: 'Dự án', icon: Building2, count: store.projects.length },
   { id: 'blog', label: 'Blog SEO', icon: FileText, count: store.blogPosts.length },
@@ -1168,13 +1210,9 @@ function syncSettingsForm(val) {
     : getActiveSocialLinks(val || {}).map((x) => ({ ...x }))
   Object.assign(settingsForm, val || {}, {
     socialLinks: socialList,
-    designPackages: clonePackages(val?.designPackages),
-  })
-}
-
-function setRecommendedPkg(activeIdx) {
-  settingsForm.designPackages.forEach((p, i) => {
-    p.recommended = i === activeIdx
+    designPackages: clonePackages(val?.pricingConfig?.packages || val?.designPackages),
+    pricingConfig: buildPricingClone(val),
+    pageContent: buildPageContentClone(val),
   })
 }
 
@@ -1196,7 +1234,7 @@ function switchTab(id) {
   editingPost.value = null
   router.replace(`/admin/${id}`)
   if (id === 'leads') refreshLeads()
-  if (id === 'settings' || id === 'contact') syncSettingsForm(store.settings)
+  if (['settings', 'contact', 'pages', 'pricing'].includes(id)) syncSettingsForm(store.settings)
 }
 
 watch(
@@ -1276,6 +1314,7 @@ function openNewProduct() {
     descriptionHtml: '',
     seoTitle: '',
     seoDescription: '',
+    translations: {},
   }
 }
 
@@ -1285,7 +1324,11 @@ function editProduct(prd) {
     : prd.coverImage
       ? [{ url: prd.coverImage, alt: prd.coverAlt || prd.name }]
       : []
-  editingProduct.value = { ...prd, images: imgs }
+  editingProduct.value = {
+    ...prd,
+    images: imgs,
+    translations: prd.translations ? deepClone(prd.translations) : {},
+  }
 }
 
 function autoSlugProduct() {
@@ -1367,6 +1410,7 @@ function openNewProject() {
     descriptionHtml: '',
     seoTitle: '',
     seoDescription: '',
+    translations: {},
   }
 }
 
@@ -1376,7 +1420,11 @@ function editProject(prj) {
     : prj.coverImage
       ? [{ url: prj.coverImage, alt: prj.coverAlt || prj.title }]
       : []
-  editingProject.value = { ...prj, images: imgs }
+  editingProject.value = {
+    ...prj,
+    images: imgs,
+    translations: prj.translations ? deepClone(prj.translations) : {},
+  }
 }
 
 function autoSlugProject() {
@@ -1472,6 +1520,7 @@ function openNewPost() {
     TOC_Title: 'Mục lục bài viết',
     Pinned: false,
     SEO_Score: 0,
+    translations: {},
   }
 }
 
@@ -1479,6 +1528,7 @@ function editPost(post) {
   editingPost.value = {
     ...post,
     FAQ_Items: Array.isArray(post.FAQ_Items) ? post.FAQ_Items.map((x) => ({ ...x })) : [],
+    translations: post.translations ? deepClone(post.translations) : {},
   }
 }
 
@@ -1658,31 +1708,63 @@ async function submitSettings() {
       }))
       .filter((x) => x.url)
 
-    const cleanedPackages = (settingsForm.designPackages || []).map((p, i) => ({
+    const rawPricing = settingsForm.pricingConfig || buildPricingClone(settingsForm)
+    const cleanedPackages = (rawPricing.packages || []).map((p, i) => ({
       id: p.id || `pkg-${i + 1}`,
-      code: p.code || `0${i + 1}`,
+      code: p.code || String(i + 1).padStart(2, '0'),
       name: String(p.name || '').trim(),
       priceLabel: String(p.priceLabel || '').trim(),
-      minRate: Number(p.minRate) || 100000,
-      maxRate: Number(p.maxRate) || 200000,
+      minRate: Number(p.minRate) || 0,
+      maxRate: Number(p.maxRate) || Number(p.minRate) || 0,
       recommended: Boolean(p.recommended),
       suitableFor: String(p.suitableFor || '').trim(),
       features: Array.isArray(p.features)
         ? p.features.map((f) => String(f || '').trim()).filter(Boolean)
         : [],
+      translations: p.translations ? deepClone(p.translations) : {},
     }))
+
+    const cleanedAddons = (rawPricing.addons || []).map((a, i) => ({
+      id: a.id || `addon-${i + 1}`,
+      enabled: a.enabled !== false,
+      rateAdd: Number(a.rateAdd) || 0,
+      label: String(a.label || '').trim(),
+      translations: a.translations ? deepClone(a.translations) : {},
+    }))
+
+    const cleanedPricingConfig = {
+      enabled: rawPricing.enabled !== false,
+      estimatorEnabled: rawPricing.estimatorEnabled !== false,
+      minArea: Number(rawPricing.minArea) > 0 ? Number(rawPricing.minArea) : 50,
+      maxArea: Number(rawPricing.maxArea) > 0 ? Number(rawPricing.maxArea) : 600,
+      step: Number(rawPricing.step) > 0 ? Number(rawPricing.step) : 10,
+      defaultArea: Number(rawPricing.defaultArea) > 0 ? Number(rawPricing.defaultArea) : 200,
+      unit: String(rawPricing.unit || 'm²').trim() || 'm²',
+      currencySuffix: String(rawPricing.currencySuffix || '₫').trim() || '₫',
+      packages: cleanedPackages,
+      addons: cleanedAddons,
+    }
+
+    const cleanedPageContent = settingsForm.pageContent ? deepClone(settingsForm.pageContent) : {}
+    const viHome = cleanedPageContent?.vi?.home
 
     const zaloEntry = cleanedLinks.find((x) => x.platform === 'zalo' && x.enabled)
     const payload = {
       ...settingsForm,
+      heroEyebrow: viHome?.heroEyebrow || settingsForm.heroEyebrow,
+      heroTitle: viHome?.heroTitle || settingsForm.heroTitle,
+      heroSubtitle: viHome?.heroSubtitle || settingsForm.heroSubtitle,
+      stats: Array.isArray(viHome?.stats) && viHome.stats.length ? viHome.stats : settingsForm.stats,
       mapEmbedUrl: extractEmbedSrc(settingsForm.mapEmbedUrl || ''),
       zaloUrl: zaloEntry?.url || settingsForm.zaloUrl || '',
       socialLinks: cleanedLinks,
       designPackages: cleanedPackages,
+      pricingConfig: cleanedPricingConfig,
+      pageContent: cleanedPageContent,
     }
     await saveSettings(payload)
     syncSettingsForm(store.settings)
-    notify('Đã lưu cấu hình liên hệ, bản đồ & thương hiệu!')
+    notify('Đã lưu cấu hình website thành công!')
   } catch (err) {
     notify('Lỗi lưu cài đặt: ' + err?.message, 'err')
   } finally {

@@ -3,28 +3,27 @@
     <section class="product-top">
       <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <RouterLink to="/">Trang chủ</RouterLink>
+          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
-          <RouterLink to="/san-pham">Sản phẩm</RouterLink>
+          <RouterLink :to="lp('/san-pham')">{{ t('navProducts') }}</RouterLink>
           <template v-if="product.categorySlug">
             <span class="sep">›</span>
-            <RouterLink :to="`/san-pham/danh-muc/${product.categorySlug}`">{{ product.categoryName }}</RouterLink>
+            <RouterLink :to="lp(`/san-pham/danh-muc/${product.categorySlug}`)">{{ product.categoryName }}</RouterLink>
           </template>
           <span class="sep">›</span>
-          <span>{{ product.name }}</span>
+          <span>{{ field(product, 'name') }}</span>
         </nav>
 
         <div class="product-hero-grid">
-          <!-- Left: Gallery -->
           <div>
             <div class="product-stage" @click="openLightbox(activeImgIdx)">
               <img
                 :src="galleryImages[activeImgIdx]?.url"
-                :alt="galleryImages[activeImgIdx]?.alt || product.name"
+                :alt="galleryImages[activeImgIdx]?.alt || field(product, 'name')"
                 loading="eager"
                 fetchpriority="high"
               />
-              <span class="zoom-hint"><Maximize2 :size="15" /> Xem ảnh lớn</span>
+              <span class="zoom-hint"><Maximize2 :size="15" /> {{ t('zoomHint') }}</span>
             </div>
 
             <div v-if="galleryImages.length > 1" class="product-thumbs">
@@ -36,37 +35,36 @@
                 :class="{ 'is-active': i === activeImgIdx }"
                 @click="activeImgIdx = i"
               >
-                <img :src="img.url" :alt="img.alt || product.name" loading="lazy" />
+                <img :src="img.url" :alt="img.alt || field(product, 'name')" loading="lazy" />
               </button>
             </div>
           </div>
 
-          <!-- Right: Info & Order/Quote -->
           <div class="product-info">
             <div class="product-badges">
               <span class="badge badge--muted">{{ product.categoryName }}</span>
-              <span v-if="product.sku" class="sku-text">Mã: {{ product.sku }}</span>
+              <span v-if="product.sku" class="sku-text">SKU: {{ product.sku }}</span>
             </div>
 
-            <h1>{{ product.name }}</h1>
-            <div class="product-price">{{ formatPriceVnd(product.price, product.priceText) }}</div>
-            <p class="product-summary">{{ product.summary }}</p>
+            <h1>{{ field(product, 'name') }}</h1>
+            <div class="product-price">{{ formatPriceVnd(product.price, product.priceText, lang) }}</div>
+            <p class="product-summary">{{ field(product, 'summary') }}</p>
 
             <dl class="specs-list">
               <div v-if="product.dimensions">
-                <dt>Kích thước</dt>
+                <dt>{{ t('specDimensions') }}</dt>
                 <dd>{{ product.dimensions }}</dd>
               </div>
               <div v-if="product.material">
-                <dt>Chất liệu &amp; Hoàn thiện</dt>
-                <dd>{{ product.material }}</dd>
+                <dt>{{ t('specMaterial') }}</dt>
+                <dd>{{ field(product, 'material') }}</dd>
               </div>
               <div v-if="product.colorTone">
-                <dt>Tông màu</dt>
+                <dt>{{ t('specColorTone') }}</dt>
                 <dd>{{ product.colorTone }}</dd>
               </div>
               <div v-if="product.warranty">
-                <dt>Bảo hành</dt>
+                <dt>{{ t('specWarranty') }}</dt>
                 <dd>{{ product.warranty }}</dd>
               </div>
             </dl>
@@ -76,9 +74,9 @@
                 type="button"
                 class="btn btn--primary"
                 style="flex: 1"
-                @click="openConsultation(`Báo giá sản phẩm: ${product.name} (${product.sku || ''})`)"
+                @click="openConsultation(`${t('ctaQuote')}: ${field(product, 'name')} (${product.sku || ''})`)"
               >
-                Nhận báo giá
+                {{ t('ctaQuote') }}
               </button>
               <a
                 v-if="store.settings.zaloUrl"
@@ -87,7 +85,7 @@
                 rel="noopener noreferrer"
                 class="btn btn--bronze"
               >
-                Chat Zalo
+                {{ t('chatZalo') }}
               </a>
               <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`" class="btn btn--outline">
                 <Phone :size="16" /> {{ store.settings.hotline }}
@@ -101,30 +99,30 @@
     <section class="section">
       <div class="container">
         <div class="product-desc-box">
-          <h2>Thông tin chi tiết &amp; Tiêu chuẩn chế tác</h2>
+          <h2>{{ t('productDetailHeading') }}</h2>
           <div class="prose" v-html="safeDescriptionHtml"></div>
         </div>
 
         <div v-if="relatedProducts.length" class="related-block">
           <div class="section-head">
             <div>
-              <span class="eyebrow">CÙNG DANH MỤC</span>
-              <h2 class="section-title">Sản phẩm liên quan</h2>
+              <span class="eyebrow">{{ t('similarEyebrow') }}</span>
+              <h2 class="section-title">{{ t('relatedProducts') }}</h2>
             </div>
-            <RouterLink to="/san-pham" class="btn btn--outline">Tất cả sản phẩm</RouterLink>
+            <RouterLink :to="lp('/san-pham')" class="btn btn--outline">{{ t('ctaAllProducts') }}</RouterLink>
           </div>
           <div class="grid-3">
             <article v-for="item in relatedProducts" :key="item.id" class="arch-card">
-              <RouterLink :to="`/san-pham/${item.slug}`" class="arch-card__media arch-card__media--square">
-                <img :src="item.coverImage" :alt="item.coverAlt || item.name" loading="lazy" />
+              <RouterLink :to="lp(`/san-pham/${item.slug}`)" class="arch-card__media arch-card__media--square">
+                <img :src="item.coverImage" :alt="item.coverAlt || field(item, 'name')" loading="lazy" />
                 <span class="arch-card__badge">{{ item.categoryName }}</span>
               </RouterLink>
               <div class="arch-card__body">
                 <h3 class="arch-card__title">
-                  <RouterLink :to="`/san-pham/${item.slug}`">{{ item.name }}</RouterLink>
+                  <RouterLink :to="lp(`/san-pham/${item.slug}`)">{{ field(item, 'name') }}</RouterLink>
                 </h3>
                 <div class="arch-card__foot">
-                  <span class="price-tag">{{ formatPriceVnd(item.price, item.priceText) }}</span>
+                  <span class="price-tag">{{ formatPriceVnd(item.price, item.priceText, lang) }}</span>
                 </div>
               </div>
             </article>
@@ -143,9 +141,9 @@
 
   <section v-else class="section" style="padding-top: 140px; text-align: center">
     <div class="container">
-      <h1>Không tìm thấy sản phẩm</h1>
-      <p style="color: var(--ink-muted); margin: 14px 0 24px">Sản phẩm này không tồn tại hoặc đã ngừng kinh doanh.</p>
-      <RouterLink to="/san-pham" class="btn btn--primary">Quay lại danh mục sản phẩm</RouterLink>
+      <h1>404</h1>
+      <p style="color: var(--ink-muted); margin: 14px 0 24px">{{ t('emptyProducts') }}</p>
+      <RouterLink :to="lp('/san-pham')" class="btn btn--primary">{{ t('ctaAllProducts') }}</RouterLink>
     </div>
   </section>
 </template>
@@ -157,6 +155,7 @@ import { Maximize2, Phone } from 'lucide-vue-next'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
+import { useI18n } from '../composables/useI18n.js'
 import {
   formatPriceVnd,
   sanitizeBlogHtml,
@@ -166,11 +165,12 @@ import {
 
 const route = useRoute()
 const store = useSiteStore()
+const { lang, t, lp, field } = useI18n()
 const activeImgIdx = ref(0)
 const lightboxOpen = ref(false)
 
-const product = computed(() =>
-  store.products.find((p) => p.slug === String(route.params.slug || '')) || null,
+const product = computed(
+  () => store.products.find((p) => p.slug === String(route.params.slug || '')) || null,
 )
 
 watch(
@@ -182,19 +182,21 @@ watch(
 
 const galleryImages = computed(() => {
   if (!product.value) return []
-  const list = Array.isArray(product.value.images) && product.value.images.length
-    ? product.value.images.map((img) =>
-        typeof img === 'string' ? { url: img, alt: product.value.name } : img,
-      )
-    : []
+  const locName = field(product.value, 'name')
+  const list =
+    Array.isArray(product.value.images) && product.value.images.length
+      ? product.value.images.map((img) =>
+          typeof img === 'string' ? { url: img, alt: locName } : img,
+        )
+      : []
   if (!list.length && product.value.coverImage) {
-    list.push({ url: product.value.coverImage, alt: product.value.coverAlt || product.value.name })
+    list.push({ url: product.value.coverImage, alt: product.value.coverAlt || locName })
   }
   return list
 })
 
 const safeDescriptionHtml = computed(() =>
-  wrapResponsiveTables(sanitizeBlogHtml(product.value?.descriptionHtml || '')),
+  wrapResponsiveTables(sanitizeBlogHtml(field(product.value, 'descriptionHtml') || '')),
 )
 
 const relatedProducts = computed(() => {
@@ -214,13 +216,23 @@ function openLightbox(idx) {
 watchEffect(() => {
   if (!product.value) return
   const origin = getEffectiveOrigin(store.settings)
+  const locName = field(product.value, 'name')
+  const locSummary = field(product.value, 'summary')
+  const locSeoTitle = field(product.value, 'seoTitle') || `${locName} | ${store.settings.brandName}`
+  const locSeoDesc = field(product.value, 'seoDescription') || locSummary
   applyPageHead({
-    title: product.value.seoTitle || `${product.value.name} | ${store.settings.brandName}`,
-    description: product.value.seoDescription || product.value.summary,
-    canonicalPath: `/san-pham/${product.value.slug}`,
+    title: locSeoTitle,
+    description: locSeoDesc,
+    basePath: `/san-pham/${product.value.slug}`,
+    lang: lang.value,
     image: product.value.coverImage,
     settings: store.settings,
-    jsonLd: buildProductJsonLd(product.value, store.settings, origin),
+    jsonLd: buildProductJsonLd(
+      { ...product.value, name: locName, summary: locSummary, seoDescription: locSeoDesc },
+      store.settings,
+      origin,
+      lang.value,
+    ),
   })
 })
 </script>

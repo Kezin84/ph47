@@ -3,15 +3,13 @@
     <section class="page-banner">
       <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <RouterLink to="/">Trang chủ</RouterLink>
+          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
-          <span>Liên hệ</span>
+          <span>{{ t('navContact') }}</span>
         </nav>
-        <span class="eyebrow">KẾT NỐI CÙNG KIẾN TRÚC SƯ</span>
-        <h1>Liên hệ &amp; Đặt lịch Tư vấn</h1>
-        <p>
-          Chia sẻ mặt bằng, ý tưởng hoặc sản phẩm bạn quan tâm — đội ngũ {{ store.settings.brandName }} sẽ phản hồi nhanh cùng phương án và khái toán chi tiết.
-        </p>
+        <span class="eyebrow">{{ pg.eyebrow }}</span>
+        <h1>{{ pg.title }}</h1>
+        <p>{{ pg.subtitle }}</p>
       </div>
     </section>
 
@@ -19,8 +17,8 @@
       <div class="container">
         <div class="contact-grid">
           <div class="contact-info" v-reveal>
-            <span class="eyebrow">THÔNG TIN TRỰC TIẾP</span>
-            <h2>Trao đổi ngay với {{ store.settings.brandName }}</h2>
+            <span class="eyebrow">{{ t('contactDirectEyebrow') }}</span>
+            <h2>{{ t('contactTalkTitle') }} {{ store.settings.brandName }}</h2>
             <ul class="contact-list">
               <li>
                 <Phone :size="18" />
@@ -39,7 +37,7 @@
               <li>
                 <MapPin :size="18" />
                 <div>
-                  <strong>Địa chỉ &amp; Khu vực</strong>
+                  <strong>{{ t('mapEyebrow') }}</strong>
                   <span>{{ store.settings.address }}</span>
                   <small>{{ store.settings.serviceArea }}</small>
                   <a
@@ -49,22 +47,21 @@
                     rel="noopener noreferrer"
                     class="map-inline-link"
                   >
-                    Mở chỉ đường Google Maps <ExternalLink :size="13" />
+                    {{ t('footerMap') }} <ExternalLink :size="13" />
                   </a>
                 </div>
               </li>
               <li>
                 <Clock :size="18" />
                 <div>
-                  <strong>Giờ làm việc</strong>
+                  <strong>Studio Hours</strong>
                   <span>{{ store.settings.workingHours }}</span>
                 </div>
               </li>
             </ul>
 
-            <!-- Multi-platform Channels -->
             <div v-if="socialLinks.length" class="channels-block">
-              <span class="channels-title">Kênh kết nối &amp; Nền tảng chính thức</span>
+              <span class="channels-title">{{ t('contactChannels') }}</span>
               <div class="channels-grid">
                 <a
                   v-for="(item, idx) in socialLinks"
@@ -89,72 +86,65 @@
 
           <div class="contact-form-card" v-reveal="120">
             <template v-if="!sent">
-              <h3>Gửi thông tin dự án / sản phẩm</h3>
+              <h3>{{ t('contactFormTitle') }}</h3>
               <form @submit.prevent="handleSubmit">
                 <div class="field">
-                  <label>Họ và tên *</label>
-                  <input v-model="form.name" required placeholder="Nhập họ tên của bạn" />
+                  <label>{{ t('fieldName') }}</label>
+                  <input v-model="form.name" required />
                 </div>
                 <div class="two-col">
                   <div class="field">
-                    <label>Số điện thoại / Zalo *</label>
-                    <input v-model="form.phone" required type="tel" placeholder="09xx xxx xxx" />
+                    <label>{{ t('fieldPhone') }}</label>
+                    <input v-model="form.phone" required type="tel" />
                   </div>
                   <div class="field">
-                    <label>Email</label>
-                    <input v-model="form.email" type="email" placeholder="email@domain.com" />
+                    <label>{{ t('fieldEmail') }}</label>
+                    <input v-model="form.email" type="email" />
                   </div>
                 </div>
                 <div class="two-col">
                   <div class="field">
-                    <label>Hạng mục quan tâm</label>
+                    <label>{{ t('fieldService') }}</label>
                     <select v-model="form.service">
-                      <option>Thiết kế &amp; Thi công Biệt thự</option>
-                      <option>Thiết kế &amp; Thi công Nhà phố</option>
-                      <option>Nội thất Căn hộ / Phòng ngủ Master</option>
-                      <option>Nội thất Văn phòng Giám đốc</option>
-                      <option>Đặt đóng Sản phẩm Nội thất May đo</option>
+                      <option v-for="(opt, idx) in serviceOptions" :key="idx" :value="opt">
+                        {{ opt }}
+                      </option>
                     </select>
                   </div>
                   <div class="field">
-                    <label>Diện tích / Ngân sách dự kiến</label>
-                    <input v-model="form.area" placeholder="VD: 150m² — 1.2 tỷ" />
+                    <label>{{ t('fieldArea') }}</label>
+                    <input v-model="form.area" placeholder="150m²" />
                   </div>
                 </div>
                 <div class="field">
-                  <label>Mô tả yêu cầu</label>
-                  <textarea
-                    v-model="form.message"
-                    rows="4"
-                    placeholder="Phong cách yêu thích, địa điểm công trình, thời gian dự kiến triển khai..."
-                  ></textarea>
+                  <label>{{ t('fieldMessage') }}</label>
+                  <textarea v-model="form.message" rows="4"></textarea>
                 </div>
                 <p v-if="errorMsg" style="color: #9f2d2d; font-size: 0.85rem; margin: 0 0 12px">
                   {{ errorMsg }}
                 </p>
                 <button type="submit" class="btn btn--primary" :disabled="sending" style="width: 100%">
-                  {{ sending ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn' }}
+                  {{ sending ? t('btnSending') : t('btnSend') }}
                 </button>
               </form>
             </template>
 
             <div v-else class="sent-box">
               <CheckCircle2 :size="48" style="color: #1f7a4a; margin: 0 auto 12px" />
-              <h3>Đã gửi thành công!</h3>
+              <h3>{{ t('sentTitle') }}</h3>
               <p>
-                Cảm ơn <strong>{{ form.name }}</strong>. Kiến trúc sư {{ store.settings.brandName }} sẽ liên hệ qua số <strong>{{ form.phone }}</strong> trong thời gian sớm nhất.
+                <strong>{{ form.name }}</strong> — <strong>{{ form.phone }}</strong>
               </p>
-              <button type="button" class="btn btn--outline" @click="sent = false">Gửi thêm yêu cầu khác</button>
+              <button type="button" class="btn btn--outline" @click="sent = false">{{ t('sentAgain') }}</button>
             </div>
           </div>
         </div>
 
-        <!-- Google Map Section -->
         <div v-if="mapEmbedSrc || store.settings.mapLink" class="map-section" v-reveal="160">
           <div class="map-section__head">
             <div>
-              <span class="eyebrow">BẢN ĐỒ CHỈ ĐƯỜNG</span>
-              <h2>Vị trí Studio {{ store.settings.brandName }}</h2>
+              <span class="eyebrow">{{ t('mapEyebrow') }}</span>
+              <h2>{{ t('mapTitle') }} — {{ store.settings.brandName }}</h2>
             </div>
             <a
               v-if="store.settings.mapLink"
@@ -163,14 +153,14 @@
               rel="noopener noreferrer"
               class="btn btn--outline btn--sm"
             >
-              <MapPin :size="15" /> Mở trên Google Maps
+              <MapPin :size="15" /> {{ t('mapOpenBtn') }}
             </a>
           </div>
 
           <div v-if="mapEmbedSrc" class="map-frame-wrap">
             <iframe
               :src="mapEmbedSrc"
-              title="Bản đồ vị trí PH_47 DESIGN"
+              title="PH_47 DESIGN Google Map"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen
@@ -183,11 +173,12 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, watchEffect } from 'vue'
+import { reactive, ref, computed, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Phone, Mail, MapPin, Clock, CheckCircle2, ExternalLink, ArrowUpRight } from 'lucide-vue-next'
 import { useSiteStore, submitLead } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
+import { useI18n } from '../composables/useI18n.js'
 import { buildHomeJsonLd } from '../../shared/blogSeo.js'
 import {
   SOCIAL_PLATFORM_OPTIONS,
@@ -196,18 +187,36 @@ import {
 } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
+const { lang, pageContent, t, lp } = useI18n()
 const sending = ref(false)
 const sent = ref(false)
 const errorMsg = ref('')
+
+const pg = computed(() => pageContent.value.contactPage)
+const serviceOptions = computed(() =>
+  Array.isArray(pg.value.serviceOptions) && pg.value.serviceOptions.length
+    ? pg.value.serviceOptions
+    : ['PH_47 DESIGN'],
+)
 
 const form = reactive({
   name: '',
   phone: '',
   email: '',
-  service: 'Thiết kế & Thi công Biệt thự',
+  service: '',
   area: '',
   message: '',
 })
+
+watch(
+  serviceOptions,
+  (opts) => {
+    if (opts.length && !opts.includes(form.service)) {
+      form.service = opts[0]
+    }
+  },
+  { immediate: true },
+)
 
 const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
@@ -215,7 +224,7 @@ const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
 function platformMeta(key) {
   return (
     SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === key) || {
-      label: 'Liên kết',
+      label: 'Link',
       color: '#6E5846',
       short: 'LK',
     }
@@ -226,10 +235,10 @@ async function handleSubmit() {
   sending.value = true
   errorMsg.value = ''
   try {
-    await submitLead({ ...form, sourceUrl: '/lien-he' })
+    await submitLead({ ...form, sourceUrl: lp('/lien-he') })
     sent.value = true
   } catch {
-    errorMsg.value = `Không gửi được qua hệ thống lúc này. Vui lòng gọi trực tiếp ${store.settings.hotline}.`
+    errorMsg.value = `${t('ctaCall')} ${store.settings.hotline}`
   } finally {
     sending.value = false
   }
@@ -238,11 +247,12 @@ async function handleSubmit() {
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)
   applyPageHead({
-    title: `Liên hệ Tư vấn Kiến trúc & Nội thất — ${store.settings.brandName}`,
-    description: `Liên hệ ${store.settings.brandName} qua hotline ${store.settings.hotline} hoặc các nền tảng chính thức để đặt lịch tư vấn thiết kế kiến trúc, thi công nội thất may đo.`,
-    canonicalPath: '/lien-he',
+    title: pg.value.seoTitle || pg.value.title,
+    description: pg.value.seoDescription || pg.value.subtitle,
+    basePath: '/lien-he',
+    lang: lang.value,
     settings: store.settings,
-    jsonLd: buildHomeJsonLd(store.settings, origin),
+    jsonLd: buildHomeJsonLd(store.settings, origin, lang.value),
   })
 })
 </script>
@@ -426,7 +436,6 @@ watchEffect(() => {
   margin: 0 0 22px;
 }
 
-/* Google Map Block */
 .map-section {
   margin-top: 64px;
   padding-top: 48px;

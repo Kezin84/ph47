@@ -3,12 +3,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <RouterLink to="/">
+          <RouterLink :to="lp('/')">
             <BrandLogo :light="true" :height="46" />
           </RouterLink>
-          <p class="footer-tagline">
-            {{ store.settings.tagline }} — Kiến tạo không gian sống chuẩn mực tỷ lệ, sắc độ xám – đà – kem tinh tế và nội thất may đo bền vững.
-          </p>
+          <p class="footer-tagline">{{ pageContent.home.heroSubtitle }}</p>
           <ul class="footer-nap">
             <li><MapPin :size="15" /> <span>{{ store.settings.address }}</span></li>
             <li>
@@ -22,7 +20,7 @@
             <li><Clock :size="15" /> <span>{{ store.settings.workingHours }}</span></li>
             <li v-if="store.settings.mapLink">
               <ExternalLink :size="15" />
-              <a :href="store.settings.mapLink" target="_blank" rel="noopener noreferrer">Xem bản đồ Google Maps</a>
+              <a :href="store.settings.mapLink" target="_blank" rel="noopener noreferrer">{{ t('footerMap') }}</a>
             </li>
           </ul>
           <div v-if="socialLinks.length" class="footer-socials">
@@ -41,40 +39,40 @@
         </div>
 
         <div>
-          <h3 class="footer-heading">Dự án &amp; Dịch vụ</h3>
+          <h3 class="footer-heading">{{ t('footerProjects') }}</h3>
           <ul class="footer-links">
-            <li><RouterLink to="/du-an">Tất cả dự án</RouterLink></li>
+            <li><RouterLink :to="lp('/du-an')">{{ t('ctaAllProjects') }}</RouterLink></li>
             <li v-for="cat in store.projectCategories" :key="cat.id">
-              <RouterLink :to="`/du-an/danh-muc/${cat.slug}`">{{ cat.name }}</RouterLink>
+              <RouterLink :to="lp(`/du-an/danh-muc/${cat.slug}`)">{{ field(cat, 'name') }}</RouterLink>
             </li>
           </ul>
         </div>
 
         <div>
-          <h3 class="footer-heading">Sản phẩm May đo</h3>
+          <h3 class="footer-heading">{{ t('footerProducts') }}</h3>
           <ul class="footer-links">
-            <li><RouterLink to="/san-pham">Danh mục sản phẩm</RouterLink></li>
+            <li><RouterLink :to="lp('/san-pham')">{{ t('ctaAllProducts') }}</RouterLink></li>
             <li v-for="cat in store.productCategories" :key="cat.id">
-              <RouterLink :to="`/san-pham/danh-muc/${cat.slug}`">{{ cat.name }}</RouterLink>
+              <RouterLink :to="lp(`/san-pham/danh-muc/${cat.slug}`)">{{ field(cat, 'name') }}</RouterLink>
             </li>
           </ul>
         </div>
 
         <div>
-          <h3 class="footer-heading">Cẩm nang &amp; Thông tin</h3>
+          <h3 class="footer-heading">{{ t('footerBlog') }}</h3>
           <ul class="footer-links">
-            <li><RouterLink to="/blog">Blog Kiến trúc &amp; Nội thất</RouterLink></li>
+            <li><RouterLink :to="lp('/blog')">{{ t('navBlog') }}</RouterLink></li>
             <li v-for="cat in store.blogCategories" :key="cat.ID">
-              <RouterLink :to="`/blog/danh-muc/${cat.Slug}`">{{ cat.Name }}</RouterLink>
+              <RouterLink :to="lp(`/blog/danh-muc/${cat.Slug}`)">{{ cat.Name }}</RouterLink>
             </li>
-            <li><RouterLink to="/gioi-thieu">Về PH_47 DESIGN</RouterLink></li>
-            <li><RouterLink to="/lien-he">Liên hệ &amp; Đặt lịch tư vấn</RouterLink></li>
+            <li><RouterLink :to="lp('/gioi-thieu')">{{ t('footerAbout') }}</RouterLink></li>
+            <li><RouterLink :to="lp('/lien-he')">{{ t('footerContact') }}</RouterLink></li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>© {{ year }} {{ store.settings.brandName }}. Thiết kế &amp; Thi công Kiến trúc – Nội thất.</p>
+        <p>© {{ year }} {{ store.settings.brandName }}. {{ t('footerRights') }}</p>
       </div>
     </div>
   </footer>
@@ -86,9 +84,11 @@ import { RouterLink } from 'vue-router'
 import { MapPin, Phone, Mail, Clock, ExternalLink } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import { useSiteStore } from '../services/cmsService.js'
+import { useI18n } from '../composables/useI18n.js'
 import { getActiveSocialLinks } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
+const { pageContent, t, lp, field } = useI18n()
 const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 const year = new Date().getFullYear()
 </script>
@@ -200,16 +200,6 @@ const year = new Date().getFullYear()
 
 .footer-bottom p {
   margin: 0;
-}
-
-.footer-meta-links {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.footer-meta-links a:hover {
-  color: var(--bronze-light);
 }
 
 @media (max-width: 960px) {

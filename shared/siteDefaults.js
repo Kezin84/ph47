@@ -1,3 +1,5 @@
+import { DEFAULT_PRICING_CONFIG, DEFAULT_PAGE_CONTENT_BY_LANG } from './i18n.js'
+
 export const FIREBASE_RTDB_URL =
   'https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app'
 
@@ -181,56 +183,9 @@ export const DEFAULT_SITE_SETTINGS = {
   logoUrl: '/images/ph47-logo.svg',
   logoLightUrl: '/images/ph47-logo-light.svg',
   designPricingRange: '100.000 – 200.000 ₫ / m²',
-  designPackages: [
-    {
-      id: 'pkg-basic',
-      code: '01',
-      name: 'Kiến trúc Cơ bản',
-      priceLabel: '100.000 – 120.000 ₫ / m²',
-      minRate: 100000,
-      maxRate: 120000,
-      recommended: false,
-      suitableFor: 'Nhà vườn 1 tầng, nhà phố hiện đại tinh giản',
-      features: [
-        'Khảo sát & tối ưu mặt bằng công năng theo khu đất',
-        'Phối cảnh 3D mặt tiền ngoại thất chuẩn tỷ lệ',
-        'Hồ sơ kỹ thuật Kiến trúc – Kết cấu – Điện nước (MEP)',
-        'Hỗ trợ trọn bộ bản vẽ xin phép xây dựng',
-      ],
-    },
-    {
-      id: 'pkg-standard',
-      code: '02',
-      name: 'Kiến trúc & Nội thất Đồng bộ',
-      priceLabel: '140.000 – 160.000 ₫ / m²',
-      minRate: 140000,
-      maxRate: 160000,
-      recommended: true,
-      suitableFor: 'Nhà phố 2–3 tầng, nhà vườn nhiệt đới, café sân vườn',
-      features: [
-        'Đầy đủ hồ sơ kỹ thuật Kiến trúc – Kết cấu – MEP',
-        'Phối cảnh 3D Nội thất đồng bộ bảng màu xám – đà – kem',
-        'Bảng chỉ định vật liệu thật & khái toán chi phí thi công',
-        'Giám sát tác giả các mốc quan trọng tại công trình',
-      ],
-    },
-    {
-      id: 'pkg-signature',
-      code: '03',
-      name: 'Biệt thự & Công trình Độc bản',
-      priceLabel: '170.000 – 200.000 ₫ / m²',
-      minRate: 170000,
-      maxRate: 200000,
-      recommended: false,
-      suitableFor: 'Biệt thự tân cổ điển, sân vườn hồ Koi, tổ hợp F&B',
-      features: [
-        'Thiết kế tổng thể Kiến trúc, Nội thất & Cảnh quan sân vườn',
-        'Phối cảnh 3D ánh sáng Ngày & Đêm chuyên sâu',
-        'Chi tiết phào chỉ, đồ gỗ may đo & hồ sơ hoàn thiện cao cấp',
-        'Kiến trúc sư chủ trì đồng hành xuyên suốt đến bàn giao',
-      ],
-    },
-  ],
+  pricingConfig: DEFAULT_PRICING_CONFIG,
+  pageContent: DEFAULT_PAGE_CONTENT_BY_LANG,
+  designPackages: DEFAULT_PRICING_CONFIG.packages,
   stats: [
     { value: '120+', label: 'Công trình thiết kế & thi công' },
     { value: '08+', label: 'Năm kinh nghiệm kiến trúc' },

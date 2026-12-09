@@ -3,25 +3,19 @@
     <section class="page-banner">
       <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <RouterLink to="/">Trang chủ</RouterLink>
+          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
-          <RouterLink v-if="activeCategory" to="/du-an">Dự án</RouterLink>
-          <span v-else>Dự án</span>
+          <RouterLink v-if="activeCategory" :to="lp('/du-an')">{{ t('navProjects') }}</RouterLink>
+          <span v-else>{{ t('navProjects') }}</span>
           <template v-if="activeCategory">
             <span class="sep">›</span>
-            <span>{{ activeCategory.name }}</span>
+            <span>{{ field(activeCategory, 'name') }}</span>
           </template>
         </nav>
 
-        <span class="eyebrow">PORTFOLIO KIẾN TRÚC</span>
-        <h1>{{ activeCategory ? activeCategory.name : 'Dự án Kiến trúc & Nội thất' }}</h1>
-        <p>
-          {{
-            activeCategory
-              ? activeCategory.description
-              : 'Tuyển chọn các công trình biệt thự, nhà phố, căn hộ và không gian văn phòng được thiết kế – thi công chuẩn tỷ lệ tại PH_47 DESIGN.'
-          }}
-        </p>
+        <span class="eyebrow">{{ pg.eyebrow }}</span>
+        <h1>{{ activeCategory ? field(activeCategory, 'name') : pg.title }}</h1>
+        <p>{{ activeCategory ? field(activeCategory, 'description') : pg.subtitle }}</p>
       </div>
     </section>
 
@@ -29,23 +23,23 @@
       <div class="container">
         <div class="filter-bar">
           <div class="pill-group">
-            <RouterLink to="/du-an" class="pill" :class="{ 'is-active': !categorySlug }">
-              Tất cả ({{ allPublished.length }})
+            <RouterLink :to="lp('/du-an')" class="pill" :class="{ 'is-active': !categorySlug }">
+              {{ t('allLabel') }} ({{ allPublished.length }})
             </RouterLink>
             <RouterLink
               v-for="cat in store.projectCategories"
               :key="cat.id"
-              :to="`/du-an/danh-muc/${cat.slug}`"
+              :to="lp(`/du-an/danh-muc/${cat.slug}`)"
               class="pill"
               :class="{ 'is-active': categorySlug === cat.slug }"
             >
-              {{ cat.name }}
+              {{ field(cat, 'name') }}
             </RouterLink>
           </div>
 
           <div class="search-box">
             <Search :size="16" class="search-icon" />
-            <input v-model="query" type="search" placeholder="Tìm theo tên, phong cách, khu vực..." />
+            <input v-model="query" type="search" :placeholder="t('searchProjects')" />
           </div>
         </div>
 
@@ -56,8 +50,8 @@
             class="arch-card"
             v-reveal="(idx % 2) * 90"
           >
-            <RouterLink :to="`/du-an/${prj.slug}`" class="arch-card__media">
-              <img :src="prj.coverImage" :alt="prj.coverAlt || prj.title" loading="lazy" />
+            <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="arch-card__media">
+              <img :src="prj.coverImage" :alt="prj.coverAlt || field(prj, 'title')" loading="lazy" />
               <span class="arch-card__badge">{{ prj.categoryName }}</span>
             </RouterLink>
             <div class="arch-card__body">
@@ -68,13 +62,13 @@
                 <span v-if="prj.year">· {{ prj.year }}</span>
               </div>
               <h2 class="arch-card__title">
-                <RouterLink :to="`/du-an/${prj.slug}`">{{ prj.title }}</RouterLink>
+                <RouterLink :to="lp(`/du-an/${prj.slug}`)">{{ field(prj, 'title') }}</RouterLink>
               </h2>
-              <p class="arch-card__desc">{{ prj.summary }}</p>
+              <p class="arch-card__desc">{{ field(prj, 'summary') }}</p>
               <div class="arch-card__foot">
                 <span style="color: var(--ink-subtle)">{{ prj.scale }}</span>
-                <RouterLink :to="`/du-an/${prj.slug}`" class="btn btn--ghost">
-                  Xem chi tiết <ArrowRight :size="14" />
+                <RouterLink :to="lp(`/du-an/${prj.slug}`)" class="btn btn--ghost">
+                  {{ t('ctaDetail') }} <ArrowRight :size="14" />
                 </RouterLink>
               </div>
             </div>
@@ -82,8 +76,8 @@
         </div>
 
         <div v-else class="empty-state">
-          <p>Chưa có dự án nào phù hợp bộ lọc hiện tại.</p>
-          <RouterLink to="/du-an" class="btn btn--outline" @click="query = ''">Xem tất cả dự án</RouterLink>
+          <p>{{ t('emptyProjects') }}</p>
+          <RouterLink :to="lp('/du-an')" class="btn btn--outline" @click="query = ''">{{ t('ctaAllProjects') }}</RouterLink>
         </div>
       </div>
     </section>
@@ -96,15 +90,18 @@ import { useRoute, RouterLink } from 'vue-router'
 import { Search, ArrowRight } from 'lucide-vue-next'
 import { useSiteStore } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
+import { useI18n } from '../composables/useI18n.js'
 import { buildCollectionJsonLd, normalizeVi } from '../../shared/blogSeo.js'
 
 const route = useRoute()
 const store = useSiteStore()
+const { lang, pageContent, t, lp, field } = useI18n()
 const query = ref('')
 
+const pg = computed(() => pageContent.value.projectsPage)
 const categorySlug = computed(() => String(route.params.categorySlug || ''))
-const activeCategory = computed(() =>
-  store.projectCategories.find((c) => c.slug === categorySlug.value) || null,
+const activeCategory = computed(
+  () => store.projectCategories.find((c) => c.slug === categorySlug.value) || null,
 )
 
 const allPublished = computed(() =>
@@ -116,37 +113,41 @@ const filtered = computed(() => {
   return allPublished.value.filter((p) => {
     if (categorySlug.value && p.categorySlug !== categorySlug.value) return false
     if (!q) return true
-    return normalizeVi(`${p.title} ${p.style} ${p.location} ${p.summary} ${p.categoryName}`).includes(q)
+    return normalizeVi(
+      `${field(p, 'title')} ${p.title} ${p.style} ${p.location} ${field(p, 'summary')} ${p.summary} ${p.categoryName}`,
+    ).includes(q)
   })
 })
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)
   const title = activeCategory.value
-    ? `${activeCategory.value.name} — Dự án ${store.settings.brandName}`
-    : `Dự án Kiến trúc & Nội thất — ${store.settings.brandName}`
+    ? `${field(activeCategory.value, 'name')} — ${store.settings.brandName}`
+    : pg.value.seoTitle || pg.value.title
   const description = activeCategory.value
-    ? activeCategory.value.description
-    : `Khám phá bộ sưu tập dự án thiết kế kiến trúc biệt thự, nhà phố, căn hộ và nội thất văn phòng bởi ${store.settings.brandName}.`
-  const path = activeCategory.value ? `/du-an/danh-muc/${activeCategory.value.slug}` : '/du-an'
+    ? field(activeCategory.value, 'description')
+    : pg.value.seoDescription || pg.value.subtitle
+  const basePath = activeCategory.value ? `/du-an/danh-muc/${activeCategory.value.slug}` : '/du-an'
   const breadcrumbs = [
     { name: store.settings.brandName, url: '/' },
-    { name: 'Dự án', url: '/du-an' },
-    ...(activeCategory.value ? [{ name: activeCategory.value.name, url: path }] : []),
+    { name: t('navProjects'), url: '/du-an' },
+    ...(activeCategory.value ? [{ name: field(activeCategory.value, 'name'), url: basePath }] : []),
   ]
   applyPageHead({
     title,
     description,
-    canonicalPath: path,
+    basePath,
+    lang: lang.value,
     image: filtered.value[0]?.coverImage || store.settings.defaultShareImage,
     settings: store.settings,
     jsonLd: buildCollectionJsonLd({
       title,
       description,
-      url: path,
+      url: basePath,
       breadcrumbs,
       origin,
       brandName: store.settings.brandName,
+      lang: lang.value,
     }),
   })
 })

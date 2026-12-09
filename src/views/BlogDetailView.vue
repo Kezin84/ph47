@@ -3,60 +3,57 @@
     <article class="blog-article">
       <header class="blog-header">
         <div class="container blog-narrow">
-          <!-- 1. Breadcrumb -->
           <nav class="breadcrumb" aria-label="Breadcrumb">
-            <RouterLink to="/">Trang chủ</RouterLink>
+            <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
             <span class="sep">›</span>
-            <RouterLink to="/blog">Blog</RouterLink>
+            <RouterLink :to="lp('/blog')">{{ t('navBlog') }}</RouterLink>
             <template v-if="post.Category_Slug">
               <span class="sep">›</span>
-              <RouterLink :to="`/blog/danh-muc/${post.Category_Slug}`">{{ post.Category_Name }}</RouterLink>
+              <RouterLink :to="lp(`/blog/danh-muc/${post.Category_Slug}`)">{{ post.Category_Name }}</RouterLink>
             </template>
             <span class="sep">›</span>
-            <span>{{ post.Title }}</span>
+            <span>{{ locTitle }}</span>
           </nav>
 
-          <!-- 2. Header: Category Badge + H1 + Compact Meta -->
           <RouterLink
             v-if="post.Category_Slug"
-            :to="`/blog/danh-muc/${post.Category_Slug}`"
+            :to="lp(`/blog/danh-muc/${post.Category_Slug}`)"
             class="cat-pill"
           >
             {{ post.Category_Name }}
           </RouterLink>
 
-          <h1 class="article-h1">{{ post.Title }}</h1>
+          <h1 class="article-h1">{{ locTitle }}</h1>
 
           <div class="article-meta">
             <span><User :size="14" /> {{ post.Author || store.settings.brandName }}</span>
-            <span><Calendar :size="14" /> Cập nhật: {{ formatDateVi(post.Updated_at || post.Published_at) }}</span>
-            <span><Clock :size="14" /> ~{{ readingMinutes }} phút đọc</span>
+            <span><Calendar :size="14" /> {{ t('updatedAt') }}: {{ formatDateVi(post.Updated_at || post.Published_at) }}</span>
+            <span><Clock :size="14" /> ~{{ readingMinutes }} {{ t('readMin') }}</span>
           </div>
         </div>
       </header>
 
       <div class="container blog-narrow blog-body-wrap">
-        <!-- 3. Featured Image 16:9 -->
         <figure v-if="post.Featured_Image" class="article-cover">
           <img
             :src="post.Featured_Image"
-            :alt="post.Featured_Alt || post.Title"
+            :alt="post.Featured_Alt || locTitle"
             loading="eager"
             fetchpriority="high"
           />
           <figcaption v-if="post.Featured_Alt">{{ post.Featured_Alt }}</figcaption>
         </figure>
 
-        <!-- 4. Auto-TOC (Collapsible, Hierarchical 1. / 1.1.) -->
+        <!-- Auto-TOC -->
         <nav
           v-if="post.TOC_Enabled !== false && tocItems.length > 0"
           class="toc-box"
-          aria-label="Mục lục bài viết"
+          :aria-label="t('tocDefaultTitle')"
         >
           <button type="button" class="toc-toggle" @click="tocOpen = !tocOpen">
             <span class="toc-title">
               <ListTree :size="17" />
-              {{ post.TOC_Title || 'Mục lục bài viết' }}
+              {{ lang === 'vi' ? post.TOC_Title || t('tocDefaultTitle') : t('tocDefaultTitle') }}
             </span>
             <ChevronDown :size="18" :class="{ 'is-rotated': tocOpen }" />
           </button>
@@ -75,34 +72,32 @@
           </ol>
         </nav>
 
-        <!-- 5. Sanitized Body Content with Responsive Tables -->
+        <!-- Sanitized Body Content -->
         <div class="prose article-content" v-html="renderedHtml"></div>
 
-        <!-- 6. Conversion Bridge CTA -->
+        <!-- Conversion Bridge CTA -->
         <section class="conversion-cta">
           <div>
-            <span class="eyebrow">TƯ VẤN TRỰC TIẾP CÙNG KIẾN TRÚC SƯ</span>
-            <h2>Cần phương án thiết kế &amp; dự toán chuẩn cho công trình của bạn?</h2>
-            <p>
-              Khám phá thêm dự án thực tế hoặc để lại thông tin để đội ngũ {{ store.settings.brandName }} tư vấn miễn phí về mặt bằng, vật liệu xám – đà – kem và tiến độ thi công.
-            </p>
+            <span class="eyebrow">{{ pageContent.home.ctaEyebrow }}</span>
+            <h2>{{ pageContent.home.ctaTitle }}</h2>
+            <p>{{ pageContent.home.ctaDesc }}</p>
           </div>
           <div class="conversion-cta__actions">
             <button
               type="button"
               class="btn btn--bronze"
-              @click="openConsultation(`Tư vấn từ bài viết: ${post.Title}`)"
+              @click="openConsultation(`${t('ctaConsult')}: ${locTitle}`)"
             >
-              Đăng ký tư vấn ngay
+              {{ t('ctaConsultNow') }}
             </button>
-            <RouterLink to="/du-an" class="btn btn--outline-light">Xem dự án thực tế</RouterLink>
-            <RouterLink to="/san-pham" class="btn btn--outline-light">Sản phẩm may đo</RouterLink>
+            <RouterLink :to="lp('/du-an')" class="btn btn--outline-light">{{ t('ctaExploreProjects') }}</RouterLink>
+            <RouterLink :to="lp('/san-pham')" class="btn btn--outline-light">{{ t('navProducts') }}</RouterLink>
           </div>
         </section>
 
-        <!-- 7. FAQ Accordion (Matches JSON-LD FAQPage 100%) -->
+        <!-- FAQ Accordion -->
         <section v-if="faqItems.length > 0" class="faq-section">
-          <h2>Câu hỏi thường gặp</h2>
+          <h2>{{ t('faqHeading') }}</h2>
           <div class="faq-list">
             <div
               v-for="(faq, idx) in faqItems"
@@ -126,9 +121,9 @@
           </div>
         </section>
 
-        <!-- 8. References Box (E-E-A-T Citations) -->
+        <!-- References Box -->
         <section v-if="references.length > 0" class="refs-box">
-          <h3>Nguồn tham khảo &amp; Tài liệu đối chiếu</h3>
+          <h3>{{ t('refsHeading') }}</h3>
           <ul>
             <li v-for="(refItem, i) in references" :key="i">
               <a
@@ -139,19 +134,19 @@
               >
                 {{ refItem.label }} <ExternalLink :size="13" />
               </a>
-              <RouterLink v-else :to="refItem.url">{{ refItem.label }}</RouterLink>
+              <RouterLink v-else :to="lp(refItem.url)">{{ refItem.label }}</RouterLink>
             </li>
           </ul>
         </section>
 
-        <!-- 9. Author E-E-A-T Card -->
+        <!-- Author E-E-A-T Card -->
         <section class="author-card">
           <div class="author-avatar" aria-hidden="true">
             <img v-if="post.Author_Avatar" :src="post.Author_Avatar" :alt="post.Author" />
             <span v-else>{{ authorInitials }}</span>
           </div>
           <div class="author-info">
-            <span class="author-kicker">Tác giả &amp; Kiểm duyệt chuyên môn</span>
+            <span class="author-kicker">{{ t('authorKicker') }}</span>
             <h3>{{ post.Author || store.settings.brandName }}</h3>
             <p v-if="post.Author_Role" class="author-role">{{ post.Author_Role }}</p>
             <p v-if="post.Author_Bio" class="author-bio">{{ post.Author_Bio }}</p>
@@ -160,32 +155,32 @@
       </div>
     </article>
 
-    <!-- 10. Related Posts in Same Silo (3–6 posts) -->
+    <!-- Related Posts -->
     <section v-if="relatedPosts.length" class="section section--alt">
       <div class="container">
         <div class="section-head">
           <div>
-            <span class="eyebrow">CÙNG CHUYÊN MỤC SILO</span>
-            <h2 class="section-title">Bài viết liên quan</h2>
+            <span class="eyebrow">{{ t('siloEyebrow') }}</span>
+            <h2 class="section-title">{{ t('relatedPosts') }}</h2>
           </div>
-          <RouterLink to="/blog" class="btn btn--outline">Tất cả bài viết</RouterLink>
+          <RouterLink :to="lp('/blog')" class="btn btn--outline">{{ t('ctaAllPosts') }}</RouterLink>
         </div>
 
         <div class="grid-3">
           <article v-for="item in relatedPosts" :key="item.ID" class="arch-card">
-            <RouterLink :to="`/blog/${item.Slug}`" class="arch-card__media">
-              <img :src="item.Featured_Image" :alt="item.Featured_Alt || item.Title" loading="lazy" />
+            <RouterLink :to="lp(`/blog/${item.Slug}`)" class="arch-card__media">
+              <img :src="item.Featured_Image" :alt="item.Featured_Alt || field(item, 'Title')" loading="lazy" />
               <span class="arch-card__badge">{{ item.Category_Name }}</span>
             </RouterLink>
             <div class="arch-card__body">
               <div class="arch-card__meta">
                 <span>{{ formatDateVi(item.Published_at || item.Updated_at) }}</span>
-                <span>· ~{{ estimateReadingMinutes(item.Content_HTML) }} phút đọc</span>
+                <span>· ~{{ estimateReadingMinutes(field(item, 'Content_HTML')) }} {{ t('readMin') }}</span>
               </div>
               <h3 class="arch-card__title">
-                <RouterLink :to="`/blog/${item.Slug}`">{{ item.Title }}</RouterLink>
+                <RouterLink :to="lp(`/blog/${item.Slug}`)">{{ field(item, 'Title') }}</RouterLink>
               </h3>
-              <p class="arch-card__desc">{{ item.Excerpt }}</p>
+              <p class="arch-card__desc">{{ field(item, 'Excerpt') }}</p>
             </div>
           </article>
         </div>
@@ -195,9 +190,9 @@
 
   <section v-else class="section" style="padding-top: 140px; text-align: center">
     <div class="container">
-      <h1>Không tìm thấy bài viết</h1>
-      <p style="color: var(--ink-muted); margin: 14px 0 24px">Bài viết này không tồn tại hoặc đang ở trạng thái bản nháp.</p>
-      <RouterLink to="/blog" class="btn btn--primary">Quay lại trang Blog</RouterLink>
+      <h1>404</h1>
+      <p style="color: var(--ink-muted); margin: 14px 0 24px">{{ t('emptyBlog') }}</p>
+      <RouterLink :to="lp('/blog')" class="btn btn--primary">{{ t('ctaAllPosts') }}</RouterLink>
     </div>
   </section>
 </template>
@@ -208,6 +203,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import { User, Calendar, Clock, ListTree, ChevronDown, ExternalLink } from 'lucide-vue-next'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
+import { useI18n } from '../composables/useI18n.js'
 import {
   sanitizeBlogHtml,
   extractTocAndInjectHeadingIds,
@@ -220,12 +216,17 @@ import {
 
 const route = useRoute()
 const store = useSiteStore()
+const { lang, pageContent, t, lp, field } = useI18n()
 const tocOpen = ref(true)
 const openFaqIdx = ref(0)
 
-const post = computed(() =>
-  store.blogPosts.find((p) => p.Slug === String(route.params.slug || '')) || null,
+const post = computed(
+  () => store.blogPosts.find((p) => p.Slug === String(route.params.slug || '')) || null,
 )
+
+const locTitle = computed(() => field(post.value, 'Title'))
+const locExcerpt = computed(() => field(post.value, 'Excerpt'))
+const locContentHtml = computed(() => field(post.value, 'Content_HTML'))
 
 watch(
   () => post.value?.ID,
@@ -238,7 +239,7 @@ watch(
 
 const processedContent = computed(() => {
   if (!post.value) return { htmlWithIds: '', tocItems: [] }
-  const clean = sanitizeBlogHtml(post.value.Content_HTML || '')
+  const clean = sanitizeBlogHtml(locContentHtml.value || '')
   const { htmlWithIds, tocItems } = extractTocAndInjectHeadingIds(clean, {
     maxLevel: Number(post.value.TOC_Max_Level) || 3,
   })
@@ -250,7 +251,7 @@ const processedContent = computed(() => {
 
 const renderedHtml = computed(() => processedContent.value.htmlWithIds)
 const tocItems = computed(() => processedContent.value.tocItems)
-const readingMinutes = computed(() => estimateReadingMinutes(post.value?.Content_HTML || ''))
+const readingMinutes = computed(() => estimateReadingMinutes(locContentHtml.value || ''))
 const faqItems = computed(() => parseFaqItems(post.value?.FAQ_Items))
 
 const references = computed(() => {
@@ -297,16 +298,24 @@ function scrollToHeading(id) {
 watchEffect(() => {
   if (!post.value) return
   const origin = getEffectiveOrigin(store.settings)
+  const seoTitle = field(post.value, 'SEO_Title') || locTitle.value
+  const seoDesc = field(post.value, 'SEO_Description') || locExcerpt.value
   applyPageHead({
-    title: post.value.SEO_Title || post.value.Title,
-    description: post.value.SEO_Description || post.value.Excerpt,
-    canonicalPath: `/blog/${post.value.Slug}`,
+    title: seoTitle,
+    description: seoDesc,
+    basePath: `/blog/${post.value.Slug}`,
     canonicalUrl: post.value.Canonical_URL || '',
+    lang: lang.value,
     robots: post.value.Robots || 'index, follow',
     ogType: 'article',
     image: post.value.Featured_Image || store.settings.defaultShareImage,
     settings: store.settings,
-    jsonLd: buildBlogJsonLd(post.value, store.settings, origin),
+    jsonLd: buildBlogJsonLd(
+      { ...post.value, Title: locTitle.value, Excerpt: locExcerpt.value, SEO_Title: seoTitle, SEO_Description: seoDesc },
+      store.settings,
+      origin,
+      lang.value,
+    ),
   })
 })
 </script>
@@ -379,7 +388,6 @@ watchEffect(() => {
   text-align: center;
 }
 
-/* Auto-TOC */
 .toc-box {
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
@@ -448,7 +456,6 @@ watchEffect(() => {
   padding-left: 38px;
 }
 
-/* Conversion Bridge CTA */
 .conversion-cta {
   margin: 44px 0;
   padding: 34px 30px;
@@ -480,7 +487,6 @@ watchEffect(() => {
   flex-wrap: wrap;
 }
 
-/* FAQ Accordion */
 .faq-section {
   margin: 44px 0;
 }
@@ -536,7 +542,6 @@ watchEffect(() => {
   margin: 0;
 }
 
-/* References */
 .refs-box {
   margin: 36px 0;
   padding: 22px 24px;
@@ -571,7 +576,6 @@ watchEffect(() => {
   text-decoration-color: rgba(180, 136, 91, 0.5);
 }
 
-/* Author E-E-A-T Card */
 .author-card {
   margin-top: 38px;
   padding: 26px;

@@ -1,29 +1,26 @@
 <template>
   <div ref="rootRef" class="floating-contact" :class="{ 'is-open': open }">
-    <!-- Quick Back-to-top -->
     <transition name="fab-fade">
       <button
         v-if="showTop && !open"
         type="button"
         class="fab-top"
-        aria-label="Lên đầu trang"
-        title="Lên đầu trang"
+        aria-label="Top"
         @click="scrollToTop"
       >
         <ArrowUp :size="18" />
       </button>
     </transition>
 
-    <!-- Animated Channel Menu -->
     <transition name="fab-stack">
       <div v-if="open" class="fab-menu" role="menu">
         <button
           type="button"
           class="fab-item"
           style="--idx: 0"
-          @click="open = false; openConsultation('Tư vấn nhanh từ nút Liên hệ')"
+          @click="open = false; openConsultation(t('floatingQuickConsult'))"
         >
-          <span class="fab-item__label">Đăng ký tư vấn nhanh</span>
+          <span class="fab-item__label">{{ t('floatingQuickConsult') }}</span>
           <span class="fab-item__icon" style="background: var(--bronze)">
             <MessageSquareText :size="17" />
           </span>
@@ -35,7 +32,7 @@
           style="--idx: 1"
           @click="open = false"
         >
-          <span class="fab-item__label">Gọi {{ store.settings.hotline }}</span>
+          <span class="fab-item__label">{{ t('ctaCall') }} {{ store.settings.hotline }}</span>
           <span class="fab-item__icon" style="background: var(--navy)">
             <Phone :size="17" />
           </span>
@@ -66,7 +63,7 @@
           :style="{ '--idx': socialLinks.length + 2 }"
           @click="open = false"
         >
-          <span class="fab-item__label">Chỉ đường Google Maps</span>
+          <span class="fab-item__label">{{ t('floatingMap') }}</span>
           <span class="fab-item__icon" style="background: #5f4632">
             <MapPin :size="17" />
           </span>
@@ -74,12 +71,11 @@
       </div>
     </transition>
 
-    <!-- Animated Main Contact Trigger -->
     <button
       type="button"
       class="fab-main"
       :aria-expanded="open"
-      :aria-label="open ? 'Đóng kênh liên hệ' : 'Mở kênh liên hệ nhanh'"
+      :aria-label="open ? t('closeLabel') : t('floatingLabel')"
       @click.stop="open = !open"
     >
       <span v-show="!open" class="fab-pulse fab-pulse--1" aria-hidden="true"></span>
@@ -88,7 +84,7 @@
         <X v-show="open" :size="22" class="fab-icon-svg" />
         <PhoneCall v-show="!open" :size="21" class="fab-ring-icon fab-icon-svg" />
       </span>
-      <span v-show="!open" class="fab-pill-label">Liên hệ</span>
+      <span v-show="!open" class="fab-pill-label">{{ t('floatingLabel') }}</span>
     </button>
   </div>
 </template>
@@ -97,9 +93,11 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { PhoneCall, Phone, MessageSquareText, MapPin, X, ArrowUp } from 'lucide-vue-next'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
+import { useI18n } from '../composables/useI18n.js'
 import { SOCIAL_PLATFORM_OPTIONS, getActiveSocialLinks } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
+const { t } = useI18n()
 const open = ref(false)
 const showTop = ref(false)
 const rootRef = ref(null)
@@ -109,7 +107,7 @@ const socialLinks = computed(() => getActiveSocialLinks(store.settings).slice(0,
 function platformMeta(key) {
   return (
     SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === key) || {
-      label: 'Liên kết',
+      label: 'Link',
       color: '#6E5846',
       short: 'LK',
     }
@@ -307,55 +305,26 @@ onUnmounted(() => {
 }
 
 @keyframes fabRipple {
-  0% {
-    transform: scale(1);
-    opacity: 0.72;
-  }
-  100% {
-    transform: scale(1.62);
-    opacity: 0;
-  }
+  0% { transform: scale(1); opacity: 0.72; }
+  100% { transform: scale(1.62); opacity: 0; }
 }
 
 @keyframes fabRing {
-  0%,
-  72%,
-  100% {
-    transform: rotate(0deg);
-  }
-  78% {
-    transform: rotate(-14deg);
-  }
-  84% {
-    transform: rotate(14deg);
-  }
-  90% {
-    transform: rotate(-9deg);
-  }
-  95% {
-    transform: rotate(7deg);
-  }
+  0%, 72%, 100% { transform: rotate(0deg); }
+  78% { transform: rotate(-14deg); }
+  84% { transform: rotate(14deg); }
+  90% { transform: rotate(-9deg); }
+  95% { transform: rotate(7deg); }
 }
 
 @keyframes fabFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }
 
 @keyframes fabPopIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(12px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .fab-fade-enter-active,

@@ -3,35 +3,34 @@
     <section class="page-banner">
       <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <RouterLink to="/">Trang chủ</RouterLink>
+          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
-          <RouterLink to="/du-an">Dự án</RouterLink>
+          <RouterLink :to="lp('/du-an')">{{ t('navProjects') }}</RouterLink>
           <template v-if="project.categorySlug">
             <span class="sep">›</span>
-            <RouterLink :to="`/du-an/danh-muc/${project.categorySlug}`">{{ project.categoryName }}</RouterLink>
+            <RouterLink :to="lp(`/du-an/danh-muc/${project.categorySlug}`)">{{ project.categoryName }}</RouterLink>
           </template>
           <span class="sep">›</span>
-          <span>{{ project.title }}</span>
+          <span>{{ field(project, 'title') }}</span>
         </nav>
 
-        <span class="eyebrow">{{ project.categoryName || 'CÔNG TRÌNH KIẾN TRÚC' }}</span>
-        <h1>{{ project.title }}</h1>
-        <p>{{ project.summary }}</p>
+        <span class="eyebrow">{{ project.categoryName || t('navProjects') }}</span>
+        <h1>{{ field(project, 'title') }}</h1>
+        <p>{{ field(project, 'summary') }}</p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <!-- Main Gallery -->
         <div class="gallery-stage">
           <div class="gallery-hero" @click="openLightbox(activeImgIdx)">
             <img
               :src="galleryImages[activeImgIdx]?.url"
-              :alt="galleryImages[activeImgIdx]?.alt || project.title"
+              :alt="galleryImages[activeImgIdx]?.alt || field(project, 'title')"
               loading="eager"
               fetchpriority="high"
             />
-            <span class="zoom-hint"><Maximize2 :size="15" /> Phóng to ảnh</span>
+            <span class="zoom-hint"><Maximize2 :size="15" /> {{ t('zoomHint') }}</span>
           </div>
 
           <div v-if="galleryImages.length > 1" class="gallery-thumbs">
@@ -43,45 +42,42 @@
               :class="{ 'is-active': i === activeImgIdx }"
               @click="activeImgIdx = i"
             >
-              <img :src="img.url" :alt="img.alt || project.title" loading="lazy" />
+              <img :src="img.url" :alt="img.alt || field(project, 'title')" loading="lazy" />
             </button>
           </div>
         </div>
 
-        <!-- Specs Bar -->
         <div class="specs-strip">
           <div v-if="project.style" class="spec-cell">
-            <span>Phong cách</span>
+            <span>{{ t('specStyle') }}</span>
             <strong>{{ project.style }}</strong>
           </div>
           <div v-if="project.area" class="spec-cell">
-            <span>Diện tích</span>
+            <span>{{ t('specArea') }}</span>
             <strong>{{ project.area }}</strong>
           </div>
           <div v-if="project.location" class="spec-cell">
-            <span>Địa điểm</span>
+            <span>{{ t('specLocation') }}</span>
             <strong>{{ project.location }}</strong>
           </div>
           <div v-if="project.scale" class="spec-cell">
-            <span>Hạng mục</span>
+            <span>{{ t('specScale') }}</span>
             <strong>{{ project.scale }}</strong>
           </div>
           <div v-if="project.year" class="spec-cell">
-            <span>Năm thực hiện</span>
+            <span>{{ t('specYear') }}</span>
             <strong>{{ project.year }}</strong>
           </div>
         </div>
 
-        <!-- Content + Consultation Sidebar -->
         <div class="detail-layout">
           <div>
             <article class="prose" v-html="safeDescriptionHtml"></article>
 
-            <!-- Lazy Project Video Showcase (only rendered when project has a videoUrl) -->
             <div v-if="project.videoUrl" class="project-video-block">
               <div class="project-video-head">
-                <span class="eyebrow">VIDEO PHỐI CẢNH CHUYỂN ĐỘNG</span>
-                <h2>Góc nhìn trực quan công trình</h2>
+                <span class="eyebrow">{{ t('videoEyebrow') }}</span>
+                <h2>{{ t('videoTitle') }}</h2>
               </div>
               <div class="project-video-frame">
                 <video
@@ -97,54 +93,51 @@
 
           <aside class="detail-aside">
             <div class="aside-card">
-              <span class="eyebrow">TƯ VẤN MẪU CÔNG TRÌNH</span>
-              <h3>Bạn ấn tượng với phương án này?</h3>
-              <div class="aside-rate-pill">
-                <span>Đơn giá thiết kế tham khảo</span>
-                <strong>{{ store.settings.designPricingRange || '100.000 – 200.000 ₫ / m²' }}</strong>
+              <span class="eyebrow">{{ t('consultBoxEyebrow') }}</span>
+              <h3>{{ t('consultBoxTitle') }}</h3>
+              <div v-if="pricingConfig.enabled !== false && store.settings.designPricingRange" class="aside-rate-pill">
+                <span>{{ t('refRateLabel') }}</span>
+                <strong>{{ store.settings.designPricingRange }}</strong>
               </div>
-              <p>
-                Đội ngũ {{ store.settings.brandName }} hỗ trợ tùy chỉnh mặt bằng, phối vật liệu và lập khái toán theo diện tích đất của bạn.
-              </p>
+              <p>{{ t('consultBoxDesc') }}</p>
               <button
                 type="button"
                 class="btn btn--primary"
                 style="width: 100%; margin-bottom: 10px"
-                @click="openConsultation(`Tư vấn mẫu dự án: ${project.title}`)"
+                @click="openConsultation(`${t('ctaQuote')}: ${field(project, 'title')}`)"
               >
-                Nhận báo giá
+                {{ t('ctaQuote') }}
               </button>
               <a
                 :href="`tel:${store.settings.hotlineRaw || '0702777857'}`"
                 class="btn btn--outline"
                 style="width: 100%"
               >
-                <Phone :size="16" /> Gọi {{ store.settings.hotline }}
+                <Phone :size="16" /> {{ t('ctaCall') }} {{ store.settings.hotline }}
               </a>
             </div>
           </aside>
         </div>
 
-        <!-- Related Projects -->
         <div v-if="relatedProjects.length" class="related-block">
           <div class="section-head">
             <div>
-              <span class="eyebrow">CÔNG TRÌNH TƯƠNG TỰ</span>
-              <h2 class="section-title">Dự án liên quan</h2>
+              <span class="eyebrow">{{ t('similarEyebrow') }}</span>
+              <h2 class="section-title">{{ t('relatedProjects') }}</h2>
             </div>
-            <RouterLink to="/du-an" class="btn btn--outline">Tất cả dự án</RouterLink>
+            <RouterLink :to="lp('/du-an')" class="btn btn--outline">{{ t('ctaAllProjects') }}</RouterLink>
           </div>
           <div class="grid-3">
             <article v-for="item in relatedProjects" :key="item.id" class="arch-card">
-              <RouterLink :to="`/du-an/${item.slug}`" class="arch-card__media">
-                <img :src="item.coverImage" :alt="item.coverAlt || item.title" loading="lazy" />
+              <RouterLink :to="lp(`/du-an/${item.slug}`)" class="arch-card__media">
+                <img :src="item.coverImage" :alt="item.coverAlt || field(item, 'title')" loading="lazy" />
                 <span class="arch-card__badge">{{ item.categoryName }}</span>
               </RouterLink>
               <div class="arch-card__body">
                 <h3 class="arch-card__title">
-                  <RouterLink :to="`/du-an/${item.slug}`">{{ item.title }}</RouterLink>
+                  <RouterLink :to="lp(`/du-an/${item.slug}`)">{{ field(item, 'title') }}</RouterLink>
                 </h3>
-                <p class="arch-card__desc">{{ item.summary }}</p>
+                <p class="arch-card__desc">{{ field(item, 'summary') }}</p>
               </div>
             </article>
           </div>
@@ -162,9 +155,9 @@
 
   <section v-else class="section" style="padding-top: 140px; text-align: center">
     <div class="container">
-      <h1>Không tìm thấy dự án</h1>
-      <p style="color: var(--ink-muted); margin: 14px 0 24px">Dự án này không tồn tại hoặc đã được chuyển sang mục khác.</p>
-      <RouterLink to="/du-an" class="btn btn--primary">Quay lại danh sách dự án</RouterLink>
+      <h1>404</h1>
+      <p style="color: var(--ink-muted); margin: 14px 0 24px">{{ t('emptyProjects') }}</p>
+      <RouterLink :to="lp('/du-an')" class="btn btn--primary">{{ t('ctaAllProjects') }}</RouterLink>
     </div>
   </section>
 </template>
@@ -176,15 +169,17 @@ import { Maximize2, Phone } from 'lucide-vue-next'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
+import { useI18n } from '../composables/useI18n.js'
 import { sanitizeBlogHtml, wrapResponsiveTables, buildProjectJsonLd } from '../../shared/blogSeo.js'
 
 const route = useRoute()
 const store = useSiteStore()
+const { lang, pricingConfig, t, lp, field } = useI18n()
 const activeImgIdx = ref(0)
 const lightboxOpen = ref(false)
 
-const project = computed(() =>
-  store.projects.find((p) => p.slug === String(route.params.slug || '')) || null,
+const project = computed(
+  () => store.projects.find((p) => p.slug === String(route.params.slug || '')) || null,
 )
 
 watch(
@@ -196,19 +191,21 @@ watch(
 
 const galleryImages = computed(() => {
   if (!project.value) return []
-  const list = Array.isArray(project.value.images) && project.value.images.length
-    ? project.value.images.map((img) =>
-        typeof img === 'string' ? { url: img, alt: project.value.title } : img,
-      )
-    : []
+  const locTitle = field(project.value, 'title')
+  const list =
+    Array.isArray(project.value.images) && project.value.images.length
+      ? project.value.images.map((img) =>
+          typeof img === 'string' ? { url: img, alt: locTitle } : img,
+        )
+      : []
   if (!list.length && project.value.coverImage) {
-    list.push({ url: project.value.coverImage, alt: project.value.coverAlt || project.value.title })
+    list.push({ url: project.value.coverImage, alt: project.value.coverAlt || locTitle })
   }
   return list
 })
 
 const safeDescriptionHtml = computed(() =>
-  wrapResponsiveTables(sanitizeBlogHtml(project.value?.descriptionHtml || '')),
+  wrapResponsiveTables(sanitizeBlogHtml(field(project.value, 'descriptionHtml') || '')),
 )
 
 const relatedProjects = computed(() => {
@@ -228,13 +225,23 @@ function openLightbox(idx) {
 watchEffect(() => {
   if (!project.value) return
   const origin = getEffectiveOrigin(store.settings)
+  const locTitle = field(project.value, 'title')
+  const locSummary = field(project.value, 'summary')
+  const locSeoTitle = field(project.value, 'seoTitle') || `${locTitle} | ${store.settings.brandName}`
+  const locSeoDesc = field(project.value, 'seoDescription') || locSummary
   applyPageHead({
-    title: project.value.seoTitle || `${project.value.title} | ${store.settings.brandName}`,
-    description: project.value.seoDescription || project.value.summary,
-    canonicalPath: `/du-an/${project.value.slug}`,
+    title: locSeoTitle,
+    description: locSeoDesc,
+    basePath: `/du-an/${project.value.slug}`,
+    lang: lang.value,
     image: project.value.coverImage,
     settings: store.settings,
-    jsonLd: buildProjectJsonLd(project.value, store.settings, origin),
+    jsonLd: buildProjectJsonLd(
+      { ...project.value, title: locTitle, summary: locSummary, seoTitle: locSeoTitle, seoDescription: locSeoDesc },
+      store.settings,
+      origin,
+      lang.value,
+    ),
   })
 })
 </script>

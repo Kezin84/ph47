@@ -2,49 +2,47 @@
   <Teleport to="body">
     <div v-if="store.consultationModal.open" class="modal-backdrop" @click.self="closeConsultation">
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="consult-title">
-        <button type="button" class="modal-close" aria-label="Đóng" @click="closeConsultation">
+        <button type="button" class="modal-close" :aria-label="t('closeLabel')" @click="closeConsultation">
           <X :size="20" />
         </button>
 
         <template v-if="!submitted">
-          <span class="eyebrow">PH_47 DESIGN STUDIO</span>
-          <h2 id="consult-title" class="modal-title">Đăng ký Tư vấn &amp; Khái toán</h2>
-          <p class="modal-sub">
-            Kiến trúc sư chủ trì sẽ liên hệ trong vòng 30 phút giờ hành chính để trao đổi mặt bằng, vật liệu và dự toán phù hợp.
-          </p>
+          <span class="eyebrow">{{ store.settings.brandName }}</span>
+          <h2 id="consult-title" class="modal-title">{{ t('modalTitle') }}</h2>
+          <p class="modal-sub">{{ t('modalSub') }}</p>
 
           <form @submit.prevent="onSubmit">
             <div class="field">
-              <label>Họ và tên *</label>
-              <input v-model="form.name" required placeholder="Nguyễn Minh Anh" />
+              <label>{{ t('fieldName') }}</label>
+              <input v-model="form.name" required />
             </div>
 
             <div class="modal-row">
               <div class="field">
-                <label>Số điện thoại / Zalo *</label>
-                <input v-model="form.phone" required type="tel" placeholder="09xx xxx xxx" />
+                <label>{{ t('fieldPhone') }}</label>
+                <input v-model="form.phone" required type="tel" />
               </div>
               <div class="field">
-                <label>Diện tích dự kiến</label>
-                <input v-model="form.area" placeholder="VD: 120m², 3 tầng..." />
+                <label>{{ t('fieldArea') }}</label>
+                <input v-model="form.area" placeholder="120m²" />
               </div>
             </div>
 
             <div class="field">
-              <label>Hạng mục quan tâm</label>
-              <input v-model="form.service" placeholder="Thiết kế kiến trúc / Nội thất / Sản phẩm may đo" />
+              <label>{{ t('fieldService') }}</label>
+              <input v-model="form.service" />
             </div>
 
             <div class="field">
-              <label>Ghi chú thêm</label>
-              <textarea v-model="form.message" rows="3" placeholder="Phong cách mong muốn, thời gian dự kiến thi công..."></textarea>
+              <label>{{ t('fieldMessage') }}</label>
+              <textarea v-model="form.message" rows="3"></textarea>
             </div>
 
             <p v-if="errorMsg" class="modal-error">{{ errorMsg }}</p>
 
             <div class="modal-actions">
               <button type="submit" class="btn btn--primary" :disabled="submitting" style="flex: 1">
-                {{ submitting ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu tư vấn' }}
+                {{ submitting ? t('btnSending') : t('btnSend') }}
               </button>
               <a
                 :href="`tel:${store.settings.hotlineRaw || '0702777857'}`"
@@ -58,12 +56,11 @@
 
         <div v-else class="modal-success">
           <CheckCircle2 :size="48" class="success-icon" />
-          <h3>Đã tiếp nhận yêu cầu!</h3>
+          <h3>{{ t('sentTitle') }}</h3>
           <p>
-            Cảm ơn <strong>{{ form.name }}</strong>. Kiến trúc sư PH_47 DESIGN sẽ liên hệ sớm qua số
-            <strong>{{ form.phone }}</strong>.
+            <strong>{{ form.name }}</strong> — <strong>{{ form.phone }}</strong>
           </p>
-          <button type="button" class="btn btn--primary" @click="resetAndClose">Đóng cửa sổ</button>
+          <button type="button" class="btn btn--primary" @click="resetAndClose">{{ t('closeLabel') }}</button>
         </div>
       </div>
     </div>
@@ -74,8 +71,10 @@
 import { reactive, ref, watch } from 'vue'
 import { X, Phone, CheckCircle2 } from 'lucide-vue-next'
 import { useSiteStore, closeConsultation, submitLead } from '../services/cmsService.js'
+import { useI18n } from '../composables/useI18n.js'
 
 const store = useSiteStore()
+const { t } = useI18n()
 const submitting = ref(false)
 const submitted = ref(false)
 const errorMsg = ref('')
@@ -94,7 +93,7 @@ watch(
     if (isOpen) {
       submitted.value = false
       errorMsg.value = ''
-      form.service = store.consultationModal.subject || 'Thiết kế Kiến trúc & Nội thất'
+      form.service = store.consultationModal.subject || t('ctaConsult')
     }
   },
 )
@@ -108,10 +107,8 @@ async function onSubmit() {
       sourceUrl: store.consultationModal.sourceUrl,
     })
     submitted.value = true
-  } catch (err) {
-    errorMsg.value =
-      'Không gửi được ngay lúc này (kiểm tra quyền Database Rules). Bạn có thể gọi trực tiếp hotline ' +
-      store.settings.hotline
+  } catch {
+    errorMsg.value = `${t('ctaCall')} ${store.settings.hotline}`
   } finally {
     submitting.value = false
   }

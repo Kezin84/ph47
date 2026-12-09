@@ -1,3 +1,5 @@
+import { DEFAULT_LANG, LANG_META, localizePath, normalizeLang, tUi } from './i18n.js'
+
 export function normalizeVi(raw = '') {
   return String(raw || '')
     .trim()
@@ -62,10 +64,10 @@ export function formatDateVi(ts) {
   return `${dd}/${mm}/${yyyy}`
 }
 
-export function formatPriceVnd(price, priceText = '') {
+export function formatPriceVnd(price, priceText = '', lang = DEFAULT_LANG) {
   if (priceText && String(priceText).trim()) return String(priceText).trim()
   const num = Number(price)
-  if (!num || Number.isNaN(num) || num <= 0) return 'Liên hệ báo giá'
+  if (!num || Number.isNaN(num) || num <= 0) return tUi(lang, 'ctaQuote')
   return `${num.toLocaleString('vi-VN')} ₫`
 }
 
@@ -375,8 +377,11 @@ export function auditSeoPost(post = {}) {
   }
 }
 
-export function buildHomeJsonLd(settings, origin) {
+export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
   const base = String(origin || '').replace(/\/+$/, '')
+  const normLang = normalizeLang(lang)
+  const inLang = (LANG_META[normLang]?.ogLocale || 'vi_VN').replace('_', '-')
+  const pageUrl = `${base}${localizePath('/', normLang)}`
   const logoUrl = normalizeImageUrl(settings.logoUrl || '/images/ph47-logo.svg', base)
   const socialUrls = Array.isArray(settings.socialLinks)
     ? settings.socialLinks.filter((x) => x && x.enabled !== false).map((x) => x.url)
@@ -403,7 +408,7 @@ export function buildHomeJsonLd(settings, origin) {
           telephone: settings.hotline,
           contactType: 'customer service',
           areaServed: 'VN',
-          availableLanguage: 'Vietnamese',
+          availableLanguage: ['Vietnamese', 'English', 'Chinese', 'Korean', 'Japanese', 'German'],
         },
         ...(sameAs.length ? { sameAs } : {}),
       },
@@ -412,7 +417,7 @@ export function buildHomeJsonLd(settings, origin) {
         '@id': `${base}/#localbusiness`,
         name: settings.brandName,
         description: settings.seoDescription,
-        url: base,
+        url: pageUrl,
         image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, base),
         telephone: settings.hotline,
         email: settings.email,
@@ -429,19 +434,21 @@ export function buildHomeJsonLd(settings, origin) {
       {
         '@type': 'WebSite',
         '@id': `${base}/#website`,
-        url: base,
+        url: pageUrl,
         name: settings.brandName,
         description: settings.tagline,
-        inLanguage: 'vi-VN',
+        inLanguage: inLang,
         publisher: { '@id': `${base}/#organization` },
       },
     ],
   }
 }
 
-export function buildCollectionJsonLd({ title, description, url, breadcrumbs = [], origin, brandName }) {
+export function buildCollectionJsonLd({ title, description, url, breadcrumbs = [], origin, brandName, lang = DEFAULT_LANG }) {
   const base = String(origin || '').replace(/\/+$/, '')
-  const canonical = url.startsWith('http') ? url : `${base}${url}`
+  const normLang = normalizeLang(lang)
+  const inLang = (LANG_META[normLang]?.ogLocale || 'vi_VN').replace('_', '-')
+  const canonical = url.startsWith('http') ? url : `${base}${localizePath(url, normLang)}`
 
   return {
     '@context': 'https://schema.org',
@@ -452,7 +459,7 @@ export function buildCollectionJsonLd({ title, description, url, breadcrumbs = [
         url: canonical,
         name: title,
         description,
-        inLanguage: 'vi-VN',
+        inLanguage: inLang,
         isPartOf: { '@id': `${base}/#website` },
       },
       {
@@ -462,19 +469,21 @@ export function buildCollectionJsonLd({ title, description, url, breadcrumbs = [
           '@type': 'ListItem',
           position: i + 1,
           name: b.name || brandName,
-          item: b.url.startsWith('http') ? b.url : `${base}${b.url}`,
+          item: b.url.startsWith('http') ? b.url : `${base}${localizePath(b.url, normLang)}`,
         })),
       },
     ],
   }
 }
 
-export function buildBlogJsonLd(post, settings, origin) {
+export function buildBlogJsonLd(post, settings, origin, lang = DEFAULT_LANG) {
   const base = String(origin || '').replace(/\/+$/, '')
+  const normLang = normalizeLang(lang)
+  const inLang = (LANG_META[normLang]?.ogLocale || 'vi_VN').replace('_', '-')
   const canonical =
-    post.Canonical_URL && /^https?:\/\//i.test(post.Canonical_URL)
+    normLang === DEFAULT_LANG && post.Canonical_URL && /^https?:\/\//i.test(post.Canonical_URL)
       ? post.Canonical_URL
-      : `${base}/blog/${post.Slug}`
+      : `${base}${localizePath(`/blog/${post.Slug}`, normLang)}`
   const publishedIso = new Date(post.Published_at || post.Created_at || Date.now()).toISOString()
   const modifiedIso = new Date(post.Updated_at || post.Published_at || Date.now()).toISOString()
 
@@ -487,7 +496,7 @@ export function buildBlogJsonLd(post, settings, origin) {
     image: [normalizeImageUrl(post.Featured_Image || settings.defaultShareImage, base)],
     datePublished: publishedIso,
     dateModified: modifiedIso,
-    inLanguage: 'vi-VN',
+    inLanguage: inLang,
     author: {
       '@type': 'Person',
       name: post.Author || settings.brandName,
@@ -507,15 +516,15 @@ export function buildBlogJsonLd(post, settings, origin) {
   if (refs.length) articleNode.citation = refs
 
   const breadcrumbItems = [
-    { '@type': 'ListItem', position: 1, name: settings.brandName, item: base },
-    { '@type': 'ListItem', position: 2, name: 'Blog', item: `${base}/blog` },
+    { '@type': 'ListItem', position: 1, name: settings.brandName, item: `${base}${localizePath('/', normLang)}` },
+    { '@type': 'ListItem', position: 2, name: tUi(normLang, 'navBlog'), item: `${base}${localizePath('/blog', normLang)}` },
   ]
   if (post.Category_Slug && post.Category_Name) {
     breadcrumbItems.push({
       '@type': 'ListItem',
       position: 3,
       name: post.Category_Name,
-      item: `${base}/blog/danh-muc/${post.Category_Slug}`,
+      item: `${base}${localizePath(`/blog/danh-muc/${post.Category_Slug}`, normLang)}`,
     })
   }
   breadcrumbItems.push({
@@ -546,9 +555,11 @@ export function buildBlogJsonLd(post, settings, origin) {
   return { '@context': 'https://schema.org', '@graph': graph }
 }
 
-export function buildProjectJsonLd(project, settings, origin) {
+export function buildProjectJsonLd(project, settings, origin, lang = DEFAULT_LANG) {
   const base = String(origin || '').replace(/\/+$/, '')
-  const canonical = `${base}/du-an/${project.slug}`
+  const normLang = normalizeLang(lang)
+  const inLang = (LANG_META[normLang]?.ogLocale || 'vi_VN').replace('_', '-')
+  const canonical = `${base}${localizePath(`/du-an/${project.slug}`, normLang)}`
   const images = (project.images || [])
     .map((img) => normalizeImageUrl(img.url || img, base))
     .filter(Boolean)
@@ -557,15 +568,15 @@ export function buildProjectJsonLd(project, settings, origin) {
   }
 
   const breadcrumbs = [
-    { '@type': 'ListItem', position: 1, name: settings.brandName, item: base },
-    { '@type': 'ListItem', position: 2, name: 'Dự án', item: `${base}/du-an` },
+    { '@type': 'ListItem', position: 1, name: settings.brandName, item: `${base}${localizePath('/', normLang)}` },
+    { '@type': 'ListItem', position: 2, name: tUi(normLang, 'navProjects'), item: `${base}${localizePath('/du-an', normLang)}` },
   ]
   if (project.categorySlug && project.categoryName) {
     breadcrumbs.push({
       '@type': 'ListItem',
       position: 3,
       name: project.categoryName,
-      item: `${base}/du-an/danh-muc/${project.categorySlug}`,
+      item: `${base}${localizePath(`/du-an/danh-muc/${project.categorySlug}`, normLang)}`,
     })
   }
   breadcrumbs.push({
@@ -588,7 +599,7 @@ export function buildProjectJsonLd(project, settings, origin) {
         creator: { '@type': 'Organization', name: settings.brandName, url: base },
         datePublished: new Date(project.createdAt || Date.now()).toISOString(),
         dateModified: new Date(project.updatedAt || project.createdAt || Date.now()).toISOString(),
-        inLanguage: 'vi-VN',
+        inLanguage: inLang,
         ...(project.location ? { contentLocation: { '@type': 'Place', name: project.location } } : {}),
       },
       {
@@ -600,9 +611,10 @@ export function buildProjectJsonLd(project, settings, origin) {
   }
 }
 
-export function buildProductJsonLd(product, settings, origin) {
+export function buildProductJsonLd(product, settings, origin, lang = DEFAULT_LANG) {
   const base = String(origin || '').replace(/\/+$/, '')
-  const canonical = `${base}/san-pham/${product.slug}`
+  const normLang = normalizeLang(lang)
+  const canonical = `${base}${localizePath(`/san-pham/${product.slug}`, normLang)}`
   const images = (product.images || [])
     .map((img) => normalizeImageUrl(img.url || img, base))
     .filter(Boolean)
@@ -638,15 +650,15 @@ export function buildProductJsonLd(product, settings, origin) {
   }
 
   const breadcrumbs = [
-    { '@type': 'ListItem', position: 1, name: settings.brandName, item: base },
-    { '@type': 'ListItem', position: 2, name: 'Sản phẩm', item: `${base}/san-pham` },
+    { '@type': 'ListItem', position: 1, name: settings.brandName, item: `${base}${localizePath('/', normLang)}` },
+    { '@type': 'ListItem', position: 2, name: tUi(normLang, 'navProducts'), item: `${base}${localizePath('/san-pham', normLang)}` },
   ]
   if (product.categorySlug && product.categoryName) {
     breadcrumbs.push({
       '@type': 'ListItem',
       position: 3,
       name: product.categoryName,
-      item: `${base}/san-pham/danh-muc/${product.categorySlug}`,
+      item: `${base}${localizePath(`/san-pham/danh-muc/${product.categorySlug}`, normLang)}`,
     })
   }
   breadcrumbs.push({

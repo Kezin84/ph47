@@ -3,15 +3,13 @@
     <section class="page-banner">
       <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <RouterLink to="/">Trang chủ</RouterLink>
+          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
-          <span>Giới thiệu</span>
+          <span>{{ t('navAbout') }}</span>
         </nav>
-        <span class="eyebrow">VỀ STUDIO KIẾN TRÚC</span>
-        <h1>{{ store.settings.brandName }} — Kiến trúc Tĩnh tại &amp; Chuẩn mực</h1>
-        <p>
-          Chúng tôi tin rằng một không gian sống đẹp phải cân bằng được ba yếu tố: công năng khoa học, tỷ lệ hình khối bền vững và cảm xúc vật liệu chân thật.
-        </p>
+        <span class="eyebrow">{{ about.eyebrow }}</span>
+        <h1>{{ about.title }}</h1>
+        <p>{{ about.subtitle }}</p>
       </div>
     </section>
 
@@ -20,45 +18,38 @@
         <div class="about-grid">
           <div class="about-media" v-reveal>
             <img
-              src="/images/project-neoclassical-villa.webp"
-              alt="Công trình biệt thự kiến trúc thiết kế bởi PH_47 DESIGN"
+              :src="about.image || '/images/project-neoclassical-villa.webp'"
+              :alt="about.imageAlt || about.title"
             />
           </div>
           <div class="prose" v-reveal="120">
-            <span class="eyebrow">TRIẾT LÝ THIẾT KẾ</span>
-            <h2>Tôn trọng ánh sáng, vật liệu thật và trải nghiệm người ở</h2>
-            <p>
-              <strong>{{ store.settings.brandName }}</strong> hoạt động chuyên sâu trong lĩnh vực thiết kế kiến trúc biệt thự, nhà phố, thi công nội thất trọn gói và chế tác sản phẩm nội thất may đo theo bản vẽ riêng.
-            </p>
-            <p>
-              Ngôn ngữ đặc trưng của studio xoay quanh bảng màu trung tính ấm <strong>xám – đà – kem</strong> kết hợp điểm nhấn kim loại và gỗ tự nhiên, giúp công trình giữ trọn vẻ sang trọng vượt thời gian mà không chạy theo xu hướng ngắn hạn.
-            </p>
-            <ul>
-              <li><strong>Độc bản theo từng khu đất:</strong> Không sao chép bản vẽ rập khuôn, tối ưu thông gió chéo và ánh sáng tự nhiên.</li>
-              <li><strong>Minh bạch vật liệu &amp; dự toán:</strong> Chốt bảng mẫu vật liệu thực tế và báo giá chi tiết trước khi khởi công.</li>
-              <li><strong>Giám sát tác giả xuyên suốt:</strong> Kiến trúc sư đồng hành cùng thợ xưởng để công trình bàn giao sát 3D nhất.</li>
+            <span class="eyebrow">{{ about.storyEyebrow }}</span>
+            <h2>{{ about.storyTitle }}</h2>
+            <div v-html="safeStoryHtml"></div>
+            <ul v-if="aboutValues.length">
+              <li v-for="(val, i) in aboutValues" :key="i">{{ val }}</li>
             </ul>
             <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px">
-              <RouterLink to="/du-an" class="btn btn--primary">Xem dự án thực hiện</RouterLink>
-              <RouterLink to="/lien-he" class="btn btn--outline">Liên hệ trao đổi</RouterLink>
+              <RouterLink :to="lp('/du-an')" class="btn btn--primary">{{ t('ctaExploreProjects') }}</RouterLink>
+              <RouterLink :to="lp('/lien-he')" class="btn btn--outline">{{ t('navContact') }}</RouterLink>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section section--alt">
+    <section v-if="about.showEntitySection !== false" class="section section--alt">
       <div class="container">
         <div class="section-head">
           <div>
-            <span class="eyebrow">THÔNG TIN CHÍNH THỨC (ENTITY)</span>
-            <h2 class="section-title">Hồ sơ liên hệ {{ store.settings.brandName }}</h2>
+            <span class="eyebrow">{{ t('contactDirectEyebrow') }}</span>
+            <h2 class="section-title">{{ store.settings.brandName }}</h2>
           </div>
         </div>
 
         <div class="grid-3">
           <div class="info-box">
-            <h3>Trụ sở &amp; Khu vực phục vụ</h3>
+            <h3>{{ t('mapTitle') }}</h3>
             <p>{{ store.settings.address }}</p>
             <p style="color: var(--taupe); margin-top: 6px">{{ store.settings.serviceArea }}</p>
           </div>
@@ -74,9 +65,8 @@
             </p>
           </div>
           <div class="info-box">
-            <h3>Giờ làm việc</h3>
+            <h3>Studio Hours</h3>
             <p>{{ store.settings.workingHours }}</p>
-            <p style="margin-top: 6px">Nhận lịch hẹn khảo sát cuối tuần theo yêu cầu.</p>
           </div>
         </div>
       </div>
@@ -85,23 +75,32 @@
 </template>
 
 <script setup>
-import { watchEffect } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useSiteStore } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
-import { buildHomeJsonLd } from '../../shared/blogSeo.js'
+import { useI18n } from '../composables/useI18n.js'
+import { buildHomeJsonLd, sanitizeBlogHtml } from '../../shared/blogSeo.js'
 
 const store = useSiteStore()
+const { lang, pageContent, t, lp } = useI18n()
+
+const about = computed(() => pageContent.value.about)
+const safeStoryHtml = computed(() => sanitizeBlogHtml(about.value.storyHtml || ''))
+const aboutValues = computed(() =>
+  Array.isArray(about.value.values) ? about.value.values.filter(Boolean) : [],
+)
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)
   applyPageHead({
-    title: `Giới thiệu ${store.settings.brandName} — Studio Kiến trúc & Nội thất`,
-    description: `Tìm hiểu triết lý thiết kế, năng lực thi công kiến trúc – nội thất may đo và thông tin liên hệ chính thức của ${store.settings.brandName}.`,
-    canonicalPath: '/gioi-thieu',
-    image: '/images/project-neoclassical-villa.webp',
+    title: about.value.title || `${t('navAbout')} — ${store.settings.brandName}`,
+    description: about.value.subtitle || store.settings.seoDescription,
+    basePath: '/gioi-thieu',
+    lang: lang.value,
+    image: about.value.image || '/images/project-neoclassical-villa.webp',
     settings: store.settings,
-    jsonLd: buildHomeJsonLd(store.settings, origin),
+    jsonLd: buildHomeJsonLd(store.settings, origin, lang.value),
   })
 })
 </script>

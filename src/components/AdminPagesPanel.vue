@@ -1,0 +1,773 @@
+<template>
+  <div class="editor-card pages-panel">
+    <div class="editor-head">
+      <div>
+        <h2>Nội dung từng Trang &amp; Bố cục (6 Ngôn ngữ)</h2>
+        <p class="panel-sub">
+          Tùy chỉnh tiêu đề, đoạn mô tả, ảnh, ẩn/hiện và sắp xếp thứ tự các khối của mọi trang trên website.
+        </p>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn btn--outline btn--sm" @click="resetCurrentPageDefaults">
+          <RotateCcw :size="14" /> Khôi phục mặc định mục này
+        </button>
+        <button type="button" class="btn btn--primary" :disabled="saving" @click="$emit('save')">
+          <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu Nội dung Trang' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Language Bar -->
+    <div class="cms-lang-bar">
+      <span class="bar-label">Ngôn ngữ đang sửa:</span>
+      <div class="lang-pills">
+        <button
+          v-for="item in LANG_LIST"
+          :key="item.code"
+          type="button"
+          class="lang-pill"
+          :class="{ 'is-active': editLang === item.code }"
+          @click="editLang = item.code"
+        >
+          <strong>{{ item.short }}</strong>
+          <span>{{ item.label }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Page Sub-Tabs -->
+    <div class="page-subtabs">
+      <button
+        v-for="tab in PAGE_TABS"
+        :key="tab.key"
+        type="button"
+        class="subtab-btn"
+        :class="{ 'is-active': activePage === tab.key }"
+        @click="activePage = tab.key"
+      >
+        {{ tab.label }}
+      </button>
+    </div>
+
+    <!-- ================= HOME PAGE ================= -->
+    <div v-if="activePage === 'home'" class="page-form-stack">
+      <!-- Layout Order & Visibility (global across languages, edited on VI or anytime) -->
+      <div class="sub-card">
+        <div class="sub-card__head">
+          <div>
+            <h4>Bố cục Trang Chủ — Ẩn/Hiện &amp; Đổi thứ tự các khối</h4>
+            <small class="hint-txt">Áp dụng chung cho cả 6 ngôn ngữ. Dùng mũi tên ↑ ↓ để di chuyển khối lên/xuống.</small>
+          </div>
+        </div>
+
+        <div class="layout-order-list">
+          <div
+            v-for="(secId, idx) in viHome.sectionOrder"
+            :key="secId"
+            class="layout-row"
+            :class="{ 'is-hidden': viHome.visible[secId] === false }"
+          >
+            <span class="layout-idx">{{ idx + 1 }}</span>
+            <strong class="layout-name">{{ HOME_SECTION_LABELS[secId] || secId }}</strong>
+            <label class="toggle-inline">
+              <input v-model="viHome.visible[secId]" type="checkbox" style="width: auto" />
+              {{ viHome.visible[secId] !== false ? 'Đang hiển thị' : 'Đang ẩn' }}
+            </label>
+            <div class="layout-arrows">
+              <button type="button" class="mini-ctrl" :disabled="idx === 0" @click="moveSection(idx, -1)">↑</button>
+              <button
+                type="button"
+                class="mini-ctrl"
+                :disabled="idx === viHome.sectionOrder.length - 1"
+                @click="moveSection(idx, 1)"
+              >
+                ↓
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-4" style="margin-top: 16px">
+          <label class="check-card">
+            <input v-model="viHome.hero3dEnabled" type="checkbox" style="width: auto" />
+            <span>Hiệu ứng 3D khung nhà ở Hero</span>
+          </label>
+          <label class="check-card">
+            <input v-model="viHome.process3dEnabled" type="checkbox" style="width: auto" />
+            <span>Hiệu ứng 3D ở Quy trình</span>
+          </label>
+          <div class="field" style="margin-bottom: 0">
+            <label>Số Dự án hiện ở Trang Chủ</label>
+            <input v-model.number="viHome.projectsLimit" type="number" min="2" max="12" />
+          </div>
+          <div class="field" style="margin-bottom: 0">
+            <label>Số Sản phẩm hiện ở Trang Chủ</label>
+            <input v-model.number="viHome.productsLimit" type="number" min="3" max="12" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. Hero Block -->
+      <div class="sub-card">
+        <h4>1. Khối Hero (Đầu trang) — [{{ editLang.toUpperCase() }}]</h4>
+        <div class="field">
+          <label>Nhãn phụ trên tiêu đề (Eyebrow)</label>
+          <input v-model="curHome.heroEyebrow" />
+        </div>
+        <div class="field">
+          <label>Tiêu đề lớn Hero (H1)</label>
+          <input v-model="curHome.heroTitle" />
+        </div>
+        <div class="field">
+          <label>Đoạn mô tả Hero</label>
+          <textarea v-model="curHome.heroSubtitle" rows="2"></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Chữ nút chính</label>
+            <input v-model="curHome.heroPrimaryBtn" />
+          </div>
+          <div class="field">
+            <label>Chữ nút phụ</label>
+            <input v-model="curHome.heroSecondaryBtn" />
+          </div>
+        </div>
+        <div v-if="editLang === 'vi'" class="form-grid-2">
+          <div class="field">
+            <label>Đường dẫn nút chính</label>
+            <input v-model="viHome.heroPrimaryLink" placeholder="/du-an" />
+          </div>
+          <div class="field">
+            <label>Đường dẫn nút phụ</label>
+            <input v-model="viHome.heroSecondaryLink" placeholder="/san-pham" />
+          </div>
+        </div>
+        <MultiImageUploader
+          v-if="editLang === 'vi'"
+          :model-value="heroImgArr"
+          :multiple="false"
+          label="Ảnh nền Hero Trang Chủ (Tự nén WebP lên Cloudinary)"
+          folder="hero"
+          default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
+          @update:model-value="onHeroImgUpdate"
+        />
+      </div>
+
+      <!-- 2. Metrics Ledger -->
+      <div class="sub-card">
+        <div class="sub-card__head">
+          <h4>2. Thanh Chỉ số Uy tín (Metrics) — [{{ editLang.toUpperCase() }}]</h4>
+          <button type="button" class="btn btn--outline btn--sm" @click="addStatRow">+ Thêm chỉ số</button>
+        </div>
+        <div v-for="(st, idx) in curHome.stats" :key="idx" class="inline-repeater">
+          <input v-model="st.value" placeholder="120+" style="max-width: 130px; font-weight: 700" />
+          <input v-model="st.label" placeholder="Mô tả chỉ số..." />
+          <button type="button" class="mini-ctrl mini-ctrl--danger" @click="curHome.stats.splice(idx, 1)">Xóa</button>
+        </div>
+      </div>
+
+      <!-- 3. Manifesto -->
+      <div class="sub-card">
+        <h4>3. Khối Triết lý Không gian (Manifesto) — [{{ editLang.toUpperCase() }}]</h4>
+        <div class="field">
+          <label>Nhãn trên trích dẫn</label>
+          <input v-model="curHome.manifestoMark" />
+        </div>
+        <div class="field" style="margin-bottom: 0">
+          <label>Câu trích dẫn triết lý</label>
+          <textarea v-model="curHome.manifestoQuote" rows="2"></textarea>
+        </div>
+      </div>
+
+      <!-- 4. Projects & Products Headings -->
+      <div class="form-grid-2">
+        <div class="sub-card">
+          <h4>4. Tiêu đề khối Dự án — [{{ editLang.toUpperCase() }}]</h4>
+          <div class="field">
+            <label>Eyebrow</label>
+            <input v-model="curHome.projectsEyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề H2</label>
+            <input v-model="curHome.projectsTitle" />
+          </div>
+          <div class="field" style="margin-bottom: 0">
+            <label>Mô tả ngắn</label>
+            <textarea v-model="curHome.projectsDesc" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <h4>5. Tiêu đề khối Sản phẩm — [{{ editLang.toUpperCase() }}]</h4>
+          <div class="field">
+            <label>Eyebrow</label>
+            <input v-model="curHome.productsEyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề H2</label>
+            <input v-model="curHome.productsTitle" />
+          </div>
+          <div class="field" style="margin-bottom: 0">
+            <label>Mô tả ngắn</label>
+            <textarea v-model="curHome.productsDesc" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Process Block -->
+      <div class="sub-card">
+        <div class="sub-card__head">
+          <h4>6. Khối Quy trình Thiết kế &amp; Thi công — [{{ editLang.toUpperCase() }}]</h4>
+          <button type="button" class="btn btn--outline btn--sm" @click="addProcessStep">+ Thêm bước</button>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Eyebrow</label>
+            <input v-model="curHome.processEyebrow" />
+          </div>
+          <div class="field">
+            <label>Chữ nút CTA</label>
+            <input v-model="curHome.processCta" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Tiêu đề H2</label>
+            <input v-model="curHome.processTitle" />
+          </div>
+          <div class="field">
+            <label>Mô tả</label>
+            <input v-model="curHome.processDesc" />
+          </div>
+        </div>
+        <div v-for="(step, idx) in curHome.processSteps" :key="idx" class="step-repeater-card">
+          <div class="inline-repeater" style="margin-bottom: 8px">
+            <input v-model="step.num" placeholder="01" style="max-width: 72px; font-weight: 700" />
+            <input v-model="step.title" placeholder="Tên bước quy trình..." />
+            <button type="button" class="mini-ctrl mini-ctrl--danger" @click="curHome.processSteps.splice(idx, 1)">Xóa</button>
+          </div>
+          <textarea v-model="step.desc" rows="2" placeholder="Mô tả chi tiết bước này..."></textarea>
+        </div>
+      </div>
+
+      <!-- 7. Pricing & Estimator Headings -->
+      <div class="sub-card">
+        <h4>7. Tiêu đề khối Bảng giá &amp; Khái toán — [{{ editLang.toUpperCase() }}]</h4>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Eyebrow Bảng giá</label>
+            <input v-model="curHome.pricingEyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề Bảng giá</label>
+            <input v-model="curHome.pricingTitle" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Mô tả khối Bảng giá</label>
+          <textarea v-model="curHome.pricingDesc" rows="2"></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Eyebrow Khái toán</label>
+            <input v-model="curHome.estimatorEyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề Khái toán</label>
+            <input v-model="curHome.estimatorTitle" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom: 0">
+          <label>Ghi chú ưu đãi trong hộp Khái toán</label>
+          <input v-model="curHome.estimatorNote" />
+        </div>
+      </div>
+
+      <!-- 8. Blog & Closing CTA -->
+      <div class="form-grid-2">
+        <div class="sub-card">
+          <h4>8. Tiêu đề khối Blog — [{{ editLang.toUpperCase() }}]</h4>
+          <div class="field">
+            <label>Eyebrow</label>
+            <input v-model="curHome.blogEyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề H2</label>
+            <input v-model="curHome.blogTitle" />
+          </div>
+          <div class="field" style="margin-bottom: 0">
+            <label>Mô tả ngắn</label>
+            <textarea v-model="curHome.blogDesc" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <h4>9. Khối CTA cuối Trang Chủ — [{{ editLang.toUpperCase() }}]</h4>
+          <div class="field">
+            <label>Eyebrow</label>
+            <input v-model="curHome.ctaEyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề CTA</label>
+            <input v-model="curHome.ctaTitle" />
+          </div>
+          <div class="field">
+            <label>Mô tả CTA</label>
+            <textarea v-model="curHome.ctaDesc" rows="2"></textarea>
+          </div>
+          <div class="field" style="margin-bottom: 0">
+            <label>Chữ nút bấm</label>
+            <input v-model="curHome.ctaBtn" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ABOUT PAGE ================= -->
+    <div v-else-if="activePage === 'about'" class="page-form-stack">
+      <div class="sub-card">
+        <h4>Banner Trang Giới thiệu — [{{ editLang.toUpperCase() }}]</h4>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Eyebrow</label>
+            <input v-model="curAbout.eyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề H1</label>
+            <input v-model="curAbout.title" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom: 0">
+          <label>Mô tả phụ Banner</label>
+          <textarea v-model="curAbout.subtitle" rows="2"></textarea>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <h4>Triết lý &amp; Câu chuyện Studio — [{{ editLang.toUpperCase() }}]</h4>
+        <MultiImageUploader
+          v-if="editLang === 'vi'"
+          :model-value="aboutImgArr"
+          :multiple="false"
+          label="Ảnh đại diện Studio (Tự nén WebP lên Cloudinary)"
+          folder="about"
+          default-alt-prefix="PH_47 DESIGN Studio"
+          @update:model-value="onAboutImgUpdate"
+        />
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Nhãn phụ phần câu chuyện</label>
+            <input v-model="curAbout.storyEyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề câu chuyện</label>
+            <input v-model="curAbout.storyTitle" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Nội dung giới thiệu (Hỗ trợ thẻ HTML &lt;p&gt;, &lt;strong&gt;...)</label>
+          <textarea v-model="curAbout.storyHtml" rows="5"></textarea>
+        </div>
+        <div class="field">
+          <label>Các giá trị cốt lõi (Mỗi dòng 1 ý)</label>
+          <textarea
+            :value="(curAbout.values || []).join('\n')"
+            rows="4"
+            @input="curAbout.values = $event.target.value.split(/\r?\n/).filter(Boolean)"
+          ></textarea>
+        </div>
+        <label v-if="editLang === 'vi'" class="toggle-inline">
+          <input v-model="viAbout.showEntitySection" type="checkbox" style="width: auto" />
+          Hiển thị khối Thông tin Trụ sở &amp; Liên hệ chính thức cuối trang Giới thiệu
+        </label>
+      </div>
+    </div>
+
+    <!-- ================= LISTING / CONTACT PAGES ================= -->
+    <div v-else class="page-form-stack">
+      <div class="sub-card">
+        <h4>{{ activePageLabel }} — [{{ editLang.toUpperCase() }}]</h4>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Eyebrow Banner</label>
+            <input v-model="curSimplePage.eyebrow" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề H1</label>
+            <input v-model="curSimplePage.title" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Đoạn mô tả dưới tiêu đề</label>
+          <textarea v-model="curSimplePage.subtitle" rows="2"></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>SEO Title (Google Search)</label>
+            <input v-model="curSimplePage.seoTitle" />
+          </div>
+          <div class="field">
+            <label>SEO Meta Description</label>
+            <input v-model="curSimplePage.seoDescription" />
+          </div>
+        </div>
+        <div v-if="activePage === 'contactPage'" class="field" style="margin-bottom: 0">
+          <label>Danh sách Hạng mục tư vấn trong Form Liên hệ (Mỗi dòng 1 lựa chọn)</label>
+          <textarea
+            :value="(curSimplePage.serviceOptions || []).join('\n')"
+            rows="5"
+            @input="curSimplePage.serviceOptions = $event.target.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { Save, RotateCcw } from 'lucide-vue-next'
+import MultiImageUploader from './MultiImageUploader.vue'
+import {
+  LANG_LIST,
+  DEFAULT_HOME_SECTION_ORDER,
+  DEFAULT_PAGE_CONTENT_BY_LANG,
+} from '../../shared/i18n.js'
+
+const props = defineProps({
+  settings: { type: Object, required: true },
+  saving: { type: Boolean, default: false },
+})
+
+defineEmits(['save'])
+
+const editLang = ref('vi')
+const activePage = ref('home')
+
+const PAGE_TABS = [
+  { key: 'home', label: 'Trang Chủ' },
+  { key: 'about', label: 'Giới thiệu' },
+  { key: 'projectsPage', label: 'Trang Dự án' },
+  { key: 'productsPage', label: 'Trang Sản phẩm' },
+  { key: 'blogPage', label: 'Trang Blog' },
+  { key: 'contactPage', label: 'Trang Liên hệ' },
+]
+
+const HOME_SECTION_LABELS = {
+  hero: '1. Hero Banner + 3D',
+  metrics: '2. Thanh Chỉ số Uy tín',
+  manifesto: '3. Triết lý Không gian',
+  projects: '4. Công trình Tiêu biểu',
+  products: '5. Sản phẩm May đo',
+  process: '6. Quy trình Thiết kế (Nền tối)',
+  pricing: '7. Bảng giá & Khái toán m²',
+  blog: '8. Bài viết Blog mới nhất',
+  cta: '9. Khối CTA cuối trang',
+}
+
+const activePageLabel = computed(
+  () => PAGE_TABS.find((t) => t.key === activePage.value)?.label || '',
+)
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj))
+}
+
+function ensurePageObj(langCode, pageKey) {
+  if (!props.settings.pageContent || typeof props.settings.pageContent !== 'object') {
+    props.settings.pageContent = {}
+  }
+  if (!props.settings.pageContent[langCode] || typeof props.settings.pageContent[langCode] !== 'object') {
+    props.settings.pageContent[langCode] = {}
+  }
+  const def = DEFAULT_PAGE_CONTENT_BY_LANG[langCode]?.[pageKey] || DEFAULT_PAGE_CONTENT_BY_LANG.vi[pageKey]
+  if (!props.settings.pageContent[langCode][pageKey]) {
+    props.settings.pageContent[langCode][pageKey] = deepClone(def)
+  } else {
+    const target = props.settings.pageContent[langCode][pageKey]
+    for (const [k, v] of Object.entries(def)) {
+      if (target[k] === undefined) target[k] = deepClone(v)
+    }
+  }
+  const target = props.settings.pageContent[langCode][pageKey]
+  if (pageKey === 'home' && langCode === 'vi') {
+    if (!Array.isArray(target.sectionOrder) || !target.sectionOrder.length) {
+      target.sectionOrder = [...DEFAULT_HOME_SECTION_ORDER]
+    }
+    if (!target.visible || typeof target.visible !== 'object') {
+      target.visible = deepClone(DEFAULT_PAGE_CONTENT_BY_LANG.vi.home.visible)
+    }
+  }
+  return target
+}
+
+const viHome = computed(() => ensurePageObj('vi', 'home'))
+const curHome = computed(() => ensurePageObj(editLang.value, 'home'))
+const viAbout = computed(() => ensurePageObj('vi', 'about'))
+const curAbout = computed(() => ensurePageObj(editLang.value, 'about'))
+const curSimplePage = computed(() => ensurePageObj(editLang.value, activePage.value))
+
+function moveSection(idx, delta) {
+  const arr = viHome.value.sectionOrder
+  const target = idx + delta
+  if (target < 0 || target >= arr.length) return
+  const [item] = arr.splice(idx, 1)
+  arr.splice(target, 0, item)
+}
+
+function addStatRow() {
+  if (!Array.isArray(curHome.value.stats)) curHome.value.stats = []
+  curHome.value.stats.push({ value: '10+', label: '' })
+}
+
+function addProcessStep() {
+  if (!Array.isArray(curHome.value.processSteps)) curHome.value.processSteps = []
+  const nextNum = String(curHome.value.processSteps.length + 1).padStart(2, '0')
+  curHome.value.processSteps.push({ num: nextNum, title: '', desc: '' })
+}
+
+const heroImgArr = computed(() =>
+  props.settings.heroImage
+    ? [{ url: props.settings.heroImage, alt: props.settings.heroImageAlt || '' }]
+    : [],
+)
+
+function onHeroImgUpdate(arr) {
+  props.settings.heroImage = arr[0]?.url || ''
+  props.settings.heroImageAlt = arr[0]?.alt || ''
+}
+
+const aboutImgArr = computed(() =>
+  viAbout.value.image ? [{ url: viAbout.value.image, alt: viAbout.value.imageAlt || '' }] : [],
+)
+
+function onAboutImgUpdate(arr) {
+  viAbout.value.image = arr[0]?.url || ''
+  viAbout.value.imageAlt = arr[0]?.alt || ''
+}
+
+function resetCurrentPageDefaults() {
+  if (!confirm(`Khôi phục nội dung mặc định cho "${activePageLabel.value}" (${editLang.value.toUpperCase()})?`)) return
+  const def =
+    DEFAULT_PAGE_CONTENT_BY_LANG[editLang.value]?.[activePage.value] ||
+    DEFAULT_PAGE_CONTENT_BY_LANG.vi[activePage.value]
+  props.settings.pageContent[editLang.value][activePage.value] = deepClone(def)
+}
+</script>
+
+<style scoped>
+.panel-sub {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.cms-lang-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+
+.bar-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lang-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lang-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--navy);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.lang-pill strong {
+  font-size: 0.72rem;
+  color: var(--bronze);
+}
+
+.lang-pill.is-active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--ink-on-dark);
+}
+
+.lang-pill.is-active strong {
+  color: var(--bronze-light);
+}
+
+.page-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+.subtab-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-cream-alt);
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.subtab-btn.is-active {
+  background: var(--bronze);
+  border-color: var(--bronze);
+  color: #fff;
+}
+
+.page-form-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.hint-txt {
+  color: var(--ink-subtle);
+  font-size: 0.8rem;
+}
+
+.layout-order-list {
+  display: grid;
+  gap: 8px;
+}
+
+.layout-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.layout-row.is-hidden {
+  opacity: 0.58;
+  background: var(--bg-cream);
+}
+
+.layout-idx {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.layout-name {
+  flex: 1;
+  font-size: 0.88rem;
+  color: var(--navy);
+}
+
+.layout-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.form-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.check-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.inline-repeater {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.step-repeater-card {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+}
+
+.toggle-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.mini-ctrl {
+  padding: 5px 9px;
+  font-size: 0.76rem;
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mini-ctrl:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mini-ctrl--danger {
+  color: #9f2d2d;
+  border-color: rgba(159, 45, 45, 0.35);
+}
+
+@media (max-width: 900px) {
+  .form-grid-4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

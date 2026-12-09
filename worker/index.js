@@ -1,5 +1,16 @@
 import { DEFAULT_SITE_SETTINGS, FIREBASE_RTDB_URL } from '../shared/siteDefaults.js'
 import {
+  DEFAULT_LANG,
+  SUPPORTED_LANGS,
+  LANG_META,
+  extractLangAndPath,
+  localizePath,
+  buildHreflangLinks,
+  pickLocalized,
+  tUi,
+  getLocalizedPageContent,
+} from '../shared/i18n.js'
+import {
   signCloudinaryParams,
   buildOptimizedCloudinaryUrl,
   extractCloudinaryPublicId,
@@ -215,6 +226,14 @@ function buildSitemapIndexXml(origin) {
 function buildUrlSetXml(entries) {
   const body = entries
     .map((e) => {
+      const altTags = Array.isArray(e.alternates) && e.alternates.length
+        ? e.alternates
+            .map(
+              (a) =>
+                `\n    <xhtml:link rel="alternate" hreflang="${xmlEscape(a.hreflang)}" href="${xmlEscape(a.href)}" />`,
+            )
+            .join('')
+        : ''
       const imgTag = e.image
         ? `\n    <image:image>\n      <image:loc>${xmlEscape(e.image)}</image:loc>${
             e.imageTitle ? `\n      <image:title>${xmlEscape(e.imageTitle)}</image:title>` : ''
@@ -222,10 +241,10 @@ function buildUrlSetXml(entries) {
         : ''
       return `  <url>\n    <loc>${xmlEscape(e.loc)}</loc>\n    <lastmod>${toIsoDate(e.lastmod)}</lastmod>${
         e.priority ? `\n    <priority>${e.priority}</priority>` : ''
-      }${imgTag}\n  </url>`
+      }${altTags}${imgTag}\n  </url>`
     })
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>`
 }
 
 function buildLlmsTxt(data, origin, full = false) {
@@ -309,14 +328,18 @@ function buildLlmsTxt(data, origin, full = false) {
 
 function resolveRouteSeo(pathname, data, origin) {
   const { settings, projectCategories, projects, productCategories, products, blogCategories, blogPosts } = data
-  const cleanPath = pathname.replace(/\/+$/, '') || '/'
+  const rawClean = pathname.replace(/\/+$/, '') || '/'
 
   // Admin / Login -> noindex
-  if (cleanPath.startsWith('/admin') || cleanPath.startsWith('/login')) {
+  if (rawClean.startsWith('/admin') || rawClean.startsWith('/login')) {
     return {
+      lang: DEFAULT_LANG,
+      htmlLang: 'vi',
+      ogLocale: 'vi_VN',
+      hreflangLinks: [],
       title: `Quản trị — ${settings.brandName}`,
       description: 'Khu vực quản trị nội bộ.',
-      canonical: `${origin}${cleanPath}`,
+      canonical: `${origin}${rawClean}`,
       robots: 'noindex, nofollow',
       ogType: 'website',
       image: normalizeImageUrl(settings.defaultShareImage, origin),
@@ -326,30 +349,47 @@ function resolveRouteSeo(pathname, data, origin) {
     }
   }
 
+  const { lang, basePath } = extractLangAndPath(rawClean)
+  const langMeta = LANG_META[lang] || LANG_META[DEFAULT_LANG]
+  const pg = getLocalizedPageContent(settings, lang)
+  const lp = (p) => localizePath(p, lang)
+  const hreflangLinks = buildHreflangLinks(basePath, origin)
+  const common = {
+    lang,
+    htmlLang: langMeta.htmlLang,
+    ogLocale: langMeta.ogLocale,
+    hreflangLinks,
+  }
+
   // Blog Detail: /blog/:slug
-  const blogDetailMatch = cleanPath.match(/^\/blog\/(?!danh-muc\/)([^/]+)$/)
+  const blogDetailMatch = basePath.match(/^\/blog\/(?!danh-muc\/)([^/]+)$/)
   if (blogDetailMatch) {
     const slug = decodeURIComponent(blogDetailMatch[1])
     const post = blogPosts.find((p) => p.Slug === slug)
     if (post) {
-      const cleanHtml = sanitizeBlogHtml(post.Content_HTML || '')
+      const locTitle = pickLocalized(post, 'Title', lang)
+      const locExcerpt = pickLocalized(post, 'Excerpt', lang)
+      const locContent = pickLocalized(post, 'Content_HTML', lang)
+      const locSeoTitle = pickLocalized(post, 'SEO_Title', lang) || locTitle
+      const locSeoDesc = pickLocalized(post, 'SEO_Description', lang) || locExcerpt
+      const cleanHtml = sanitizeBlogHtml(locContent || '')
       const { htmlWithIds, tocItems } = extractTocAndInjectHeadingIds(cleanHtml, {
         maxLevel: Number(post.TOC_Max_Level) || 3,
       })
       const faqs = parseFaqItems(post.FAQ_Items)
       const refs = parseReferences(post.References)
       const tocHtml = tocItems.length
-        ? `<nav aria-label="Mục lục"><ol>${tocItems
+        ? `<nav aria-label="${escapeHtml(tUi(lang, 'tocDefaultTitle'))}"><ol>${tocItems
             .map((t) => `<li><a href="#${escapeHtml(t.id)}">${t.number}. ${escapeHtml(t.text)}</a></li>`)
             .join('')}</ol></nav>`
         : ''
       const faqHtml = faqs.length
-        ? `<section><h2>Câu hỏi thường gặp</h2>${faqs
+        ? `<section><h2>${escapeHtml(tUi(lang, 'faqHeading'))}</h2>${faqs
             .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
             .join('')}</section>`
         : ''
       const refHtml = refs.length
-        ? `<section><h3>Nguồn tham khảo</h3><ul>${refs
+        ? `<section><h3>${escapeHtml(tUi(lang, 'refsHeading'))}</h3><ul>${refs
             .map((r) => `<li><a href="${escapeHtml(r.url)}" rel="noopener noreferrer">${escapeHtml(r.label)}</a></li>`)
             .join('')}</ul></section>`
         : ''
@@ -358,69 +398,84 @@ function resolveRouteSeo(pathname, data, origin) {
       )}</p><p>${escapeHtml(post.Author_Bio || '')}</p></section>`
 
       return {
-        title: post.SEO_Title || post.Title,
-        description: post.SEO_Description || post.Excerpt,
+        ...common,
+        title: locSeoTitle,
+        description: locSeoDesc,
         canonical:
-          post.Canonical_URL && /^https?:\/\//i.test(post.Canonical_URL)
+          lang === DEFAULT_LANG && post.Canonical_URL && /^https?:\/\//i.test(post.Canonical_URL)
             ? post.Canonical_URL
-            : `${origin}/blog/${post.Slug}`,
+            : `${origin}${lp(`/blog/${post.Slug}`)}`,
         robots: post.Robots || 'index, follow',
         ogType: 'article',
         image: normalizeImageUrl(post.Featured_Image || settings.defaultShareImage, origin),
-        jsonLd: buildBlogJsonLd(post, settings, origin),
-        ssrHtml: `<div class="seo-ssr-shell"><article><nav><a href="/">Trang chủ</a> › <a href="/blog">Blog</a> › <a href="/blog/danh-muc/${escapeHtml(
-          post.Category_Slug,
-        )}">${escapeHtml(post.Category_Name)}</a></nav><h1>${escapeHtml(post.Title)}</h1><p>${escapeHtml(
-          post.Excerpt,
+        jsonLd: buildBlogJsonLd(
+          { ...post, Title: locTitle, Excerpt: locExcerpt, SEO_Title: locSeoTitle, SEO_Description: locSeoDesc },
+          settings,
+          origin,
+          lang,
+        ),
+        ssrHtml: `<div class="seo-ssr-shell"><article><nav><a href="${escapeHtml(lp('/'))}">${escapeHtml(
+          tUi(lang, 'navHome'),
+        )}</a> › <a href="${escapeHtml(lp('/blog'))}">${escapeHtml(tUi(lang, 'navBlog'))}</a> › <a href="${escapeHtml(
+          lp(`/blog/danh-muc/${post.Category_Slug}`),
+        )}">${escapeHtml(post.Category_Name)}</a></nav><h1>${escapeHtml(locTitle)}</h1><p>${escapeHtml(
+          locExcerpt,
         )}</p>${tocHtml}${htmlWithIds}${faqHtml}${refHtml}${authorHtml}</article></div>`,
       }
     }
   }
 
   // Blog Category: /blog/danh-muc/:categorySlug
-  const blogCatMatch = cleanPath.match(/^\/blog\/danh-muc\/([^/]+)$/)
+  const blogCatMatch = basePath.match(/^\/blog\/danh-muc\/([^/]+)$/)
   if (blogCatMatch) {
     const cSlug = decodeURIComponent(blogCatMatch[1])
     const cat = blogCategories.find((c) => c.Slug === cSlug)
     if (cat) {
       const catPosts = blogPosts.filter((p) => p.Category_Slug === cSlug)
-      const title = `${cat.Name} — Blog ${settings.brandName}`
+      const title = `${cat.Name} — ${tUi(lang, 'navBlog')} ${settings.brandName}`
+      const catBasePath = `/blog/danh-muc/${cat.Slug}`
       return {
+        ...common,
         title,
         description: cat.Description,
-        canonical: `${origin}/blog/danh-muc/${cat.Slug}`,
+        canonical: `${origin}${lp(catBasePath)}`,
         robots: 'index, follow',
         ogType: 'website',
         image: normalizeImageUrl(catPosts[0]?.Featured_Image || settings.defaultShareImage, origin),
         jsonLd: buildCollectionJsonLd({
           title,
           description: cat.Description,
-          url: `/blog/danh-muc/${cat.Slug}`,
+          url: catBasePath,
           breadcrumbs: [
             { name: settings.brandName, url: '/' },
-            { name: 'Blog', url: '/blog' },
-            { name: cat.Name, url: `/blog/danh-muc/${cat.Slug}` },
+            { name: tUi(lang, 'navBlog'), url: '/blog' },
+            { name: cat.Name, url: catBasePath },
           ],
           origin,
           brandName: settings.brandName,
+          lang,
         }),
         ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(cat.Name)}</h1><p>${escapeHtml(
           cat.Description,
         )}</p><ul>${catPosts
-          .map((p) => `<li><a href="/blog/${escapeHtml(p.Slug)}">${escapeHtml(p.Title)}</a></li>`)
+          .map(
+            (p) =>
+              `<li><a href="${escapeHtml(lp(`/blog/${p.Slug}`))}">${escapeHtml(pickLocalized(p, 'Title', lang))}</a></li>`,
+          )
           .join('')}</ul></div>`,
       }
     }
   }
 
   // Blog List: /blog
-  if (cleanPath === '/blog') {
-    const title = `Blog & Cẩm nang Kiến trúc Nội thất — ${settings.brandName}`
-    const description = `Tổng hợp bài viết chuyên sâu về thiết kế kiến trúc, phối màu nội thất xám – đà – kem và dự toán thi công từ ${settings.brandName}.`
+  if (basePath === '/blog') {
+    const title = pg.blogPage.seoTitle || pg.blogPage.title
+    const description = pg.blogPage.seoDescription || pg.blogPage.subtitle
     return {
+      ...common,
       title,
       description,
-      canonical: `${origin}/blog`,
+      canonical: `${origin}${lp('/blog')}`,
       robots: 'index, follow',
       ogType: 'website',
       image: normalizeImageUrl(blogPosts[0]?.Featured_Image || settings.defaultShareImage, origin),
@@ -430,58 +485,70 @@ function resolveRouteSeo(pathname, data, origin) {
         url: '/blog',
         breadcrumbs: [
           { name: settings.brandName, url: '/' },
-          { name: 'Blog', url: '/blog' },
+          { name: tUi(lang, 'navBlog'), url: '/blog' },
         ],
         origin,
         brandName: settings.brandName,
+        lang,
       }),
-      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(
-        description,
+      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(pg.blogPage.title)}</h1><p>${escapeHtml(
+        pg.blogPage.subtitle,
       )}</p><ul>${blogPosts
-        .map((p) => `<li><a href="/blog/${escapeHtml(p.Slug)}">${escapeHtml(p.Title)}</a></li>`)
+        .map(
+          (p) =>
+            `<li><a href="${escapeHtml(lp(`/blog/${p.Slug}`))}">${escapeHtml(pickLocalized(p, 'Title', lang))}</a></li>`,
+        )
         .join('')}</ul></div>`,
     }
   }
 
   // Project Detail: /du-an/:slug
-  const prjDetailMatch = cleanPath.match(/^\/du-an\/(?!danh-muc\/)([^/]+)$/)
+  const prjDetailMatch = basePath.match(/^\/du-an\/(?!danh-muc\/)([^/]+)$/)
   if (prjDetailMatch) {
     const slug = decodeURIComponent(prjDetailMatch[1])
     const prj = projects.find((p) => p.slug === slug)
     if (prj) {
+      const locTitle = pickLocalized(prj, 'title', lang)
+      const locSummary = pickLocalized(prj, 'summary', lang)
+      const locDescHtml = pickLocalized(prj, 'descriptionHtml', lang)
+      const locSeoTitle = pickLocalized(prj, 'seoTitle', lang) || `${locTitle} | ${settings.brandName}`
+      const locSeoDesc = pickLocalized(prj, 'seoDescription', lang) || locSummary
       return {
-        title: prj.seoTitle || `${prj.title} | ${settings.brandName}`,
-        description: prj.seoDescription || prj.summary,
-        canonical: `${origin}/du-an/${prj.slug}`,
+        ...common,
+        title: locSeoTitle,
+        description: locSeoDesc,
+        canonical: `${origin}${lp(`/du-an/${prj.slug}`)}`,
         robots: 'index, follow',
         ogType: 'article',
         image: normalizeImageUrl(prj.coverImage || settings.defaultShareImage, origin),
-        jsonLd: buildProjectJsonLd(prj, settings, origin),
-        ssrHtml: `<div class="seo-ssr-shell"><article><h1>${escapeHtml(prj.title)}</h1><p>${escapeHtml(
-          prj.summary,
-        )}</p>${sanitizeBlogHtml(prj.descriptionHtml || '')}</article></div>`,
+        jsonLd: buildProjectJsonLd(
+          { ...prj, title: locTitle, summary: locSummary, seoTitle: locSeoTitle, seoDescription: locSeoDesc },
+          settings,
+          origin,
+          lang,
+        ),
+        ssrHtml: `<div class="seo-ssr-shell"><article><h1>${escapeHtml(locTitle)}</h1><p>${escapeHtml(
+          locSummary,
+        )}</p>${sanitizeBlogHtml(locDescHtml || '')}</article></div>`,
       }
     }
   }
 
   // Project Category or List
-  if (cleanPath === '/du-an' || cleanPath.startsWith('/du-an/danh-muc/')) {
-    const cSlug = cleanPath.replace('/du-an/danh-muc/', '')
-    const cat = cleanPath.startsWith('/du-an/danh-muc/')
+  if (basePath === '/du-an' || basePath.startsWith('/du-an/danh-muc/')) {
+    const cSlug = basePath.replace('/du-an/danh-muc/', '')
+    const cat = basePath.startsWith('/du-an/danh-muc/')
       ? projectCategories.find((c) => c.slug === decodeURIComponent(cSlug))
       : null
     const list = cat ? projects.filter((p) => p.categorySlug === cat.slug) : projects
-    const title = cat
-      ? `${cat.name} — Dự án ${settings.brandName}`
-      : `Dự án Kiến trúc & Nội thất — ${settings.brandName}`
-    const description = cat
-      ? cat.description
-      : `Tuyển chọn công trình thiết kế kiến trúc biệt thự, nhà phố, căn hộ và văn phòng bởi ${settings.brandName}.`
+    const title = cat ? `${pickLocalized(cat, 'name', lang)} — ${settings.brandName}` : pg.projectsPage.seoTitle || pg.projectsPage.title
+    const description = cat ? pickLocalized(cat, 'description', lang) : pg.projectsPage.seoDescription || pg.projectsPage.subtitle
     const urlPath = cat ? `/du-an/danh-muc/${cat.slug}` : '/du-an'
     return {
+      ...common,
       title,
       description,
-      canonical: `${origin}${urlPath}`,
+      canonical: `${origin}${lp(urlPath)}`,
       robots: 'index, follow',
       ogType: 'website',
       image: normalizeImageUrl(list[0]?.coverImage || settings.defaultShareImage, origin),
@@ -491,61 +558,73 @@ function resolveRouteSeo(pathname, data, origin) {
         url: urlPath,
         breadcrumbs: [
           { name: settings.brandName, url: '/' },
-          { name: 'Dự án', url: '/du-an' },
-          ...(cat ? [{ name: cat.name, url: urlPath }] : []),
+          { name: tUi(lang, 'navProjects'), url: '/du-an' },
+          ...(cat ? [{ name: pickLocalized(cat, 'name', lang), url: urlPath }] : []),
         ],
         origin,
         brandName: settings.brandName,
+        lang,
       }),
-      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(
+      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(cat ? pickLocalized(cat, 'name', lang) : pg.projectsPage.title)}</h1><p>${escapeHtml(
         description,
       )}</p><ul>${list
-        .map((p) => `<li><a href="/du-an/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`)
+        .map(
+          (p) =>
+            `<li><a href="${escapeHtml(lp(`/du-an/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'title', lang))}</a></li>`,
+        )
         .join('')}</ul></div>`,
     }
   }
 
   // Product Detail: /san-pham/:slug
-  const prdDetailMatch = cleanPath.match(/^\/san-pham\/(?!danh-muc\/)([^/]+)$/)
+  const prdDetailMatch = basePath.match(/^\/san-pham\/(?!danh-muc\/)([^/]+)$/)
   if (prdDetailMatch) {
     const slug = decodeURIComponent(prdDetailMatch[1])
     const prd = products.find((p) => p.slug === slug)
     if (prd) {
+      const locName = pickLocalized(prd, 'name', lang)
+      const locSummary = pickLocalized(prd, 'summary', lang)
+      const locDescHtml = pickLocalized(prd, 'descriptionHtml', lang)
+      const locSeoTitle = pickLocalized(prd, 'seoTitle', lang) || `${locName} | ${settings.brandName}`
+      const locSeoDesc = pickLocalized(prd, 'seoDescription', lang) || locSummary
       return {
-        title: prd.seoTitle || `${prd.name} | ${settings.brandName}`,
-        description: prd.seoDescription || prd.summary,
-        canonical: `${origin}/san-pham/${prd.slug}`,
+        ...common,
+        title: locSeoTitle,
+        description: locSeoDesc,
+        canonical: `${origin}${lp(`/san-pham/${prd.slug}`)}`,
         robots: 'index, follow',
         ogType: 'product',
         image: normalizeImageUrl(prd.coverImage || settings.defaultShareImage, origin),
-        jsonLd: buildProductJsonLd(prd, settings, origin),
-        ssrHtml: `<div class="seo-ssr-shell"><article><h1>${escapeHtml(prd.name)}</h1><p><strong>${escapeHtml(
-          formatPriceVnd(prd.price, prd.priceText),
-        )}</strong></p><p>${escapeHtml(prd.summary)}</p>${sanitizeBlogHtml(
-          prd.descriptionHtml || '',
+        jsonLd: buildProductJsonLd(
+          { ...prd, name: locName, summary: locSummary, seoDescription: locSeoDesc },
+          settings,
+          origin,
+          lang,
+        ),
+        ssrHtml: `<div class="seo-ssr-shell"><article><h1>${escapeHtml(locName)}</h1><p><strong>${escapeHtml(
+          formatPriceVnd(prd.price, prd.priceText, lang),
+        )}</strong></p><p>${escapeHtml(locSummary)}</p>${sanitizeBlogHtml(
+          locDescHtml || '',
         )}</article></div>`,
       }
     }
   }
 
   // Product Category or List
-  if (cleanPath === '/san-pham' || cleanPath.startsWith('/san-pham/danh-muc/')) {
-    const cSlug = cleanPath.replace('/san-pham/danh-muc/', '')
-    const cat = cleanPath.startsWith('/san-pham/danh-muc/')
+  if (basePath === '/san-pham' || basePath.startsWith('/san-pham/danh-muc/')) {
+    const cSlug = basePath.replace('/san-pham/danh-muc/', '')
+    const cat = basePath.startsWith('/san-pham/danh-muc/')
       ? productCategories.find((c) => c.slug === decodeURIComponent(cSlug))
       : null
     const list = cat ? products.filter((p) => p.categorySlug === cat.slug) : products
-    const title = cat
-      ? `${cat.name} — Sản phẩm ${settings.brandName}`
-      : `Sản phẩm Nội thất May đo — ${settings.brandName}`
-    const description = cat
-      ? cat.description
-      : `Sản phẩm nội thất và hạng mục kiến trúc may đo cao cấp bởi ${settings.brandName}.`
+    const title = cat ? `${pickLocalized(cat, 'name', lang)} — ${settings.brandName}` : pg.productsPage.seoTitle || pg.productsPage.title
+    const description = cat ? pickLocalized(cat, 'description', lang) : pg.productsPage.seoDescription || pg.productsPage.subtitle
     const urlPath = cat ? `/san-pham/danh-muc/${cat.slug}` : '/san-pham'
     return {
+      ...common,
       title,
       description,
-      canonical: `${origin}${urlPath}`,
+      canonical: `${origin}${lp(urlPath)}`,
       robots: 'index, follow',
       ogType: 'website',
       image: normalizeImageUrl(list[0]?.coverImage || settings.defaultShareImage, origin),
@@ -555,68 +634,94 @@ function resolveRouteSeo(pathname, data, origin) {
         url: urlPath,
         breadcrumbs: [
           { name: settings.brandName, url: '/' },
-          { name: 'Sản phẩm', url: '/san-pham' },
-          ...(cat ? [{ name: cat.name, url: urlPath }] : []),
+          { name: tUi(lang, 'navProducts'), url: '/san-pham' },
+          ...(cat ? [{ name: pickLocalized(cat, 'name', lang), url: urlPath }] : []),
         ],
         origin,
         brandName: settings.brandName,
+        lang,
       }),
-      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(
+      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(cat ? pickLocalized(cat, 'name', lang) : pg.productsPage.title)}</h1><p>${escapeHtml(
         description,
       )}</p><ul>${list
-        .map((p) => `<li><a href="/san-pham/${escapeHtml(p.slug)}">${escapeHtml(p.name)}</a></li>`)
+        .map(
+          (p) =>
+            `<li><a href="${escapeHtml(lp(`/san-pham/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'name', lang))}</a></li>`,
+        )
         .join('')}</ul></div>`,
     }
   }
 
   // About / Contact / Home
-  const isAbout = cleanPath === '/gioi-thieu'
-  const isContact = cleanPath === '/lien-he'
+  const isAbout = basePath === '/gioi-thieu'
+  const isContact = basePath === '/lien-he'
   const title = isAbout
-    ? `Giới thiệu ${settings.brandName} — Studio Kiến trúc & Nội thất`
+    ? pg.about.title
     : isContact
-      ? `Liên hệ Tư vấn Kiến trúc — ${settings.brandName}`
-      : settings.seoTitle
+      ? pg.contactPage.seoTitle || pg.contactPage.title
+      : lang === DEFAULT_LANG
+        ? settings.seoTitle
+        : `${settings.brandName} — ${pg.home.heroTitle}`
   const description = isAbout
-    ? `Triết lý thiết kế, năng lực thi công kiến trúc và thông tin liên hệ chính thức của ${settings.brandName}.`
+    ? pg.about.subtitle
     : isContact
-      ? `Liên hệ ${settings.brandName} qua hotline ${settings.hotline} để được tư vấn thiết kế kiến trúc, thi công nội thất và đặt đóng sản phẩm may đo.`
-      : settings.seoDescription
+      ? pg.contactPage.seoDescription || pg.contactPage.subtitle
+      : lang === DEFAULT_LANG
+        ? settings.seoDescription
+        : pg.home.heroSubtitle
 
   const isHome = !isAbout && !isContact
+  const targetBase = isAbout ? '/gioi-thieu' : isContact ? '/lien-he' : '/'
   const ssrHtml = isHome
     ? `<div class="seo-ssr-shell is-home">
     <section class="seo-ssr-hero">
       <div class="seo-ssr-hero-inner">
-        <div class="seo-ssr-eyebrow">${escapeHtml(settings.heroEyebrow || 'PH_47 DESIGN')}</div>
-        <h1>${escapeHtml(settings.heroTitle)}</h1>
-        <p>${escapeHtml(settings.heroSubtitle || description)}</p>
+        <div class="seo-ssr-eyebrow">${escapeHtml(pg.home.heroEyebrow || 'PH_47 DESIGN')}</div>
+        <h1>${escapeHtml(pg.home.heroTitle)}</h1>
+        <p>${escapeHtml(pg.home.heroSubtitle || description)}</p>
       </div>
     </section>
     <div class="seo-ssr-links">
       <p><strong>${escapeHtml(settings.brandName)}</strong> · Hotline: ${escapeHtml(settings.hotline)} · ${escapeHtml(settings.address)}</p>
-      <h2>Dự án Kiến trúc tiêu biểu</h2>
-      <ul>${projects.map((p) => `<li><a href="/du-an/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('')}</ul>
-      <h2>Sản phẩm Nội thất may đo</h2>
-      <ul>${products.map((p) => `<li><a href="/san-pham/${escapeHtml(p.slug)}">${escapeHtml(p.name)}</a></li>`).join('')}</ul>
-      <h2>Cẩm nang Kiến trúc &amp; Nội thất</h2>
-      <ul>${blogPosts.map((p) => `<li><a href="/blog/${escapeHtml(p.Slug)}">${escapeHtml(p.Title)}</a></li>`).join('')}</ul>
+      <h2>${escapeHtml(pg.home.projectsTitle)}</h2>
+      <ul>${projects
+        .map(
+          (p) =>
+            `<li><a href="${escapeHtml(lp(`/du-an/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'title', lang))}</a></li>`,
+        )
+        .join('')}</ul>
+      <h2>${escapeHtml(pg.home.productsTitle)}</h2>
+      <ul>${products
+        .map(
+          (p) =>
+            `<li><a href="${escapeHtml(lp(`/san-pham/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'name', lang))}</a></li>`,
+        )
+        .join('')}</ul>
+      <h2>${escapeHtml(pg.home.blogTitle)}</h2>
+      <ul>${blogPosts
+        .map(
+          (p) =>
+            `<li><a href="${escapeHtml(lp(`/blog/${p.Slug}`))}">${escapeHtml(pickLocalized(p, 'Title', lang))}</a></li>`,
+        )
+        .join('')}</ul>
     </div>
   </div>`
     : `<div class="seo-ssr-shell">
-    <h1>${escapeHtml(title)}</h1>
+    <h1>${escapeHtml(isAbout ? pg.about.title : pg.contactPage.title)}</h1>
     <p>${escapeHtml(description)}</p>
     <p><strong>${escapeHtml(settings.brandName)}</strong> · Hotline: ${escapeHtml(settings.hotline)} · ${escapeHtml(settings.address)}</p>
   </div>`
 
   return {
+    ...common,
+    hreflangLinks: buildHreflangLinks(targetBase, origin),
     title,
     description,
-    canonical: `${origin}${cleanPath === '/' ? '/' : cleanPath}`,
+    canonical: `${origin}${lp(targetBase)}`,
     robots: 'index, follow',
     ogType: 'website',
     image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, origin),
-    jsonLd: buildHomeJsonLd(settings, origin),
+    jsonLd: buildHomeJsonLd(settings, origin, lang),
     ssrHtml,
   }
 }
@@ -837,14 +942,27 @@ export default {
 
     if (pathname === '/page-sitemap.xml') {
       const now = Date.now()
-      const pages = [
-        { loc: `${origin}/`, lastmod: now, priority: '1.0', image: normalizeImageUrl(data.settings.heroImage, origin) },
-        { loc: `${origin}/du-an`, lastmod: now, priority: '0.9' },
-        { loc: `${origin}/san-pham`, lastmod: now, priority: '0.9' },
-        { loc: `${origin}/blog`, lastmod: now, priority: '0.9' },
-        { loc: `${origin}/gioi-thieu`, lastmod: now, priority: '0.7' },
-        { loc: `${origin}/lien-he`, lastmod: now, priority: '0.7' },
+      const coreRoutes = [
+        { base: '/', priority: '1.0', image: normalizeImageUrl(data.settings.heroImage, origin) },
+        { base: '/du-an', priority: '0.9' },
+        { base: '/san-pham', priority: '0.9' },
+        { base: '/blog', priority: '0.9' },
+        { base: '/gioi-thieu', priority: '0.7' },
+        { base: '/lien-he', priority: '0.7' },
       ]
+      const pages = []
+      for (const r of coreRoutes) {
+        const alternates = buildHreflangLinks(r.base, origin)
+        for (const langCode of SUPPORTED_LANGS) {
+          pages.push({
+            loc: `${origin}${localizePath(r.base, langCode)}`,
+            lastmod: now,
+            priority: langCode === DEFAULT_LANG ? r.priority : String(Math.max(0.5, Number(r.priority) - 0.1).toFixed(1)),
+            image: r.image,
+            alternates,
+          })
+        }
+      }
       return new Response(buildUrlSetXml(pages), {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
       })
@@ -853,9 +971,24 @@ export default {
     if (pathname === '/category-sitemap.xml') {
       const now = Date.now()
       const entries = [
-        ...data.projectCategories.map((c) => ({ loc: `${origin}/du-an/danh-muc/${c.slug}`, lastmod: now, priority: '0.8' })),
-        ...data.productCategories.map((c) => ({ loc: `${origin}/san-pham/danh-muc/${c.slug}`, lastmod: now, priority: '0.8' })),
-        ...data.blogCategories.map((c) => ({ loc: `${origin}/blog/danh-muc/${c.Slug}`, lastmod: c.Updated_at || now, priority: '0.8' })),
+        ...data.projectCategories.map((c) => ({
+          loc: `${origin}/du-an/danh-muc/${c.slug}`,
+          lastmod: now,
+          priority: '0.8',
+          alternates: buildHreflangLinks(`/du-an/danh-muc/${c.slug}`, origin),
+        })),
+        ...data.productCategories.map((c) => ({
+          loc: `${origin}/san-pham/danh-muc/${c.slug}`,
+          lastmod: now,
+          priority: '0.8',
+          alternates: buildHreflangLinks(`/san-pham/danh-muc/${c.slug}`, origin),
+        })),
+        ...data.blogCategories.map((c) => ({
+          loc: `${origin}/blog/danh-muc/${c.Slug}`,
+          lastmod: c.Updated_at || now,
+          priority: '0.8',
+          alternates: buildHreflangLinks(`/blog/danh-muc/${c.Slug}`, origin),
+        })),
       ]
       return new Response(buildUrlSetXml(entries), {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
@@ -869,6 +1002,7 @@ export default {
         priority: '0.85',
         image: normalizeImageUrl(p.coverImage, origin),
         imageTitle: p.coverAlt || p.title,
+        alternates: buildHreflangLinks(`/du-an/${p.slug}`, origin),
       }))
       return new Response(buildUrlSetXml(entries), {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
@@ -882,6 +1016,7 @@ export default {
         priority: '0.85',
         image: normalizeImageUrl(p.coverImage, origin),
         imageTitle: p.coverAlt || p.name,
+        alternates: buildHreflangLinks(`/san-pham/${p.slug}`, origin),
       }))
       return new Response(buildUrlSetXml(entries), {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
@@ -895,6 +1030,7 @@ export default {
         priority: '0.9',
         image: normalizeImageUrl(p.Featured_Image, origin),
         imageTitle: p.Featured_Alt || p.Title,
+        alternates: buildHreflangLinks(`/blog/${p.Slug}`, origin),
       }))
       return new Response(buildUrlSetXml(entries), {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
@@ -913,6 +1049,11 @@ export default {
     const seo = resolveRouteSeo(pathname, data, origin)
 
     let rewriter = new HTMLRewriter()
+      .on('html', {
+        element(el) {
+          el.setAttribute('lang', seo.htmlLang || 'vi')
+        },
+      })
       .on('title', {
         element(el) {
           el.setInnerContent(seo.title)
@@ -936,6 +1077,11 @@ export default {
       .on('link[rel="alternate"][title="LLMs.txt"]', {
         element(el) {
           el.setAttribute('href', `${origin}/llms.txt`)
+        },
+      })
+      .on('meta[property="og:locale"]', {
+        element(el) {
+          el.setAttribute('content', seo.ogLocale || 'vi_VN')
         },
       })
       .on('meta[property="og:type"]', {
@@ -993,9 +1139,22 @@ export default {
         }).replace(/<\/script/gi, '<\\/script')};</script>`
       : ''
 
-    if (seo.jsonLd || initPayloadScript) {
+    const hreflangTags =
+      !seo.noIndexHeader && Array.isArray(seo.hreflangLinks) && seo.hreflangLinks.length
+        ? seo.hreflangLinks
+            .map(
+              (item) =>
+                `<link rel="alternate" hreflang="${escapeHtml(item.hreflang)}" href="${escapeHtml(item.href)}" />`,
+            )
+            .join('')
+        : ''
+
+    if (hreflangTags || seo.jsonLd || initPayloadScript) {
       rewriter = rewriter.on('head', {
         element(el) {
+          if (hreflangTags) {
+            el.append(hreflangTags, { html: true })
+          }
           if (seo.jsonLd) {
             el.append(
               `<script type="application/ld+json" id="ph47-jsonld">${JSON.stringify(seo.jsonLd)}</script>`,
