@@ -22,7 +22,7 @@
 
     <section class="section project-detail-sec">
       <div class="container">
-        <div class="gallery-stage">
+        <div class="gallery-stage" :class="{ 'has-thumbs': galleryMedia.length > 1 }">
           <div
             class="gallery-hero"
             :class="{ 'is-video': activeMedia?.type === 'video' }"
@@ -72,26 +72,29 @@
             </template>
           </div>
 
-          <div v-if="galleryMedia.length > 1" class="gallery-thumbs">
-            <button
-              v-for="(item, i) in galleryMedia"
-              :key="item.type === 'video' ? `vid-${item.url}` : `img-${i}`"
-              type="button"
-              class="thumb-btn"
-              :class="{ 'is-active': i === activeImgIdx, 'is-video': item.type === 'video' }"
-              :aria-label="item.alt || field(project, 'title')"
-              @click="activeImgIdx = i"
-            >
-              <img
-                :src="item.type === 'video' ? item.poster : item.url"
-                :alt="item.alt || field(project, 'title')"
-                loading="lazy"
-              />
-              <span v-if="item.type === 'video'" class="thumb-video-overlay">
-                <span class="thumb-play-dot"><Play :size="15" /></span>
-                <span class="thumb-video-tag">VIDEO</span>
-              </span>
-            </button>
+          <div v-if="galleryMedia.length > 1" class="gallery-thumbs-rail">
+            <div ref="thumbsListRef" class="gallery-thumbs">
+              <button
+                v-for="(item, i) in galleryMedia"
+                :key="item.type === 'video' ? `vid-${item.url}` : `img-${i}`"
+                type="button"
+                class="thumb-btn"
+                :class="{ 'is-active': i === activeImgIdx, 'is-video': item.type === 'video' }"
+                :data-thumb-idx="i"
+                :aria-label="item.alt || field(project, 'title')"
+                @click="activeImgIdx = i"
+              >
+                <img
+                  :src="item.type === 'video' ? item.poster : item.url"
+                  :alt="item.alt || field(project, 'title')"
+                  loading="lazy"
+                />
+                <span v-if="item.type === 'video'" class="thumb-video-overlay">
+                  <span class="thumb-play-dot"><Play :size="15" /></span>
+                  <span class="thumb-video-tag">VIDEO</span>
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -218,6 +221,7 @@ const { lang, pricingConfig, t, lp, field } = useI18n()
 const activeImgIdx = ref(0)
 const lightboxOpen = ref(false)
 const heroVideoRef = ref(null)
+const thumbsListRef = ref(null)
 
 const project = computed(
   () => store.projects.find((p) => p.slug === String(route.params.slug || '')) || null,
@@ -237,6 +241,13 @@ watch(
     activeImgIdx.value = 0
   },
 )
+
+watch(activeImgIdx, (idx) => {
+  const el = thumbsListRef.value?.querySelector(`[data-thumb-idx="${idx}"]`)
+  if (el && typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  }
+})
 
 const galleryMedia = computed(() => {
   if (!project.value) return []
@@ -331,6 +342,13 @@ watchEffect(() => {
 <style scoped>
 .gallery-stage {
   margin-bottom: 32px;
+}
+
+.gallery-stage.has-thumbs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  gap: 14px;
+  align-items: stretch;
 }
 
 .gallery-hero {
@@ -456,18 +474,48 @@ watchEffect(() => {
   background: rgba(13, 22, 34, 0.94);
 }
 
+.gallery-thumbs-rail {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
 .gallery-thumbs {
+  position: absolute;
+  inset: 0;
   display: flex;
-  gap: 12px;
-  margin-top: 14px;
-  overflow-x: auto;
-  padding-bottom: 4px;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bronze) transparent;
+}
+
+.gallery-thumbs::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.gallery-thumbs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gallery-thumbs::-webkit-scrollbar-thumb {
+  background: rgba(184, 142, 92, 0.48);
+  border-radius: 999px;
+}
+
+.gallery-thumbs::-webkit-scrollbar-thumb:hover {
+  background: var(--bronze);
 }
 
 .thumb-btn {
   position: relative;
-  width: 112px;
-  height: 74px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  height: auto;
   flex-shrink: 0;
   padding: 0;
   border: 2px solid transparent;
@@ -475,7 +523,7 @@ watchEffect(() => {
   overflow: hidden;
   cursor: pointer;
   background: var(--bg-greige);
-  opacity: 0.76;
+  opacity: 0.74;
   transition: all 0.22s ease;
 }
 
@@ -535,6 +583,7 @@ watchEffect(() => {
 .thumb-btn:hover {
   opacity: 1;
   border-color: var(--bronze);
+  box-shadow: 0 6px 16px rgba(13, 22, 34, 0.16);
 }
 
 .specs-strip {
@@ -627,6 +676,27 @@ watchEffect(() => {
 }
 
 @media (max-width: 960px) {
+  .gallery-stage.has-thumbs {
+    display: block;
+  }
+  .gallery-thumbs-rail {
+    position: static;
+  }
+  .gallery-thumbs {
+    position: static;
+    flex-direction: row;
+    gap: 10px;
+    margin-top: 12px;
+    padding-right: 0;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .thumb-btn {
+    width: 108px;
+    height: 70px;
+    aspect-ratio: auto;
+  }
   .detail-layout {
     grid-template-columns: 1fr;
   }
