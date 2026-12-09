@@ -16,7 +16,17 @@
       </button>
 
       <figure class="lb-figure">
-        <img :src="current.url" :alt="current.alt || ''" />
+        <video
+          v-if="current.type === 'video'"
+          :key="current.url"
+          :src="current.url"
+          :poster="current.poster"
+          class="lb-video"
+          controls
+          autoplay
+          playsinline
+        ></video>
+        <img v-else :src="current.url" :alt="current.alt || ''" />
         <figcaption v-if="current.alt || images.length > 1">
           <span>{{ current.alt }}</span>
           <span class="lb-count">{{ activeIndex + 1 }} / {{ images.length }}</span>
@@ -88,12 +98,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   align-items: center;
 }
 
-.lb-figure img {
+.lb-figure img,
+.lb-figure .lb-video {
   max-width: 100%;
   max-height: 76vh;
   object-fit: contain;
   border-radius: 6px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+}
+
+.lb-figure .lb-video {
+  background: #070b12;
+  min-width: min(760px, 84vw);
 }
 
 .lb-figure figcaption {

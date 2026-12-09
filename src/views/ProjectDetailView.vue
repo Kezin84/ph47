@@ -23,26 +23,74 @@
     <section class="section">
       <div class="container">
         <div class="gallery-stage">
-          <div class="gallery-hero" @click="openLightbox(activeImgIdx)">
-            <img
-              :src="galleryImages[activeImgIdx]?.url"
-              :alt="galleryImages[activeImgIdx]?.alt || field(project, 'title')"
-              loading="eager"
-              fetchpriority="high"
-            />
-            <span class="zoom-hint"><Maximize2 :size="15" /> {{ t('zoomHint') }}</span>
+          <div
+            class="gallery-hero"
+            :class="{ 'is-video': activeMedia?.type === 'video' }"
+            @click="onHeroClick"
+          >
+            <template v-if="activeMedia?.type === 'video'">
+              <video
+                ref="heroVideoRef"
+                :key="activeMedia.url"
+                :src="activeMedia.url"
+                :poster="activeMedia.poster"
+                class="gallery-hero__video"
+                controls
+                autoplay
+                playsinline
+                preload="metadata"
+              ></video>
+              <span class="video-stage-badge">
+                <Play :size="13" /> {{ t('videoEyebrow') }}
+              </span>
+              <button
+                type="button"
+                class="zoom-hint zoom-hint--top"
+                @click.stop="openLightbox(activeImgIdx)"
+              >
+                <Maximize2 :size="15" /> {{ t('zoomHint') }}
+              </button>
+            </template>
+
+            <template v-else-if="activeMedia">
+              <img
+                :src="activeMedia.url"
+                :alt="activeMedia.alt || field(project, 'title')"
+                loading="eager"
+                fetchpriority="high"
+              />
+              <button
+                v-if="videoSlideIdx >= 0"
+                type="button"
+                class="video-jump-pill"
+                @click.stop="activeImgIdx = videoSlideIdx"
+              >
+                <span class="video-jump-pill__icon"><Play :size="12" /></span>
+                <span>{{ t('videoTitle') }}</span>
+              </button>
+              <span class="zoom-hint"><Maximize2 :size="15" /> {{ t('zoomHint') }}</span>
+            </template>
           </div>
 
-          <div v-if="galleryImages.length > 1" class="gallery-thumbs">
+          <div v-if="galleryMedia.length > 1" class="gallery-thumbs">
             <button
-              v-for="(img, i) in galleryImages"
-              :key="i"
+              v-for="(item, i) in galleryMedia"
+              :key="item.type === 'video' ? `vid-${item.url}` : `img-${i}`"
               type="button"
               class="thumb-btn"
-              :class="{ 'is-active': i === activeImgIdx }"
+              :class="{ 'is-active': i === activeImgIdx, 'is-video': item.type === 'video' }"
+              :aria-label="item.alt || field(project, 'title')"
               @click="activeImgIdx = i"
             >
-              <img :src="img.url" :alt="img.alt || field(project, 'title')" loading="lazy" />
+              <img
+                :src="item.type === 'video' ? item.poster : item.url"
+                :alt="item.alt || field(project, 'title')"
+                loading="lazy"
+              />
+              <span v-if="item.type === 'video'" class="thumb-video-overlay">
+                <span class="thumb-play-dot"><Play :size="15" /></span>
+                <span class="thumb-video-tag">VIDEO</span>
+              </span>
             </button>
           </div>
         </div>
@@ -73,22 +121,6 @@
         <div class="detail-layout">
           <div>
             <article class="prose" v-html="safeDescriptionHtml"></article>
-
-            <div v-if="project.videoUrl" class="project-video-block">
-              <div class="project-video-head">
-                <span class="eyebrow">{{ t('videoEyebrow') }}</span>
-                <h2>{{ t('videoTitle') }}</h2>
-              </div>
-              <div class="project-video-frame">
-                <video
-                  :src="project.videoUrl"
-                  :poster="project.coverImage"
-                  controls
-                  playsinline
-                  preload="metadata"
-                ></video>
-              </div>
-            </div>
           </div>
 
           <aside class="detail-aside">
@@ -154,7 +186,7 @@
 
     <ImageLightbox
       :open="lightboxOpen"
-      :images="galleryImages"
+      :images="galleryMedia"
       v-model:active-index="activeImgIdx"
       @close="lightboxOpen = false"
     />
@@ -172,7 +204,7 @@
 <script setup>
 import { ref, computed, watch, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Maximize2, Phone } from 'lucide-vue-next'
+import { Maximize2, Phone, Play } from 'lucide-vue-next'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import { useSiteStore, openConsultation, ensureProjectFull } from '../services/cmsService.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
@@ -185,6 +217,7 @@ const store = useSiteStore()
 const { lang, pricingConfig, t, lp, field } = useI18n()
 const activeImgIdx = ref(0)
 const lightboxOpen = ref(false)
+const heroVideoRef = ref(null)
 
 const project = computed(
   () => store.projects.find((p) => p.slug === String(route.params.slug || '')) || null,
@@ -205,20 +238,45 @@ watch(
   },
 )
 
-const galleryImages = computed(() => {
+const galleryMedia = computed(() => {
   if (!project.value) return []
   const locTitle = field(project.value, 'title')
   const list =
     Array.isArray(project.value.images) && project.value.images.length
-      ? project.value.images.map((img) =>
-          typeof img === 'string' ? { url: img, alt: locTitle } : img,
-        )
+      ? project.value.images.map((img) => {
+          const item = typeof img === 'string' ? { url: img, alt: locTitle } : img
+          return { type: 'image', url: item.url, alt: item.alt || locTitle }
+        })
       : []
   if (!list.length && project.value.coverImage) {
-    list.push({ url: project.value.coverImage, alt: project.value.coverAlt || locTitle })
+    list.push({
+      type: 'image',
+      url: project.value.coverImage,
+      alt: project.value.coverAlt || locTitle,
+    })
+  }
+  const videoUrl = String(project.value.videoUrl || '').trim()
+  if (videoUrl) {
+    const poster = project.value.coverImage || list[0]?.url || ''
+    const videoItem = {
+      type: 'video',
+      url: videoUrl,
+      poster,
+      alt: `${t('videoTitle')} — ${locTitle}`,
+    }
+    if (list.length >= 1) list.splice(1, 0, videoItem)
+    else list.push(videoItem)
   }
   return list
 })
+
+const activeMedia = computed(
+  () => galleryMedia.value[activeImgIdx.value] || galleryMedia.value[0] || null,
+)
+
+const videoSlideIdx = computed(() =>
+  galleryMedia.value.findIndex((item) => item.type === 'video'),
+)
 
 const safeDescriptionHtml = computed(() =>
   wrapResponsiveTables(sanitizeBlogHtml(field(project.value, 'descriptionHtml') || '')),
@@ -233,7 +291,15 @@ const relatedProjects = computed(() => {
   return [...sameCat, ...others.filter((p) => p.categorySlug !== project.value.categorySlug)].slice(0, 3)
 })
 
+function onHeroClick() {
+  if (activeMedia.value?.type === 'video') return
+  openLightbox(activeImgIdx.value)
+}
+
 function openLightbox(idx) {
+  if (heroVideoRef.value && typeof heroVideoRef.value.pause === 'function') {
+    heroVideoRef.value.pause()
+  }
   activeImgIdx.value = idx
   lightboxOpen.value = true
 }
@@ -277,25 +343,117 @@ watchEffect(() => {
   border: 1px solid var(--border);
 }
 
+.gallery-hero.is-video {
+  background: var(--band-deep);
+  cursor: default;
+  border-color: var(--border-bronze);
+}
+
 .gallery-hero img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
+.gallery-hero__video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: var(--band-deep);
+}
+
+.video-stage-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(13, 22, 34, 0.82);
+  border: 1px solid rgba(212, 176, 130, 0.48);
+  color: var(--bronze-bright);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.video-jump-pill {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 176, 130, 0.56);
+  background: rgba(13, 22, 34, 0.86);
+  color: var(--ink-on-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px rgba(8, 14, 22, 0.36);
+  transition: transform 0.24s ease, border-color 0.24s ease, background-color 0.24s ease;
+}
+
+.video-jump-pill:hover {
+  transform: translateY(-2px);
+  background: var(--band-dark);
+  border-color: var(--bronze-bright);
+}
+
+.video-jump-pill__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bronze-grad);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.video-jump-pill__icon svg {
+  margin-left: 1px;
+}
+
 .zoom-hint {
   position: absolute;
   right: 16px;
   bottom: 16px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 13px;
   border-radius: 999px;
-  background: rgba(24, 37, 56, 0.8);
+  border: 1px solid rgba(244, 240, 232, 0.18);
+  background: rgba(13, 22, 34, 0.82);
   color: var(--ink-on-dark);
   font-size: 0.78rem;
   backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.zoom-hint--top {
+  top: 16px;
+  bottom: auto;
+}
+
+.zoom-hint:hover {
+  border-color: var(--bronze-light);
+  background: rgba(13, 22, 34, 0.94);
 }
 
 .gallery-thumbs {
@@ -307,6 +465,7 @@ watchEffect(() => {
 }
 
 .thumb-btn {
+  position: relative;
   width: 112px;
   height: 74px;
   flex-shrink: 0;
@@ -316,14 +475,60 @@ watchEffect(() => {
   overflow: hidden;
   cursor: pointer;
   background: var(--bg-greige);
-  opacity: 0.72;
-  transition: all 0.2s;
+  opacity: 0.76;
+  transition: all 0.22s ease;
 }
 
 .thumb-btn img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.thumb-btn.is-video {
+  opacity: 0.92;
+  background: var(--band-deep);
+}
+
+.thumb-video-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(13, 22, 34, 0.24) 0%, rgba(13, 22, 34, 0.72) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.thumb-play-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bronze-grad);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+  transition: transform 0.22s ease;
+}
+
+.thumb-play-dot svg {
+  margin-left: 2px;
+}
+
+.thumb-btn.is-video:hover .thumb-play-dot,
+.thumb-btn.is-video.is-active .thumb-play-dot {
+  transform: scale(1.08);
+}
+
+.thumb-video-tag {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--bronze-bright);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 .thumb-btn.is-active,
@@ -409,32 +614,6 @@ watchEffect(() => {
   color: var(--taupe);
 }
 
-.project-video-block {
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
-}
-
-.project-video-head h2 {
-  font-size: 1.85rem;
-  margin-bottom: 18px;
-}
-
-.project-video-frame {
-  max-width: 440px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  background: var(--band-deep);
-  box-shadow: var(--shadow-md);
-}
-
-.project-video-frame video {
-  width: 100%;
-  max-height: 620px;
-  display: block;
-}
-
 .aside-card p {
   font-size: 0.89rem;
   color: var(--ink-muted);
@@ -450,6 +629,46 @@ watchEffect(() => {
 @media (max-width: 960px) {
   .detail-layout {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .video-stage-badge {
+    top: 10px;
+    left: 10px;
+    padding: 4px 10px;
+    font-size: 0.64rem;
+  }
+  .video-jump-pill {
+    left: 10px;
+    bottom: 10px;
+    padding: 5px 10px 5px 6px;
+    font-size: 0.7rem;
+    gap: 6px;
+    max-width: calc(56% - 14px);
+  }
+  .video-jump-pill span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .video-jump-pill__icon {
+    width: 20px;
+    height: 20px;
+  }
+  .zoom-hint {
+    right: 10px;
+    bottom: 10px;
+    padding: 5px 10px;
+    font-size: 0.7rem;
+  }
+  .zoom-hint--top {
+    top: 10px;
+    bottom: auto;
+  }
+  .thumb-btn {
+    width: 92px;
+    height: 62px;
   }
 }
 </style>
