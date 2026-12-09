@@ -41,9 +41,15 @@ function buildPublicRoutes(prefix = '', suffix = '') {
     { path: p('/blog/danh-muc/:categorySlug'), name: n('blog-category'), component: BlogListView, meta: { hasDarkHero: true } },
     { path: p('/blog/:slug'), name: n('blog-detail'), component: BlogDetailView },
 
-    // Entity / Feng Shui / Contact pages
+    // Entity / Feng Shui Silo (Hub + 3 SEO Purpose Spokes) / Contact pages
     { path: p('/gioi-thieu'), name: n('about'), component: AboutView, meta: { hasDarkHero: true } },
-    { path: p('/phong-thuy'), name: n('feng-shui'), component: FengShuiView, meta: { hasDarkHero: true } },
+    { path: p('/phong-thuy'), name: n('feng-shui'), component: FengShuiView, meta: { hasDarkHero: true, fengShuiGroup: true } },
+    {
+      path: p('/phong-thuy/:purposeSlug(xay-nha-moi|sua-nha-cai-tao|noi-that-phong-thuy)'),
+      name: n('feng-shui-purpose'),
+      component: FengShuiView,
+      meta: { hasDarkHero: true, fengShuiGroup: true },
+    },
     { path: p('/lien-he'), name: n('contact'), component: ContactView, meta: { hasDarkHero: true } },
   ]
 }
@@ -55,6 +61,10 @@ const router = createRouter({
     if (to.hash) return { el: to.hash, behavior: 'smooth', top: 96 }
     if (to.meta?.hideChrome || (typeof window !== 'undefined' && window.__PH47_PREVIEW_MODE__)) {
       return { top: 0, left: 0 }
+    }
+    // Switching between Feng Shui purpose slugs keeps current scroll position & entered inputs seamlessly
+    if (from?.meta?.fengShuiGroup && to?.meta?.fengShuiGroup) {
+      return false
     }
     // Sync scroll reset with the 140ms page-veil fade-out so the leaving view never jumps
     if (from?.name && from.name !== to.name) {

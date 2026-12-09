@@ -11,7 +11,7 @@
         <RouterLink :to="lp('/san-pham')" active-class="is-active">{{ t('navProducts') }}</RouterLink>
         <RouterLink :to="lp('/blog')" active-class="is-active">{{ t('navBlog') }}</RouterLink>
         <RouterLink :to="lp('/gioi-thieu')" active-class="is-active">{{ t('navAbout') }}</RouterLink>
-        <RouterLink :to="lp('/phong-thuy')" active-class="is-active">{{ t('navFengShui') }}</RouterLink>
+        <RouterLink :to="lp('/phong-thuy')" :class="{ 'is-active': isFengShuiRoute }">{{ t('navFengShui') }}</RouterLink>
         <RouterLink :to="lp('/lien-he')" active-class="is-active">{{ t('navContact') }}</RouterLink>
       </nav>
 
@@ -80,6 +80,7 @@ const isCompact = ref(false)
 
 const isScrolled = computed(() => scrollY.value > 36)
 const isHeroTransparent = computed(() => Boolean(route.meta?.hasDarkHero) && !isScrolled.value)
+const isFengShuiRoute = computed(() => Boolean(route.meta?.fengShuiGroup))
 const logoHeight = computed(() => (isCompact.value ? 34 : 42))
 
 function selectLang(code) {

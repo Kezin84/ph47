@@ -50,6 +50,7 @@ const pageTransitionKey = computed(() => {
   if (basePath === '/du-an' || basePath.startsWith('/du-an/danh-muc/')) return `${lang}:projects-list`
   if (basePath === '/san-pham' || basePath.startsWith('/san-pham/danh-muc/')) return `${lang}:products-list`
   if (basePath === '/blog' || basePath.startsWith('/blog/danh-muc/')) return `${lang}:blog-list`
+  if (basePath === '/phong-thuy' || basePath.startsWith('/phong-thuy/')) return `${lang}:feng-shui`
   return `${lang}:${basePath}`
 })
 

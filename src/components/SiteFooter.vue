@@ -78,6 +78,9 @@
                 </li>
                 <li><RouterLink :to="lp('/gioi-thieu')">{{ t('footerAbout') }}</RouterLink></li>
                 <li><RouterLink :to="lp('/phong-thuy')">{{ t('navFengShui') }}</RouterLink></li>
+                <li v-for="fp in FENG_SHUI_PURPOSES" :key="fp.key">
+                  <RouterLink :to="lp(fp.basePath)">{{ pickLang(fp.shortLabel, lang) }}</RouterLink>
+                </li>
                 <li><RouterLink :to="lp('/lien-he')">{{ t('footerContact') }}</RouterLink></li>
               </ul>
             </div>
@@ -136,9 +139,11 @@ import {
   getSocialPlatformMeta,
   resolveGoogleMapEmbedUrl,
 } from '../../shared/siteDefaults.js'
+import { FENG_SHUI_PURPOSES } from '../../shared/fengShuiPurposes.js'
+import { pickLang } from '../../shared/fengShui.js'
 
 const store = useSiteStore()
-const { pageContent, t, lp, field } = useI18n()
+const { lang, pageContent, t, lp, field } = useI18n()
 const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
 const showMap = computed(() => store.settings.showFooterMap !== false && Boolean(mapEmbedSrc.value))

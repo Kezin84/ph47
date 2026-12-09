@@ -1014,6 +1014,7 @@ export function evaluateOverallVerdict({
   buildCheck1,
   buildCheck2 = null,
   propertyType = 'house',
+  purpose = 'build',
   suggestedGoodYears = [],
   primaryPerson,
   safeBuildYear,
@@ -1021,25 +1022,32 @@ export function evaluateOverallVerdict({
 }) {
   if (!dirEval || !primaryPerson) return null
 
+  const isInterior = purpose === 'interior'
+  const isRenovate = purpose === 'renovate'
+
   const dirScoreMap = {
     great: 98,
     good: 87,
     mixed: 73,
-    remedy: 58,
-    'remedy-strong': 44,
+    remedy: isInterior ? 68 : 58,
+    'remedy-strong': isInterior ? 58 : 44,
   }
   const dirScore = dirScoreMap[dirEval.status] ?? 72
   const dirGood = dirEval.status === 'great' || dirEval.status === 'good'
   const dirMixed = dirEval.status === 'mixed'
 
-  const yearGood = buildCheck2
+  const rawYearGood = buildCheck2
     ? Boolean(buildCheck1?.isGreat || buildCheck2?.isGreat)
     : Boolean(buildCheck1?.isGreat)
   const bothYearGood = buildCheck2 ? Boolean(buildCheck1?.isGreat && buildCheck2?.isGreat) : Boolean(buildCheck1?.isGreat)
 
+  // Non-structural interior fit-out / light refresh does NOT suffer strict groundbreaking Kim Lâu/Hoang Ốc blocks
+  const yearGood = isInterior ? true : rawYearGood
+
   let yearScore = 62
-  if (bothYearGood) yearScore = 98
-  else if (yearGood) yearScore = 86
+  if (isInterior) yearScore = rawYearGood ? 96 : 90
+  else if (bothYearGood) yearScore = 98
+  else if (rawYearGood) yearScore = 86
   else if ((buildCheck1?.violations ?? 2) <= 1) yearScore = 70
 
   let score
@@ -1052,25 +1060,25 @@ export function evaluateOverallVerdict({
   } else {
     score = Math.round(dirScore * 0.72 + yearScore * 0.28)
   }
-  score = Math.min(99, Math.max(38, score))
+  score = Math.min(99, Math.max(42, score))
 
   let tier = 'conditional'
   if (dirGood && score >= 85) tier = 'recommended-strong'
   else if (dirGood || score >= 74) tier = 'recommended'
-  else if (dirMixed || score >= 60) tier = 'conditional'
+  else if (dirMixed || isInterior || score >= 60) tier = 'conditional'
   else tier = 'caution'
 
   const decisionBadge = {
     'recommended-strong': pickLang({
-      vi: 'Rất nên chọn',
-      en: 'Strongly Recommended',
-      zh: '强烈推荐选用',
-      ko: '적극 추천',
-      ja: '非常に好適・おすすめ',
-      de: 'Sehr empfehlenswert',
+      vi: isInterior ? 'Rất nên làm ngay' : isRenovate ? 'Rất thuận sửa nhà' : 'Rất nên chọn',
+      en: isInterior ? 'Ideal to Proceed Now' : isRenovate ? 'Ideal for Renovation' : 'Strongly Recommended',
+      zh: isInterior ? '非常适合立即定制' : isRenovate ? '非常适合今年改造' : '强烈推荐选用',
+      ko: isInterior ? '바로 진행 추천' : isRenovate ? '리모델링 최적기' : '적극 추천',
+      ja: isInterior ? '今すぐ実施に最適' : isRenovate ? '改修に非常に好適' : '非常に好適・おすすめ',
+      de: isInterior ? 'Ideal zum Starten' : isRenovate ? 'Ideal für Umbau' : 'Sehr empfehlenswert',
     }, lang),
     recommended: pickLang({
-      vi: 'Nên chọn · Tối ưu nhẹ',
+      vi: isInterior ? 'Nên làm · Tối ưu nhẹ' : isRenovate ? 'Nên cải tạo · Tối ưu nhẹ' : 'Nên chọn · Tối ưu nhẹ',
       en: 'Recommended · Light Tuning',
       zh: '推荐选用 · 轻微调优',
       ko: '추천 · 가벼운 보완',
@@ -1078,15 +1086,15 @@ export function evaluateOverallVerdict({
       de: 'Empfehlenswert',
     }, lang),
     conditional: pickLang({
-      vi: 'Chọn được · Cần hóa giải',
-      en: 'Viable with Remedies',
-      zh: '可选用 · 需建筑化解',
-      ko: '선택 가능 · 건축 보완',
-      ja: '条件付き可・設計調整',
-      de: 'Mit Ausgleich möglich',
+      vi: isInterior ? 'Làm đẹp · Hóa giải nội thất' : isRenovate ? 'Cải tạo được · Cần hóa giải' : 'Chọn được · Cần hóa giải',
+      en: isInterior ? 'Great with Interior Cures' : 'Viable with Remedies',
+      zh: isInterior ? '软装布局轻松化解' : '可选用 · 需建筑化解',
+      ko: isInterior ? '인테리어로 충분히 보완' : '선택 가능 · 건축 보완',
+      ja: isInterior ? '内装調整で快適に整う' : '条件付き可・設計調整',
+      de: isInterior ? 'Mit Interior-Konzept ideal' : 'Mit Ausgleich möglich',
     }, lang),
     caution: pickLang({
-      vi: 'Nên cân nhắc thêm',
+      vi: isRenovate ? 'Cân nhắc kỹ tuổi & phương án' : 'Nên cân nhắc thêm',
       en: 'Consider Alternatives',
       zh: '建议谨慎评估',
       ko: '신중한 검토 권장',
@@ -1102,7 +1110,56 @@ export function evaluateOverallVerdict({
   const dirName = dirEval.dirLabel || ''
 
   let summary = ''
-  if (dirGood && yearGood) {
+  if (isInterior) {
+    if (dirGood) {
+      summary = pickLang({
+        vi: `Làm nội thất / sửa nhẹ không đụng kết cấu nên bạn hoàn toàn LÀM NGAY trong năm ${safeBuildYear} mà không cần kiêng nặng Kim Lâu hay Hoang Ốc. Hướng ${dirName} vốn đã đẹp — chỉ cần đầu tư đúng vật liệu, ánh sáng và bố trí bếp – phòng ngủ là không gian thăng hạng trọn vẹn.`,
+        en: `Non-structural interior fit-out does not face strict groundbreaking bans in ${safeBuildYear}. With ${dirName} already auspicious, focus directly on bespoke finishes, lighting, and room alignment for immediate results.`,
+        zh: `不拆改主体结构的室内定制在${safeBuildYear}年无需严忌动土年，且${dirName}朝向极佳 — 直接聚焦材质、灯光与软装布局即可全面升级居住体验。`,
+        ko: `구조 변경이 없는 인테리어는 ${safeBuildYear}년에도 건축 흉년 부담 없이 진행할 수 있습니다. ${dirName} 방향도 훌륭해 마감재와 가구 배치에 집중하면 완성도가 극대화됩니다.`,
+        ja: `構造を触らない内装・オーダー家具は${safeBuildYear}年も厳格な着工制限なく進められます。${dirName}向きも良好なため、素材・照明・家具配置に注力するのが最適です。`,
+        de: `Interior-Design ohne statische Eingriffe ist ${safeBuildYear} flexibel umsetzbar. Da ${dirName} bereits sehr günstig ist, entfalten Materialien, Licht und Maßmöbel maximale Wirkung.`,
+      }, lang)
+    } else {
+      summary = pickLang({
+        vi: `Dù hiện trạng hướng ${dirName} chưa thật hợp tuổi, mảng làm nội thất / sửa nhẹ VẪN LÀM NGAY được trong năm ${safeBuildYear} (không cần động thổ) và hóa giải rất êm bằng vách lam/kính sọc đổi khí, xoay đầu giường Master, chỉnh hướng bếp cùng bảng màu tương sinh.`,
+        en: `Even though existing ${dirName} orientation isn't ideal, non-structural interior work can proceed smoothly in ${safeBuildYear} — curing airflow gracefully with slatted screens, rotated bedhead & kitchen focus, and balancing finishes.`,
+        zh: `即便现有${dirName}朝向略有不足，${safeBuildYear}年仍可直接推进轻装修与全屋定制 — 借助玄关格栅、床头朝向与通关色系轻松化解。`,
+        ko: `기존 ${dirName} 방향이 다소 아쉬워도 구조 변경 없는 인테리어는 ${safeBuildYear}년에 바로 진행하며 루버 가벽·침실 방향·중화 컬러로 부드럽게 보완할 수 있습니다.`,
+        ja: `既存の${dirName}向きに課題があっても、構造を触らない内装なら${safeBuildYear}年に実施でき、ルーバーやベッド・キッチン配置、調和カラーで心地よく整えられます。`,
+        de: `Auch bei bestehender ${dirName}-Ausrichtung lässt sich Interior-Design ${safeBuildYear} problemlos umsetzen und über Raumteiler, Bett-Ausrichtung und Farbharmonie optimal ausgleichen.`,
+      }, lang)
+    }
+  } else if (isRenovate) {
+    if (dirGood && rawYearGood) {
+      summary = pickLang({
+        vi: `Rất thuận lợi để tiến hành sửa nhà / cải tạo lớn trong năm ${safeBuildYear}: hướng hiện trạng ${dirName} tốt sẵn và tuổi gia chủ đẹp — nên kết hợp tối ưu lại thông gió, ánh sáng và trục bếp – phòng ngủ ngay trong đợt cải tạo này.`,
+        en: `Excellent alignment for major remodeling in ${safeBuildYear}: existing ${dirName} orientation is favorable and timing is clear — maximize daylight, ventilation, and kitchen/bedroom flow during this renovation.`,
+        zh: `${safeBuildYear}年极适合开展旧房结构改造：现有${dirName}朝向良好且年份适宜，建议同步升级采光通风与厨卧布局。`,
+        ko: `${safeBuildYear}년은 대수선·리모델링에 매우 좋은 시기입니다. 기존 ${dirName} 방향과 시기 모두 훌륭해 채광·동선·주방 구조를 함께 업그레이드하세요.`,
+        ja: `${safeBuildYear}年は大規模リフォームに非常に好適です。既存の${dirName}向き・時期ともに良好なため、採光・通風と水回り動線をまとめて整える好機です。`,
+        de: `Beste Voraussetzungen für einen Umbau in ${safeBuildYear}: ${dirName} und Timing passen ideal — nutzen Sie die Sanierung für mehr Licht und klare Raumachsen.`,
+      }, lang)
+    } else if (dirGood && !rawYearGood) {
+      summary = pickLang({
+        vi: `Hướng nhà hiện tại (${dirName}) vốn tốt, chỉ có năm ${safeBuildYear} hơi cần lưu ý nếu sửa lớn đụng kết cấu/mái. Bạn nên lên bản vẽ cải tạo trước, tách phần làm nội thất nhẹ làm trước hoặc mượn tuổi/chờ năm đẹp (${nextYearsText || 'gần nhất'}) cho hạng mục đập phá.`,
+        en: `Your existing ${dirName} orientation is already strong; only heavy structural work in ${safeBuildYear} needs timing care. Prepare drawings now, start non-structural finishes first, or schedule demolition in ${nextYearsText || 'the next ideal year'}.`,
+        zh: `现有${dirName}朝向原本不错，仅${safeBuildYear}年涉及拆改结构需留意年份 — 建议先出图、优先推进轻装，或择吉年${nextYearsText ? `（${nextYearsText}）` : ''}动工结构项。`,
+        ko: `기존 ${dirName} 방향은 좋으나 ${safeBuildYear}년은 구조 철거·증축 시기에 주의가 필요합니다. 설계를 먼저 마치고 경미한 마감부터 진행하거나 길년(${nextYearsText || '가까운 해'})에 대수선을 잡으세요.`,
+        ja: `既存の${dirName}向きは良好ですが、${safeBuildYear}年は構造を伴う大規模改修に注意が必要です。設計を先行し、軽改修から始めるか吉年（${nextYearsText || '直近'}）に合わせる進め方が安心です。`,
+        de: `Die bestehende ${dirName}-Ausrichtung ist stark; lediglich schwere Umbauten in ${safeBuildYear} erfordern Timing-Sorgfalt. Planung vorziehen oder strukturelle Schritte auf ${nextYearsText || 'ein Folgejahr'} legen.`,
+      }, lang)
+    } else {
+      summary = pickLang({
+        vi: `Vì nhà hiện trạng hướng ${dirName} chưa hợp bản mệnh, đợt sửa nhà / cải tạo này là cơ hội vàng để hóa giải triệt để: làm lại sảnh đệm đổi hướng nạp khí về ${altDirsText}, chỉnh lại trục bếp – WC và mở thêm giếng trời lấy sinh khí${!rawYearGood && nextYearsText ? ` (nếu đập phá lớn, ưu tiên mượn tuổi hoặc chọn năm ${nextYearsText})` : ''}.`,
+        en: `Since existing ${dirName} faces a challenging sector, this renovation is the ideal moment to cure it structurally: rework the entry foyer toward ${altDirsText}, realign kitchen/WC cores, and bring in daylight wells.`,
+        zh: `既有${dirName}朝向不理想，正好借本次改造彻底化解：重构玄关导气至${altDirsText}、调整厨卫轴线并引入自然采光。`,
+        ko: `기존 ${dirName} 방향의 한계를 이번 리모델링으로 근본 개선할 좋은 기회입니다. 현관 전실로 기류를 ${altDirsText} 방향으로 유도하고 주방·채광을 재설계하세요.`,
+        ja: `既存の${dirName}向きの課題を根本から改善できる好機です。玄関前室で気流を${altDirsText}方向へ導き、キッチン・水回りと採光を抜本的に整えましょう。`,
+        de: `Nutzen Sie den Umbau gezielt zum Ausgleich der bestehenden ${dirName}-Ausrichtung: Entrée Richtung ${altDirsText} neu führen, Küche/Bad ordnen und Tageslicht stärken.`,
+      }, lang)
+    }
+  } else if (dirGood && rawYearGood) {
     summary = pickLang({
       vi: `Phương án này hội tụ đủ thiên thời & địa lợi: hướng ${dirName} đón sinh khí tốt và năm ${safeBuildYear} thuận tuổi — bạn hoàn toàn NÊN CHỌN để tiến hành thiết kế và an cư lâu dài.`,
       en: `Strong alignment across both orientation and timing: ${dirName} welcomes favorable energy and ${safeBuildYear} is auspicious — an excellent choice to move forward confidently.`,
@@ -1111,7 +1168,7 @@ export function evaluateOverallVerdict({
       ja: `方位と時期の両面で好条件です。${dirName}向きが良好で${safeBuildYear}年も好適なため、安心して進められる選択です。`,
       de: `Ausrichtung und Timing greifen ideal ineinander: ${dirName} ist günstig und ${safeBuildYear} passt hervorragend — eine klare Empfehlung.`,
     }, lang)
-  } else if (dirGood && !yearGood) {
+  } else if (dirGood && !rawYearGood) {
     summary = pickLang({
       vi: `Hướng ${dirName} rất đẹp nên VẪN NÊN CHỌN mua hoặc giữ vị trí này. Riêng năm ${safeBuildYear} tuổi làm nhà/nhập trạch cần cân nhắc — nên lên bản vẽ thiết kế trước rồi khởi công vào năm đẹp gần nhất${nextYearsText ? ` (${nextYearsText})` : ''} hoặc mượn tuổi.`,
       en: `${dirName} is an auspicious orientation worth securing. Only ${safeBuildYear} timing needs care — consider finalizing architectural drawings now and scheduling groundbreaking/move-in for ${nextYearsText || 'the next auspicious year'}.`,
@@ -1173,9 +1230,11 @@ export function evaluateOverallVerdict({
           },
     {
       label: pickLang({ vi: `Năm ${safeBuildYear}`, en: `Year ${safeBuildYear}`, zh: `${safeBuildYear}年`, ko: `${safeBuildYear}년`, ja: `${safeBuildYear}年`, de: `Jahr ${safeBuildYear}` }, lang),
-      value: yearGood
-        ? pickLang({ vi: 'Thuận tuổi', en: 'Favorable', zh: '吉年适宜', ko: '길년 적합', ja: '好適な年', de: 'Günstig' }, lang)
-        : pickLang({ vi: 'Cần cân nhắc', en: 'Caution', zh: '需留意', ko: '신중 검토', ja: '要確認', de: 'Vorsicht' }, lang),
+      value: isInterior
+        ? pickLang({ vi: 'Làm nội thất ngay', en: 'Ready Anytime', zh: '随时可定制', ko: '바로 진행 가능', ja: 'いつでも実施可', de: 'Flexibel möglich' }, lang)
+        : rawYearGood
+          ? pickLang({ vi: 'Thuận tuổi', en: 'Favorable', zh: '吉年适宜', ko: '길년 적합', ja: '好適な年', de: 'Günstig' }, lang)
+          : pickLang({ vi: 'Cần cân nhắc', en: 'Caution', zh: '需留意', ko: '신중 검토', ja: '要確認', de: 'Vorsicht' }, lang),
       tone: yearGood ? 'ok' : 'warn',
     },
   ]

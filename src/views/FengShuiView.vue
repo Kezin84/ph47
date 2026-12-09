@@ -6,13 +6,48 @@
         <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
           <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
-          <span>{{ t('navFengShui') }}</span>
+          <template v-if="routePurposeObj">
+            <RouterLink :to="lp('/phong-thuy')">{{ t('navFengShui') }}</RouterLink>
+            <span class="sep">›</span>
+            <span>{{ pickLang(routePurposeObj.shortLabel, lang) }}</span>
+          </template>
+          <span v-else>{{ t('navFengShui') }}</span>
         </nav>
-        <span class="eyebrow" data-cms-field="fengShuiPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">
-          {{ pg.eyebrow }}
+        <span
+          class="eyebrow"
+          :data-cms-field="!routePurposeObj ? 'fengShuiPage.eyebrow' : undefined"
+          v-reveal="{ delay: 70, y: 12 }"
+        >
+          {{ activeBanner.eyebrow }}
         </span>
-        <h1 data-cms-field="fengShuiPage.title" v-reveal="{ delay: 130, y: 16 }">{{ pg.title }}</h1>
-        <p data-cms-field="fengShuiPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ pg.subtitle }}</p>
+        <h1
+          :data-cms-field="!routePurposeObj ? 'fengShuiPage.title' : undefined"
+          v-reveal="{ delay: 130, y: 16 }"
+        >
+          {{ activeBanner.title }}
+        </h1>
+        <p
+          :data-cms-field="!routePurposeObj ? 'fengShuiPage.subtitle' : undefined"
+          v-reveal="{ delay: 190, y: 14 }"
+        >
+          {{ activeBanner.subtitle }}
+        </p>
+
+        <!-- SEO Silo Purpose Switcher (Real Crawlable Links — 0ms seamless switch without losing inputs) -->
+        <nav class="fs-banner-silo" :aria-label="ui.purposeLabel" v-reveal="{ delay: 230, y: 12 }">
+          <RouterLink
+            v-for="p in FENG_SHUI_PURPOSES"
+            :key="p.key"
+            :to="lp(p.basePath)"
+            class="fs-silo-link"
+            :class="{ 'is-active': purpose === p.key }"
+          >
+            <Hammer v-if="p.key === 'renovate'" :size="15" />
+            <Armchair v-else-if="p.key === 'interior'" :size="15" />
+            <HomeIcon v-else :size="15" />
+            <span>{{ pickLang(p.shortLabel, lang) }}</span>
+          </RouterLink>
+        </nav>
       </div>
     </section>
 
@@ -200,6 +235,29 @@
                 </div>
               </div>
 
+              <!-- Purpose Selector (Synced seamlessly with SEO URL Slugs) -->
+              <div class="fs-sub-row">
+                <label class="fs-sub-label">{{ ui.purposeLabel }}</label>
+                <div class="fs-role-grid">
+                  <button
+                    v-for="p in FENG_SHUI_PURPOSES"
+                    :key="`purp-${p.key}`"
+                    type="button"
+                    class="fs-choice-btn"
+                    :class="{ 'is-active': purpose === p.key }"
+                    @click="selectPurpose(p)"
+                  >
+                    <strong class="fs-purpose-btn-title">
+                      <Hammer v-if="p.key === 'renovate'" :size="15" />
+                      <Armchair v-else-if="p.key === 'interior'" :size="15" />
+                      <HomeIcon v-else :size="15" />
+                      <span>{{ pickLang(p.shortLabel, lang) }}</span>
+                    </strong>
+                    <small>{{ pickLang(p.shortDesc, lang) }}</small>
+                  </button>
+                </div>
+              </div>
+
               <!-- Property Type (House vs Apartment) & Planned Year -->
               <div class="fs-prop-row">
                 <div class="fs-prop-col">
@@ -228,7 +286,7 @@
 
                 <div class="fs-year-col field" style="margin-bottom: 0">
                   <label class="fs-sub-label" style="margin-bottom: 3px">
-                    {{ propertyType === 'apartment' ? ui.moveInYearLabel : ui.buildYearLabel }}
+                    {{ activeYearInputLabel }}
                   </label>
                   <select v-model.number="buildYear" class="fs-year-select">
                     <option v-for="y in buildYearOptions" :key="`by-${y}`" :value="y">{{ y }}</option>
@@ -651,6 +709,34 @@
               </div>
             </div>
 
+            <!-- 3.25 Purpose-Tailored Architectural / Renovation / Interior Action Checklist -->
+            <div v-if="purposeChecklist.length" class="fs-checklist-card">
+              <div class="fs-checklist-head">
+                <div>
+                  <span class="eyebrow">{{ ui.checklistEyebrow }}</span>
+                  <h2 class="fs-panel-title" style="margin-bottom: 0">{{ activeChecklistTitle }}</h2>
+                </div>
+                <div class="fs-prop-switch-mini">
+                  <button
+                    v-for="p in FENG_SHUI_PURPOSES"
+                    :key="`chk-${p.key}`"
+                    type="button"
+                    :class="{ 'is-active': purpose === p.key }"
+                    @click="selectPurpose(p)"
+                  >
+                    {{ pickLang(p.shortLabel, lang) }}
+                  </button>
+                </div>
+              </div>
+              <div class="fs-checklist-grid">
+                <div v-for="(item, idx) in purposeChecklist" :key="`ci-${idx}`" class="fs-check-item">
+                  <span class="fs-check-step">{{ item.priority }}</span>
+                  <h3>{{ item.title }}</h3>
+                  <p>{{ item.detail }}</p>
+                </div>
+              </div>
+            </div>
+
             <!-- 3.3 Architectural Space Zoning + Curated Interior Material Palette -->
             <div class="fs-section-split">
               <div class="fs-panel">
@@ -723,13 +809,13 @@
               </div>
             </div>
 
-            <!-- 3.4 Auspicious Construction / Renovation Year Checker -->
+            <!-- 3.4 Auspicious Construction / Renovation / Interior Year Checker -->
             <div class="fs-year-card">
               <div class="fs-year-head">
                 <div>
                   <span class="eyebrow">{{ ui.yearCheckEyebrow }}</span>
                   <h2 class="fs-panel-title" style="margin-bottom: 4px">
-                    {{ propertyType === 'apartment' ? ui.aptYearCheckTitle : ui.yearCheckTitle }} {{ safeBuildYear }}
+                    {{ activeYearSectionTitle }} {{ safeBuildYear }}
                   </h2>
                 </div>
                 <div class="fs-year-picks">
@@ -745,6 +831,18 @@
                     {{ y }}
                   </button>
                 </div>
+              </div>
+
+              <div v-if="purpose === 'interior'" class="fs-interior-timing-note">
+                <CheckCircle2 :size="17" />
+                <div>
+                  <strong>{{ ui.interiorTimingBadge }}</strong>
+                  <span>{{ ui.interiorTimingDesc }}</span>
+                </div>
+              </div>
+              <div v-else-if="purpose === 'renovate'" class="fs-renovate-timing-note">
+                <Sparkles :size="16" />
+                <span>{{ ui.renovateTimingDesc }}</span>
               </div>
 
               <div class="fs-year-grid" :class="{ 'is-couple': mode === 'couple' }">
@@ -897,13 +995,15 @@
 
 <script setup>
 import { ref, reactive, computed, watch, nextTick, watchEffect } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   User,
   Users,
   Compass,
   Home as HomeIcon,
   Building2,
+  Hammer,
+  Armchair,
   Star,
   CheckCircle2,
   Sparkles,
@@ -915,6 +1015,12 @@ import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildFengShuiJsonLd } from '../../shared/blogSeo.js'
+import {
+  FENG_SHUI_PURPOSES,
+  getFengShuiPurposeBySlug,
+  getFengShuiPurposeByKey,
+  buildPurposeActionChecklist,
+} from '../../shared/fengShuiPurposes.js'
 import {
   DIRECTIONS,
   daysInGregorianMonth,
@@ -930,6 +1036,8 @@ import {
   findNextGoodBuildYears,
 } from '../../shared/fengShui.js'
 
+const route = useRoute()
+const router = useRouter()
 const store = useSiteStore()
 const { lang, pageContent, t, lp, field } = useI18n()
 
@@ -944,6 +1052,30 @@ const buildYearOptions = Array.from({ length: 22 }, (_, i) => 2024 + i) // 2024.
 // Progressive flow: starts clean with only Solo vs Couple choice (auto-opened only inside Admin Live Preview)
 const mode = ref(isPreview ? 'couple' : '')
 const hasSearched = ref(isPreview)
+
+// Route-synced Purpose Silo ('build' | 'renovate' | 'interior')
+const routePurposeObj = computed(() => getFengShuiPurposeBySlug(route.params.purposeSlug))
+const purpose = ref(routePurposeObj.value?.key || 'build')
+
+watch(
+  () => route.params.purposeSlug,
+  (slug) => {
+    const matched = getFengShuiPurposeBySlug(slug)
+    if (matched) purpose.value = matched.key
+    else if (!slug) purpose.value = 'build'
+  },
+)
+
+const activePurposeObj = computed(() => getFengShuiPurposeByKey(purpose.value))
+
+function selectPurpose(target) {
+  if (!target) return
+  purpose.value = target.key
+  const nextUrl = lp(target.basePath)
+  if (!isPreview && route.path !== nextUrl) {
+    router.replace(nextUrl)
+  }
+}
 
 const p1 = reactive({ day: 15, month: 6, year: 1992, gender: 'male' })
 const p2 = reactive({ day: 18, month: 9, year: 1994, gender: 'female' })
@@ -1104,6 +1236,7 @@ const overallVerdict = computed(() =>
     buildCheck1: buildCheck1.value,
     buildCheck2: buildCheck2.value,
     propertyType: propertyType.value,
+    purpose: purpose.value,
     suggestedGoodYears: suggestedGoodYears.value,
     primaryPerson: primaryPerson.value,
     safeBuildYear: safeBuildYear.value,
@@ -1111,13 +1244,70 @@ const overallVerdict = computed(() =>
   }),
 )
 
+const purposeChecklist = computed(() =>
+  buildPurposeActionChecklist({
+    purposeKey: purpose.value,
+    propertyType: propertyType.value,
+    dirEval: activeDirEval.value,
+    primaryPerson: primaryPerson.value,
+    bedroomTargetDir: bedroomTargetDir.value,
+    coupleAnalysis: coupleAnalysis.value,
+    lang: lang.value,
+  }),
+)
+
+const activeBanner = computed(() => {
+  if (routePurposeObj.value) {
+    return {
+      eyebrow: pickLang(routePurposeObj.value.eyebrow, lang.value),
+      title: pickLang(routePurposeObj.value.title, lang.value),
+      subtitle: pickLang(routePurposeObj.value.subtitle, lang.value),
+      seoTitle: pickLang(routePurposeObj.value.seoTitle, lang.value),
+      seoDescription: pickLang(routePurposeObj.value.seoDescription, lang.value),
+    }
+  }
+  return {
+    eyebrow: pg.value.eyebrow,
+    title: pg.value.title,
+    subtitle: pg.value.subtitle,
+    seoTitle: pg.value.seoTitle || pg.value.title,
+    seoDescription: pg.value.seoDescription || pg.value.subtitle,
+  }
+})
+
+const activeYearInputLabel = computed(() => {
+  if (purpose.value === 'interior') return ui.value.interiorYearLabel
+  if (purpose.value === 'renovate') return ui.value.renovateYearLabel
+  return propertyType.value === 'apartment' ? ui.value.moveInYearLabel : ui.value.buildYearLabel
+})
+
+const activeYearSectionTitle = computed(() => {
+  if (purpose.value === 'interior') return ui.value.interiorYearCheckTitle
+  if (purpose.value === 'renovate') return ui.value.renovateYearCheckTitle
+  return propertyType.value === 'apartment' ? ui.value.aptYearCheckTitle : ui.value.yearCheckTitle
+})
+
+const activeChecklistTitle = computed(() => {
+  if (purpose.value === 'interior') return ui.value.checklistInteriorTitle
+  if (purpose.value === 'renovate') return ui.value.checklistRenovateTitle
+  return ui.value.checklistBuildTitle
+})
+
 const suggestedProjects = computed(() =>
   store.projects.filter((p) => p.status !== 'draft' && p.status !== 'hidden').slice(0, 3),
 )
 
-const faqItems = computed(() =>
-  Array.isArray(pg.value?.faqs) ? pg.value.faqs.filter((f) => f?.q && f?.a) : [],
-)
+const faqItems = computed(() => {
+  if (routePurposeObj.value) {
+    const spokeFaqs =
+      routePurposeObj.value.faqs?.[lang.value] ||
+      routePurposeObj.value.faqs?.vi ||
+      routePurposeObj.value.faqs?.en ||
+      []
+    if (spokeFaqs.length) return spokeFaqs
+  }
+  return Array.isArray(pg.value?.faqs) ? pg.value.faqs.filter((f) => f?.q && f?.a) : []
+})
 
 function chooseMode(nextMode) {
   if (mode.value !== nextMode) {
@@ -1182,12 +1372,24 @@ const FS_UI = {
     roleBoth: 'Cả 2 là Đồng chủ nhà',
     roleBothDesc: 'Cân bằng 50/50 — tránh tuyệt đối hướng xung sát cho cả hai',
     propertyTypeLabel: 'Loại hình không gian ở',
+    purposeLabel: 'Mục đích thực hiện (mỗi mục có đường dẫn & phân tích chuyên sâu riêng)',
     propHouse: 'Nhà đất (Biệt thự / Nhà phố)',
     propApartment: 'Chung cư / Căn hộ',
     propHouseShort: 'Nhà đất',
     propApartmentShort: 'Chung cư',
-    buildYearLabel: 'Năm dự kiến xây / sửa nhà',
+    buildYearLabel: 'Năm dự kiến xây nhà / động thổ',
+    renovateYearLabel: 'Năm dự kiến sửa nhà / cải tạo',
+    interiorYearLabel: 'Năm dự kiến làm nội thất / hoàn thiện',
     moveInYearLabel: 'Năm dự kiến nhận nhà / làm nội thất',
+    checklistEyebrow: 'LỘ TRÌNH THỰC HIỆN ĐỀ XUẤT',
+    checklistBuildTitle: '3 Bước ưu tiên khi Xây nhà mới chuẩn Phong thủy',
+    checklistRenovateTitle: '3 Hạng mục ưu tiên khi Sửa nhà & Cải tạo không gian',
+    checklistInteriorTitle: '3 Hạng mục ưu tiên khi Làm Nội thất & Sửa nhẹ (Không đập phá)',
+    renovateYearCheckTitle: 'Kiểm tra tuổi sửa nhà / cải tạo lớn năm',
+    interiorYearCheckTitle: 'Tham khảo tuổi động thổ năm',
+    interiorTimingBadge: 'Không cần kiêng nặng Kim Lâu / Hoang Ốc — Làm nội thất được ngay!',
+    interiorTimingDesc: 'Làm đồ nội thất may đo, thay tủ bếp, sơn sửa & lắp vách trang trí không đụng kết cấu móng/mái nên chỉ cần chọn ngày giờ tốt khởi công nhẹ. Bảng Tam Tai · Kim Lâu · Hoang Ốc bên dưới chỉ mang tính tham khảo nếu bạn mở rộng sang đập phá kết cấu.',
+    renovateTimingDesc: 'Lưu ý sửa nhà: Nếu có đập tường chịu lực, nâng tầng, đổi mái hoặc dời cửa chính thì nên kiểm tra kỹ tuổi bên dưới (hoặc mượn tuổi). Nếu chỉ sơn sửa & thay nội thất nhẹ, bạn có thể chuyển sang mục "Làm Nội thất / Sửa nhẹ".',
     lapXuanHint: 'Tự động tính chuẩn Lập Xuân · Bát Trạch · Hà Đồ',
     btnLookup: 'Tra cứu Phong thủy Kiến trúc',
     btnRecalculate: 'Cập nhật Kết quả Tra cứu',
@@ -1315,12 +1517,24 @@ const FS_UI = {
     roleBoth: 'Both are Co-owners (50/50)',
     roleBothDesc: 'Equal weight — strictly avoids severe clash for either partner',
     propertyTypeLabel: 'Property Type',
+    purposeLabel: 'Project Purpose (Dedicated SEO Guide & Tailored Audit)',
     propHouse: 'Landed House (Villa / Townhouse)',
     propApartment: 'Apartment / Condo',
     propHouseShort: 'Landed House',
     propApartmentShort: 'Apartment',
-    buildYearLabel: 'Planned Construction / Renovation Year',
+    buildYearLabel: 'Planned Construction Year',
+    renovateYearLabel: 'Planned Major Renovation Year',
+    interiorYearLabel: 'Planned Interior Fit-out Year',
     moveInYearLabel: 'Planned Move-in / Interior Fit-out Year',
+    checklistEyebrow: 'CURATED EXECUTION ROADMAP',
+    checklistBuildTitle: '3 Priority Steps for Your New Build',
+    checklistRenovateTitle: '3 Priority Remodeling Actions for Existing Homes',
+    checklistInteriorTitle: '3 Non-Structural Interior Priorities (Zero Demolition)',
+    renovateYearCheckTitle: 'Major Renovation Year Check:',
+    interiorYearCheckTitle: 'Reference Year Overview:',
+    interiorTimingBadge: 'No Strict Groundbreaking Block — Proceed with Interior Fit-Out Anytime!',
+    interiorTimingDesc: 'Bespoke furniture, cabinetry, painting, and decorative screens do not alter foundations or roofs, so Kim Lau / Hoang Oc restrictions are relaxed. The table below is shown purely for reference if you later add heavy structural demolition.',
+    renovateTimingDesc: 'Renovation note: Check the year carefully if removing structural walls, adding floors, or altering roofs. For light cosmetic updates & bespoke furniture only, switch to "Interior Fit-Out / Refresh".',
     lapXuanHint: 'Start-of-Spring calibrated · Bát Trạch · Hà Đồ',
     btnLookup: 'Analyze Architectural Feng Shui',
     btnRecalculate: 'Update Analysis',
@@ -1433,6 +1647,18 @@ const EXTRA_UI_OVERRIDES = {
     roleP2: '第二位为主户主',
     roleBoth: '双方共同户主',
     propertyTypeLabel: '物业类型',
+    purposeLabel: '项目类型（独立风水指南与专属建议）',
+    renovateYearLabel: '预计翻新改造年份',
+    interiorYearLabel: '预计室内定制年份',
+    checklistEyebrow: '专属落地行动清单',
+    checklistBuildTitle: '新建住宅三大优先步骤',
+    checklistRenovateTitle: '旧房翻新三大核心改造项',
+    checklistInteriorTitle: '室内定制三大无损优化项',
+    renovateYearCheckTitle: '旧房结构改造年份测算：',
+    interiorYearCheckTitle: '参考年份说明：',
+    interiorTimingBadge: '无需严忌动土年 — 室内定制随时可推进！',
+    interiorTimingDesc: '全屋定制、橱柜更新与软装焕新不触及主体结构，无需受动土忌年束缚；下表仅作涉及拆改主体时的参考。',
+    renovateTimingDesc: '改造提示：涉及拆改承重墙、加层或动屋顶时请留意下方年份；仅做轻装软装可切换至“室内软装 / 定制家具”。',
     propHouse: '独栋别墅 / 联排住宅',
     propApartment: '高层公寓 / 商品房',
     propHouseShort: '住宅/别墅',
@@ -1470,6 +1696,18 @@ const EXTRA_UI_OVERRIDES = {
     roleP2: '2인 기준',
     roleBoth: '공동 세대주 (50/50)',
     propertyTypeLabel: '주거 형태',
+    purposeLabel: '진행 목적 (목적별 맞춤 풍수 분석)',
+    renovateYearLabel: '리모델링 예정 연도',
+    interiorYearLabel: '인테리어 예정 연도',
+    checklistEyebrow: '맞춤 실행 체크리스트',
+    checklistBuildTitle: '신축 시 우선 실행 3단계',
+    checklistRenovateTitle: '집 수리·리모델링 핵심 3항목',
+    checklistInteriorTitle: '철거 없는 인테리어 핵심 3항목',
+    renovateYearCheckTitle: '리모델링·대수선 길년 진단:',
+    interiorYearCheckTitle: '참고 연도 안내:',
+    interiorTimingBadge: '건축 흉년 부담 없음 — 바로 인테리어 진행 가능!',
+    interiorTimingDesc: '구조 변경 없는 맞춤 가구·도배·마감 인테리어는 착공 흉년 제약이 크지 않습니다. 아래 표는 구조 철거 확장 시 참고용입니다.',
+    renovateTimingDesc: '리모델링 안내: 벽체 철거·증축·지붕 변경 시 아래 길년을 참고하세요. 가벼운 인테리어는 "인테리어 / 맞춤 가구"로 전환하세요.',
     propHouse: '단독주택 / 빌라 / 타운하우스',
     propApartment: '아파트 / 콘도',
     propHouseShort: '단독·주택',
@@ -1507,6 +1745,18 @@ const EXTRA_UI_OVERRIDES = {
     roleP2: '2人目が主世帯主',
     roleBoth: 'お二人共同（50/50）',
     propertyTypeLabel: '住居タイプ',
+    purposeLabel: '計画の目的（目的別の専門風水診断）',
+    renovateYearLabel: 'リフォーム予定年',
+    interiorYearLabel: '内装・家具予定年',
+    checklistEyebrow: '優先アクションガイド',
+    checklistBuildTitle: '新築で押さえるべき3ステップ',
+    checklistRenovateTitle: '大規模改修で優先すべき3項目',
+    checklistInteriorTitle: '解体不要の内装・家具優先3項目',
+    renovateYearCheckTitle: '大規模リフォーム時期診断：',
+    interiorYearCheckTitle: '参考年チェック：',
+    interiorTimingBadge: '厳格な着工制限なし — 内装・家具はいつでも実施可能！',
+    interiorTimingDesc: '躯体を触らない内装・造作家具は着工吉年の厳しい制限を受けません。下表は構造改修へ広げる場合の参考情報です。',
+    renovateTimingDesc: '改修ポイント：壁撤去や増築を伴う場合は下表の吉年をご参照ください。内装中心の場合は「内装・オーダー家具」へ切替可能です。',
     propHouse: '戸建て・ヴィラ',
     propApartment: 'マンション・集合住宅',
     propHouseShort: '戸建て',
@@ -1544,6 +1794,18 @@ const EXTRA_UI_OVERRIDES = {
     roleP2: 'Person 2 Hauptbewohner',
     roleBoth: 'Beide gleichberechtigt (50/50)',
     propertyTypeLabel: 'Immobilientyp',
+    purposeLabel: 'Projektziel (Spezialisierte Analyse & Empfehlung)',
+    renovateYearLabel: 'Geplantes Umbaujahr',
+    interiorYearLabel: 'Geplantes Interior-Jahr',
+    checklistEyebrow: 'PRIORITÄTEN-CHECKLISTE',
+    checklistBuildTitle: '3 Prioritäten für Ihren Neubau',
+    checklistRenovateTitle: '3 Kernmaßnahmen für Umbau & Sanierung',
+    checklistInteriorTitle: '3 Interior-Hebel ohne baulichen Umbau',
+    renovateYearCheckTitle: 'Umbau-Jahr Prüfung:',
+    interiorYearCheckTitle: 'Jahres-Referenz:',
+    interiorTimingBadge: 'Keine strengen Baujahr-Sperren — Interior jederzeit startklar!',
+    interiorTimingDesc: 'Maßmöbel, Farben und Raumteiler ohne Eingriffe in Statik oder Dach sind zeitlich flexibel. Die Tabelle dient nur als Referenz bei größerem Umbau.',
+    renovateTimingDesc: 'Hinweis: Bei Eingriffen in Tragwerk oder Dach das Baujahr unten beachten; für reines Interior auf „Interior & Möbel-Design“ wechseln.',
     propHouse: 'Haus / Villa / Stadthaus',
     propApartment: 'Wohnung / Apartment',
     propHouseShort: 'Haus',
@@ -1672,6 +1934,7 @@ const coupleYearAdvice = computed(() => {
 })
 
 function requestFengShuiConsult() {
+  const purposeName = pickLang(activePurposeObj.value.shortLabel, 'vi')
   const propText =
     propertyType.value === 'apartment'
       ? `Chung cư (Ban công ${activeDirEval.value?.balconyLabel}${activeDirEval.value?.doorLabel ? ` · Cửa ${activeDirEval.value.doorLabel}` : ''}${aptFloor.value ? ` · Tầng ${aptFloor.value}` : ''})`
@@ -1680,23 +1943,187 @@ function requestFengShuiConsult() {
     mode.value === 'couple' && profile2.value
       ? `Cặp đôi [${activeRoleSummary.value}]: ${profile1.value.birthDateText} (${profile1.value.trigram}) & ${profile2.value.birthDateText} (${profile2.value.trigram})`
       : `Gia chủ ${profile1.value.birthDateText} (${profile1.value.canChi} · ${profile1.value.trigram} ${profile1.value.groupLabel})`
-  openConsultation(`Tư vấn mặt bằng Phong thủy — ${whoText} — ${propText} · Năm ${safeBuildYear.value}`)
+  openConsultation(`Tư vấn Phong thủy [${purposeName}] — ${whoText} — ${propText} · Năm ${safeBuildYear.value}`)
 }
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)
+  const seoBasePath = routePurposeObj.value ? routePurposeObj.value.basePath : '/phong-thuy'
+  const seoPageData = {
+    ...pg.value,
+    title: activeBanner.value.title,
+    subtitle: activeBanner.value.subtitle,
+    seoTitle: activeBanner.value.seoTitle,
+    seoDescription: activeBanner.value.seoDescription,
+    faqs: faqItems.value,
+  }
   applyPageHead({
-    title: pg.value.seoTitle || pg.value.title,
-    description: pg.value.seoDescription || pg.value.subtitle,
-    basePath: '/phong-thuy',
+    title: activeBanner.value.seoTitle || activeBanner.value.title,
+    description: activeBanner.value.seoDescription || activeBanner.value.subtitle,
+    basePath: seoBasePath,
     lang: lang.value,
     settings: store.settings,
-    jsonLd: buildFengShuiJsonLd(pg.value, store.settings, origin, lang.value),
+    jsonLd: buildFengShuiJsonLd(seoPageData, store.settings, origin, lang.value, {
+      basePath: seoBasePath,
+      purposeLabel: routePurposeObj.value ? pickLang(routePurposeObj.value.shortLabel, lang.value) : '',
+    }),
   })
 })
 </script>
 
 <style scoped>
+/* SEO Silo Purpose Tabs inside Dark Architectural Banner */
+.fs-banner-silo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.fs-silo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 176, 130, 0.34);
+  background: rgba(13, 22, 34, 0.56);
+  color: var(--ink-on-dark-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: all 0.22s ease;
+}
+
+.fs-silo-link:hover {
+  border-color: var(--bronze-bright);
+  color: var(--ink-on-dark);
+  background: rgba(184, 142, 92, 0.22);
+}
+
+.fs-silo-link.is-active {
+  background: var(--bronze-grad);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(184, 142, 92, 0.28);
+}
+
+.fs-purpose-btn-title {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+}
+
+.fs-purpose-btn-title svg {
+  color: var(--bronze);
+  flex-shrink: 0;
+}
+
+/* Purpose-Specific Execution Checklist Card */
+.fs-checklist-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bronze);
+  border-radius: var(--radius-md);
+  padding: 24px 26px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.fs-checklist-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.fs-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fs-check-item {
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--border-bronze);
+}
+
+.fs-check-step {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--taupe);
+  margin-bottom: 6px;
+}
+
+.fs-check-item h3 {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0 0 6px;
+  line-height: 1.4;
+}
+
+.fs-check-item p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.58;
+  color: var(--ink-muted);
+}
+
+.fs-interior-timing-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(31, 122, 74, 0.11);
+  border: 1px solid rgba(31, 122, 74, 0.34);
+  margin-bottom: 16px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--navy);
+}
+
+.fs-interior-timing-note svg {
+  color: #1f7a4a;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.fs-interior-timing-note strong {
+  display: block;
+  color: #166534;
+  margin-bottom: 2px;
+}
+
+.fs-renovate-timing-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 15px;
+  border-radius: var(--radius-sm);
+  background: rgba(184, 142, 92, 0.13);
+  border: 1px solid var(--border-bronze);
+  margin-bottom: 16px;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--navy);
+}
+
+.fs-renovate-timing-note svg {
+  color: var(--bronze);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 .fs-wizard-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-bronze);
@@ -3236,6 +3663,7 @@ watchEffect(() => {
   .fs-prop-row,
   .fs-apt-selector-grid,
   .fs-main-grid,
+  .fs-checklist-grid,
   .fs-section-split,
   .fs-year-grid.is-couple {
     grid-template-columns: 1fr;
@@ -3248,6 +3676,7 @@ watchEffect(() => {
 @media (max-width: 680px) {
   .fs-wizard-card,
   .fs-direction-section,
+  .fs-checklist-card,
   .fs-panel,
   .fs-year-card,
   .fs-remedy-card,

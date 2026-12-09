@@ -31,6 +31,8 @@ import {
   scanZaloRecentChats,
   sendZaloMessageToRecipients,
 } from '../shared/zaloBot.js'
+import { FENG_SHUI_PURPOSES, resolveFengShuiRouteMeta } from '../shared/fengShuiPurposes.js'
+import { pickLang } from '../shared/fengShui.js'
 import {
   SEED_PROJECT_CATEGORIES,
   SEED_PRODUCT_CATEGORIES,
@@ -287,7 +289,10 @@ function buildLlmsTxt(data, origin, full = false) {
     `- [Sản phẩm Nội thất May đo](${origin}/san-pham): Bàn giám đốc, đảo bếp đá nung kết, tủ âm tường và vách ốp kiến trúc.`,
     `- [Blog & Cẩm nang Kiến trúc](${origin}/blog): Kiến thức chuyên sâu phối màu xám – đà – kem, thiết kế biệt thự và văn phòng.`,
     `- [Giới thiệu](${origin}/gioi-thieu): Hồ sơ năng lực và triết lý thiết kế ${settings.brandName}.`,
-    `- [Xem Hướng Nhà & Phong Thủy Kiến Trúc](${origin}/phong-thuy): Công cụ xem hướng nhà Bát Trạch cho 1 gia chủ hoặc cặp đôi vợ chồng, gợi ý màu vật liệu nội thất hợp mệnh và kiểm tra năm xây nhà.`,
+    `- [Xem Hướng Nhà & Phong Thủy Kiến Trúc](${origin}/phong-thuy): Công cụ xem hướng nhà Bát Trạch cho 1 gia chủ hoặc cặp đôi vợ chồng, phân tích tính cách, gợi ý màu vật liệu nội thất hợp mệnh và kiểm tra tuổi làm nhà.`,
+    ...FENG_SHUI_PURPOSES.map(
+      (fp) => `- [${pickLang(fp.title, 'vi')}](${origin}${fp.basePath}): ${pickLang(fp.subtitle, 'vi')}`,
+    ),
     `- [Liên hệ](${origin}/lien-he): Đặt lịch khảo sát và nhận khái toán thiết kế thi công.`,
     '',
     '## Dự án tiêu biểu (Featured Projects)',
@@ -665,26 +670,55 @@ function resolveRouteSeo(pathname, data, origin) {
     }
   }
 
-  // Feng Shui Interactive Architectural Page
-  if (basePath === '/phong-thuy') {
+  // Feng Shui Interactive Architectural Hub + 3 SEO Purpose Spokes
+  const fsRouteMeta = resolveFengShuiRouteMeta(basePath)
+  if (fsRouteMeta) {
     const fsPg = pg.fengShuiPage
-    const faqHtml = (Array.isArray(fsPg.faqs) ? fsPg.faqs : [])
+    const spoke = fsRouteMeta.purpose
+    const pageTitle = spoke ? pickLang(spoke.title, lang) : fsPg.title
+    const pageSubtitle = spoke ? pickLang(spoke.subtitle, lang) : fsPg.subtitle
+    const seoTitle = spoke ? pickLang(spoke.seoTitle, lang) : fsPg.seoTitle || fsPg.title
+    const seoDesc = spoke ? pickLang(spoke.seoDescription, lang) : fsPg.seoDescription || fsPg.subtitle
+    const activeFaqs = spoke
+      ? spoke.faqs?.[lang] || spoke.faqs?.vi || spoke.faqs?.en || []
+      : Array.isArray(fsPg.faqs)
+        ? fsPg.faqs
+        : []
+    const faqHtml = activeFaqs
       .filter((f) => f && f.q && f.a)
       .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
       .join('')
+    const siloLinksHtml = FENG_SHUI_PURPOSES.map(
+      (fp) =>
+        `<li><a href="${escapeHtml(lp(fp.basePath))}">${escapeHtml(pickLang(fp.shortLabel, lang))}</a> — ${escapeHtml(
+          pickLang(fp.shortDesc, lang),
+        )}</li>`,
+    ).join('')
+    const seoPageData = {
+      ...fsPg,
+      title: pageTitle,
+      subtitle: pageSubtitle,
+      seoTitle,
+      seoDescription: seoDesc,
+      faqs: activeFaqs,
+    }
     return {
       ...common,
-      hreflangLinks: buildHreflangLinks('/phong-thuy', origin),
-      title: fsPg.seoTitle || fsPg.title,
-      description: fsPg.seoDescription || fsPg.subtitle,
-      canonical: `${origin}${lp('/phong-thuy')}`,
+      hreflangLinks: buildHreflangLinks(fsRouteMeta.basePath, origin),
+      title: seoTitle,
+      description: seoDesc,
+      canonical: `${origin}${lp(fsRouteMeta.basePath)}`,
       robots: 'index, follow',
       ogType: 'website',
       image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, origin),
-      jsonLd: buildFengShuiJsonLd(fsPg, settings, origin, lang),
+      jsonLd: buildFengShuiJsonLd(seoPageData, settings, origin, lang, {
+        basePath: fsRouteMeta.basePath,
+        purposeLabel: spoke ? pickLang(spoke.shortLabel, lang) : '',
+      }),
       ssrHtml: `<div class="seo-ssr-shell">
-        <h1>${escapeHtml(fsPg.title)}</h1>
-        <p>${escapeHtml(fsPg.subtitle)}</p>
+        <h1>${escapeHtml(pageTitle)}</h1>
+        <p>${escapeHtml(pageSubtitle)}</p>
+        <ul>${siloLinksHtml}</ul>
         ${faqHtml}
         <p><strong>${escapeHtml(settings.brandName)}</strong> · ${escapeHtml(settings.address)}</p>
       </div>`,
@@ -1165,6 +1199,7 @@ export default {
         { base: '/blog', priority: '0.9' },
         { base: '/gioi-thieu', priority: '0.7' },
         { base: '/phong-thuy', priority: '0.85' },
+        ...FENG_SHUI_PURPOSES.map((fp) => ({ base: fp.basePath, priority: '0.8' })),
         { base: '/lien-he', priority: '0.7' },
       ]
       const pages = []

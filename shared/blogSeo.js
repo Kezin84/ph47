@@ -676,11 +676,27 @@ export function buildProductJsonLd(product, settings, origin, lang = DEFAULT_LAN
   }
 }
 
-export function buildFengShuiJsonLd(pageData, settings, origin, lang = DEFAULT_LANG) {
+export function buildFengShuiJsonLd(pageData, settings, origin, lang = DEFAULT_LANG, options = {}) {
   const normLang = normalizeLang(lang)
   const base = String(origin || '').replace(/\/+$/, '')
-  const canonical = `${base}${localizePath('/phong-thuy', normLang)}`
+  const rawBasePath = String(options?.basePath || '/phong-thuy').trim() || '/phong-thuy'
+  const hubUrl = `${base}${localizePath('/phong-thuy', normLang)}`
+  const canonical = `${base}${localizePath(rawBasePath, normLang)}`
   const inLanguage = LANG_META[normLang]?.htmlLang || 'vi'
+  const purposeLabel = String(options?.purposeLabel || '').trim()
+
+  const breadcrumbItems = [
+    { '@type': 'ListItem', position: 1, name: settings.brandName, item: `${base}${localizePath('/', normLang)}` },
+    { '@type': 'ListItem', position: 2, name: tUi(normLang, 'navFengShui'), item: hubUrl },
+  ]
+  if (rawBasePath !== '/phong-thuy' && purposeLabel) {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: purposeLabel,
+      item: canonical,
+    })
+  }
 
   const graph = [
     {
@@ -706,10 +722,7 @@ export function buildFengShuiJsonLd(pageData, settings, origin, lang = DEFAULT_L
     {
       '@type': 'BreadcrumbList',
       '@id': `${canonical}#breadcrumb`,
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: settings.brandName, item: `${base}${localizePath('/', normLang)}` },
-        { '@type': 'ListItem', position: 2, name: tUi(normLang, 'navFengShui'), item: canonical },
-      ],
+      itemListElement: breadcrumbItems,
     },
   ]
 
