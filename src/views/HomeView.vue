@@ -5,7 +5,7 @@
 
     <template v-for="secId in orderedSections" :key="secId">
       <!-- 1. Editorial Dark Architectural Hero + Three.js 3D Spatial Wireframe -->
-      <section v-if="secId === 'hero' && home.visible.hero !== false" class="hero">
+      <section v-if="secId === 'hero' && home.visible.hero !== false" data-section-id="hero" class="hero">
         <div class="hero__bg">
           <img
             :src="store.settings.heroImage || '/images/project-modern-kitchen-living.webp'"
@@ -44,7 +44,7 @@
       </section>
 
       <!-- 2. Architectural Credibility Ledger Bar -->
-      <section v-else-if="secId === 'metrics' && home.visible.metrics !== false && homeStats.length" class="metrics-bar">
+      <section v-else-if="secId === 'metrics' && home.visible.metrics !== false && homeStats.length" data-section-id="metrics" class="metrics-bar">
         <div class="container metrics-grid">
           <div
             v-for="(item, idx) in homeStats"
@@ -59,7 +59,7 @@
       </section>
 
       <!-- 2.5 Quiet Luxury Editorial Atelier Manifesto -->
-      <section v-else-if="secId === 'manifesto' && home.visible.manifesto !== false" class="manifesto-band">
+      <section v-else-if="secId === 'manifesto' && home.visible.manifesto !== false" data-section-id="manifesto" class="manifesto-band">
         <div class="container manifesto-inner" v-reveal>
           <span class="manifesto-mark">{{ home.manifestoMark }}</span>
           <blockquote class="manifesto-quote">{{ home.manifestoQuote }}</blockquote>
@@ -68,7 +68,7 @@
       </section>
 
       <!-- 3. Featured Architectural Projects -->
-      <section v-else-if="secId === 'projects' && home.visible.projects !== false" class="section home-sec-cream">
+      <section v-else-if="secId === 'projects' && home.visible.projects !== false" data-section-id="projects" class="section home-sec-cream">
         <div class="container">
           <div class="section-head" v-reveal>
             <div>
@@ -136,7 +136,7 @@
       </section>
 
       <!-- 4. Featured Bespoke Interior Products -->
-      <section v-else-if="secId === 'products' && home.visible.products !== false" class="section home-sec-greige">
+      <section v-else-if="secId === 'products' && home.visible.products !== false" data-section-id="products" class="section home-sec-greige">
         <div class="container">
           <div class="section-head" v-reveal>
             <div>
@@ -181,7 +181,7 @@
       </section>
 
       <!-- 5. Dark Luxury Contrast Block: Architectural Process -->
-      <section v-else-if="secId === 'process' && home.visible.process !== false" class="section section--dark process-section">
+      <section v-else-if="secId === 'process' && home.visible.process !== false" data-section-id="process" class="section section--dark process-section">
         <ThreeArchCanvas v-if="home.process3dEnabled !== false" variant="dark" />
         <div class="container process-inner">
           <div class="section-head" v-reveal>
@@ -217,6 +217,7 @@
       <!-- 5.5 Fully Admin-Customizable Design Fee Schedule & Quick Estimator -->
       <section
         v-else-if="secId === 'pricing' && home.visible.pricing !== false && pricingConfig.enabled !== false && localizedPackages.length"
+        data-section-id="pricing"
         class="section home-sec-greige pricing-section"
       >
         <div class="container">
@@ -369,7 +370,7 @@
       </section>
 
       <!-- 6. Latest Blog Articles -->
-      <section v-else-if="secId === 'blog' && home.visible.blog !== false" class="section home-sec-cream">
+      <section v-else-if="secId === 'blog' && home.visible.blog !== false" data-section-id="blog" class="section home-sec-cream">
         <div class="container">
           <div class="section-head" v-reveal>
             <div>
@@ -418,7 +419,7 @@
       </section>
 
       <!-- 7. Closing Architectural CTA Band -->
-      <section v-else-if="secId === 'cta' && home.visible.cta !== false" class="cta-band">
+      <section v-else-if="secId === 'cta' && home.visible.cta !== false" data-section-id="cta" class="cta-band">
         <div class="container cta-band__inner" v-reveal>
           <div>
             <span class="eyebrow">{{ home.ctaEyebrow }}</span>

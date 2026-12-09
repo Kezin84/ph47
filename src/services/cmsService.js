@@ -45,6 +45,15 @@ const state = reactive({
   },
 })
 
+let previewSettingsLocked = false
+
+export function applyPreviewSettings(draftSettings) {
+  if (!draftSettings || typeof draftSettings !== 'object') return
+  previewSettingsLocked = true
+  state.settings = { ...DEFAULT_SITE_SETTINGS, ...draftSettings }
+  state.loaded = true
+}
+
 function applySnapshot({
   settingsVal,
   projCatsVal,
@@ -59,9 +68,11 @@ function applySnapshot({
     state.usingSeedFallback = !hasAnyRemote
   }
 
-  state.settings = settingsVal
-    ? { ...DEFAULT_SITE_SETTINGS, ...settingsVal }
-    : { ...DEFAULT_SITE_SETTINGS }
+  if (!previewSettingsLocked) {
+    state.settings = settingsVal
+      ? { ...DEFAULT_SITE_SETTINGS, ...settingsVal }
+      : { ...DEFAULT_SITE_SETTINGS }
+  }
 
   const projCats = mapToArray(projCatsVal)
   state.projectCategories = (projCats.length ? projCats : SEED_PROJECT_CATEGORIES).sort(

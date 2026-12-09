@@ -122,7 +122,7 @@
       </div>
 
       <!-- 1. Hero Block -->
-      <div id="cms-sec-hero" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'hero' }">
+      <div id="cms-sec-hero" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'hero' }" @focusin="previewSection('hero')">
         <h4>1. Khối Hero (Đầu trang) — [{{ editLang.toUpperCase() }}]</h4>
         <div class="field">
           <label>Nhãn phụ trên tiêu đề (Eyebrow)</label>
@@ -168,7 +168,7 @@
       </div>
 
       <!-- 2. Metrics Ledger -->
-      <div id="cms-sec-metrics" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'metrics' }">
+      <div id="cms-sec-metrics" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'metrics' }" @focusin="previewSection('metrics')">
         <div class="sub-card__head">
           <h4>2. Thanh Chỉ số Uy tín (Metrics) — [{{ editLang.toUpperCase() }}]</h4>
           <button type="button" class="btn btn--outline btn--sm" @click="addStatRow">+ Thêm chỉ số</button>
@@ -181,7 +181,7 @@
       </div>
 
       <!-- 3. Manifesto -->
-      <div id="cms-sec-manifesto" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'manifesto' }">
+      <div id="cms-sec-manifesto" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'manifesto' }" @focusin="previewSection('manifesto')">
         <h4>3. Khối Triết lý Không gian (Manifesto) — [{{ editLang.toUpperCase() }}]</h4>
         <div class="field">
           <label>Nhãn trên trích dẫn</label>
@@ -195,7 +195,7 @@
 
       <!-- 4. Projects & Products Headings -->
       <div id="cms-sec-projects" class="form-grid-2">
-        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'projects' }">
+        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'projects' }" @focusin="previewSection('projects')">
           <h4>4. Tiêu đề khối Dự án — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -211,7 +211,7 @@
           </div>
         </div>
 
-        <div id="cms-sec-products" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'products' }">
+        <div id="cms-sec-products" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'products' }" @focusin="previewSection('products')">
           <h4>5. Tiêu đề khối Sản phẩm — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -229,7 +229,7 @@
       </div>
 
       <!-- 6. Process Block -->
-      <div id="cms-sec-process" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'process' }">
+      <div id="cms-sec-process" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'process' }" @focusin="previewSection('process')">
         <div class="sub-card__head">
           <h4>6. Khối Quy trình Thiết kế &amp; Thi công — [{{ editLang.toUpperCase() }}]</h4>
           <button type="button" class="btn btn--outline btn--sm" @click="addProcessStep">+ Thêm bước</button>
@@ -265,7 +265,7 @@
       </div>
 
       <!-- 7. Pricing & Estimator (Headings + Full Packages / Slider / Add-ons Config) -->
-      <div id="cms-sec-pricing" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'pricing' }">
+      <div id="cms-sec-pricing" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'pricing' }" @focusin="previewSection('pricing')">
         <h4>7. Khối Bảng giá Thiết kế &amp; Khái toán m² — [{{ editLang.toUpperCase() }}]</h4>
         <div class="form-grid-2">
           <div class="field">
@@ -301,7 +301,7 @@
 
       <!-- 8. Blog & Closing CTA -->
       <div id="cms-sec-blog" class="form-grid-2">
-        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'blog' }">
+        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'blog' }" @focusin="previewSection('blog')">
           <h4>8. Tiêu đề khối Blog — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -317,7 +317,7 @@
           </div>
         </div>
 
-        <div id="cms-sec-cta" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'cta' }">
+        <div id="cms-sec-cta" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'cta' }" @focusin="previewSection('cta')">
           <h4>9. Khối CTA cuối Trang Chủ — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field">
             <label>Eyebrow</label>
@@ -439,18 +439,13 @@
     </div>
       </div>
 
-      <!-- Sticky Live Preview Column -->
+      <!-- Sticky Real-Website Live Preview Column -->
       <AdminPageLivePreview
         v-if="showPreview"
+        ref="previewRef"
         :settings="settings"
         :edit-lang="editLang"
         :active-page="activePage"
-        :vi-home="viHome"
-        :cur-home="curHome"
-        :vi-about="viAbout"
-        :cur-about="curAbout"
-        :cur-simple-page="curSimplePage"
-        @select-section="jumpToSection"
       />
     </div>
   </div>
@@ -480,15 +475,13 @@ const editLang = ref('vi')
 const activePage = ref('home')
 const showPreview = ref(true)
 const highlightedSec = ref('')
+const previewRef = ref(null)
+let lastScrolledSec = ''
 
-function jumpToSection(secId) {
-  const el = document.getElementById(`cms-sec-${secId}`)
-  if (!el) return
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  highlightedSec.value = secId
-  setTimeout(() => {
-    if (highlightedSec.value === secId) highlightedSec.value = ''
-  }, 1600)
+function previewSection(secId) {
+  if (lastScrolledSec === secId) return
+  lastScrolledSec = secId
+  previewRef.value?.scrollToSection(secId)
 }
 
 const PAGE_TABS = [
@@ -702,7 +695,7 @@ function resetCurrentPageDefaults() {
 }
 
 .pages-split.has-preview {
-  grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+  grid-template-columns: minmax(0, 0.92fr) minmax(440px, 1.08fr);
 }
 
 .pages-editor-col {

@@ -14,8 +14,13 @@ export const revealDirective = {
     if (delay > 0) el.style.setProperty('--reveal-delay', `${delay}ms`)
     if (y !== 18) el.style.setProperty('--reveal-y', `${y}px`)
 
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      el.classList.add('is-visible')
+    if (
+      typeof window === 'undefined' ||
+      !('IntersectionObserver' in window) ||
+      window.__PH47_PREVIEW_MODE__ ||
+      window.location.search.includes('__preview=1')
+    ) {
+      el.classList.add('is-visible', 'is-settled')
       return
     }
 
