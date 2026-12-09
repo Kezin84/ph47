@@ -554,6 +554,41 @@
                     </ul>
                   </div>
 
+                  <!-- Overall Executive Verdict ("Should you choose this option?") -->
+                  <div
+                    v-if="overallVerdict"
+                    class="fs-verdict-card"
+                    :class="`is-${overallVerdict.tier}`"
+                  >
+                    <div class="fs-verdict-head">
+                      <div>
+                        <span class="eyebrow" style="margin-bottom: 4px">{{ ui.overallVerdictEyebrow }}</span>
+                        <div class="fs-verdict-title-row">
+                          <h3>{{ ui.overallVerdictTitle }}</h3>
+                          <span class="fs-verdict-pill">{{ overallVerdict.decisionBadge }}</span>
+                        </div>
+                      </div>
+                      <div class="fs-verdict-score">
+                        <strong>{{ overallVerdict.score }}</strong>
+                        <span>/100</span>
+                      </div>
+                    </div>
+
+                    <div class="fs-verdict-checks">
+                      <div
+                        v-for="(ck, idx) in overallVerdict.checks"
+                        :key="`vc-${idx}`"
+                        class="fs-vcheck-chip"
+                        :class="`is-${ck.tone}`"
+                      >
+                        <small>{{ ck.label }}</small>
+                        <strong>{{ ck.value }}</strong>
+                      </div>
+                    </div>
+
+                    <p class="fs-verdict-summary">{{ overallVerdict.summary }}</p>
+                  </div>
+
                   <!-- Apartment Floor Numerology Box -->
                   <div v-if="propertyType === 'apartment' && floorEval" class="fs-floor-card">
                     <div class="fs-floor-head">
@@ -890,6 +925,7 @@ import {
   evaluateHouseDirection,
   evaluateApartmentDirection,
   evaluateFloorElement,
+  evaluateOverallVerdict,
   evaluateBuildYear,
   findNextGoodBuildYears,
 } from '../../shared/fengShui.js'
@@ -1060,6 +1096,21 @@ const suggestedGoodYears = computed(() => {
   return [...bothYears, ...eitherYears].slice(0, 3)
 })
 
+const overallVerdict = computed(() =>
+  evaluateOverallVerdict({
+    dirEval: activeDirEval.value,
+    coupleAnalysis: coupleAnalysis.value,
+    floorEval: propertyType.value === 'apartment' ? floorEval.value : null,
+    buildCheck1: buildCheck1.value,
+    buildCheck2: buildCheck2.value,
+    propertyType: propertyType.value,
+    suggestedGoodYears: suggestedGoodYears.value,
+    primaryPerson: primaryPerson.value,
+    safeBuildYear: safeBuildYear.value,
+    lang: lang.value,
+  }),
+)
+
 const suggestedProjects = computed(() =>
   store.projects.filter((p) => p.status !== 'draft' && p.status !== 'hidden').slice(0, 3),
 )
@@ -1176,6 +1227,8 @@ const FS_UI = {
     elementPrefix: 'Hành',
     floorEmptyHint: 'Nhập số tầng ở ô trên để kiểm tra độ hợp mệnh — các tầng có số đuôi đẹp nhất là',
     dirCheckEyebrow: 'ĐÁNH GIÁ HƯỚNG & HÓA GIẢI KIẾN TRÚC',
+    overallVerdictEyebrow: 'ĐÁNH GIÁ TỔNG THỂ PH_47',
+    overallVerdictTitle: 'Kết luận: Nên chọn hay không?',
     houseFacingPrefix: 'Phân tích nhà hướng',
     aptBalconyPrefix: 'Ban công hướng',
     aptDoorPrefix: 'Cửa căn hộ hướng',
@@ -1307,6 +1360,8 @@ const FS_UI = {
     elementPrefix: 'Element',
     floorEmptyHint: 'Enter your floor number above to evaluate element harmony — ideal ending digits:',
     dirCheckEyebrow: 'ORIENTATION AUDIT & ARCHITECTURAL REMEDIES',
+    overallVerdictEyebrow: 'OVERALL PH_47 VERDICT',
+    overallVerdictTitle: 'Recommendation: Should You Proceed?',
     houseFacingPrefix: 'Facing Analysis:',
     aptBalconyPrefix: 'Balcony:',
     aptDoorPrefix: 'Entry Door:',
@@ -1397,6 +1452,8 @@ const EXTRA_UI_OVERRIDES = {
     personalityHeading: '性格气质分析',
     livingTasteLabel: '契合空间品味',
     couplePersonalityLabel: '双人性格共鸣',
+    overallVerdictEyebrow: '综合建筑风水结论',
+    overallVerdictTitle: '综合评估：是否推荐选用？',
     editInfoBtn: '修改信息',
   },
   ko: {
@@ -1432,6 +1489,8 @@ const EXTRA_UI_OVERRIDES = {
     personalityHeading: '성격 및 기질 분석',
     livingTasteLabel: '어울리는 공간 취향',
     couplePersonalityLabel: '두 분의 성향 조화',
+    overallVerdictEyebrow: 'PH_47 종합 풍수 결론',
+    overallVerdictTitle: '종합 판단: 선택해도 좋을까요?',
     editInfoBtn: '정보 수정',
   },
   ja: {
@@ -1467,6 +1526,8 @@ const EXTRA_UI_OVERRIDES = {
     personalityHeading: '性格・気質の傾向',
     livingTasteLabel: '調和する住まいテイスト',
     couplePersonalityLabel: 'お二人の気質バランス',
+    overallVerdictEyebrow: 'PH_47 総合判定',
+    overallVerdictTitle: '総合結論：選ぶべきか？',
     editInfoBtn: '条件を変更',
   },
   de: {
@@ -1502,6 +1563,8 @@ const EXTRA_UI_OVERRIDES = {
     personalityHeading: 'Persönlichkeit & Charakter',
     livingTasteLabel: 'Passender Wohnstil',
     couplePersonalityLabel: 'Charakter-Harmonie',
+    overallVerdictEyebrow: 'PH_47 GESAMTFAZIT',
+    overallVerdictTitle: 'Empfehlung: Gute Wahl?',
     editInfoBtn: 'Daten ändern',
   },
 }
@@ -2558,7 +2621,6 @@ watchEffect(() => {
 
 /* Selected Direction Remedy Card */
 .fs-remedy-card {
-  flex: 1;
   display: flex;
   flex-direction: column;
   background: var(--bg-cream);
@@ -2566,6 +2628,152 @@ watchEffect(() => {
   border-left: 4px solid var(--bronze);
   border-radius: var(--radius-md);
   padding: 20px 22px;
+}
+
+/* Overall Executive Verdict Card (directly beneath Direction Assessment) */
+.fs-verdict-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bronze);
+  border-top: 3px solid var(--bronze);
+  box-shadow: var(--shadow-sm);
+}
+
+.fs-verdict-card.is-recommended-strong {
+  border-top-color: #1f7a4a;
+}
+
+.fs-verdict-card.is-recommended {
+  border-top-color: #2c7a6b;
+}
+
+.fs-verdict-card.is-conditional {
+  border-top-color: var(--bronze);
+}
+
+.fs-verdict-card.is-caution {
+  border-top-color: #b54c3f;
+}
+
+.fs-verdict-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.fs-verdict-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fs-verdict-title-row h3 {
+  font-size: 1.16rem;
+  color: var(--navy);
+  margin: 0;
+}
+
+.fs-verdict-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: rgba(184, 142, 92, 0.16);
+  color: var(--taupe);
+}
+
+.fs-verdict-card.is-recommended-strong .fs-verdict-pill {
+  background: rgba(31, 122, 74, 0.15);
+  color: #166534;
+}
+
+.fs-verdict-card.is-recommended .fs-verdict-pill {
+  background: rgba(44, 122, 107, 0.15);
+  color: #1c5f53;
+}
+
+.fs-verdict-card.is-caution .fs-verdict-pill {
+  background: rgba(181, 76, 63, 0.14);
+  color: #9f3e34;
+}
+
+.fs-verdict-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--band-dark);
+  color: var(--ink-on-dark);
+  flex-shrink: 0;
+}
+
+.fs-verdict-score strong {
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--bronze-bright);
+  line-height: 1;
+}
+
+.fs-verdict-score span {
+  font-size: 0.72rem;
+  color: var(--ink-on-dark-muted);
+}
+
+.fs-verdict-checks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fs-vcheck-chip {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+}
+
+.fs-vcheck-chip small {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-subtle);
+  margin-bottom: 2px;
+}
+
+.fs-vcheck-chip strong {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--navy);
+  line-height: 1.3;
+}
+
+.fs-vcheck-chip.is-ok {
+  border-color: rgba(31, 122, 74, 0.28);
+}
+
+.fs-vcheck-chip.is-warn {
+  border-color: var(--border-bronze);
+}
+
+.fs-vcheck-chip.is-bad {
+  border-color: rgba(181, 76, 63, 0.34);
+}
+
+.fs-verdict-summary {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.62;
+  color: var(--ink);
 }
 
 .fs-remedy-card.is-great,
@@ -3052,6 +3260,7 @@ watchEffect(() => {
   .fs-zoning-grid,
   .fs-swatch-grid,
   .fs-trifecta,
+  .fs-verdict-checks,
   .fs-prop-tabs {
     grid-template-columns: 1fr;
   }

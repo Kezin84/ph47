@@ -1002,3 +1002,189 @@ export function evaluateApartmentDirection(balconyDirKey, doorDirKey, p1, p2 = n
     remedyTips,
   }
 }
+
+/**
+ * Synthesizes an executive "Should you choose this option?" architectural verdict
+ * combining Direction Assessment + Couple Harmony / Floor Element + Build/Move-in Year Timing.
+ */
+export function evaluateOverallVerdict({
+  dirEval,
+  coupleAnalysis = null,
+  floorEval = null,
+  buildCheck1,
+  buildCheck2 = null,
+  propertyType = 'house',
+  suggestedGoodYears = [],
+  primaryPerson,
+  safeBuildYear,
+  lang = 'vi',
+}) {
+  if (!dirEval || !primaryPerson) return null
+
+  const dirScoreMap = {
+    great: 98,
+    good: 87,
+    mixed: 73,
+    remedy: 58,
+    'remedy-strong': 44,
+  }
+  const dirScore = dirScoreMap[dirEval.status] ?? 72
+  const dirGood = dirEval.status === 'great' || dirEval.status === 'good'
+  const dirMixed = dirEval.status === 'mixed'
+
+  const yearGood = buildCheck2
+    ? Boolean(buildCheck1?.isGreat || buildCheck2?.isGreat)
+    : Boolean(buildCheck1?.isGreat)
+  const bothYearGood = buildCheck2 ? Boolean(buildCheck1?.isGreat && buildCheck2?.isGreat) : Boolean(buildCheck1?.isGreat)
+
+  let yearScore = 62
+  if (bothYearGood) yearScore = 98
+  else if (yearGood) yearScore = 86
+  else if ((buildCheck1?.violations ?? 2) <= 1) yearScore = 70
+
+  let score
+  if (coupleAnalysis) {
+    const coupleScore = Number(coupleAnalysis.totalScore) || 80
+    score = Math.round(dirScore * 0.54 + yearScore * 0.24 + coupleScore * 0.22)
+  } else if (propertyType === 'apartment' && floorEval?.hasFloor) {
+    const floorScore = floorEval.good ? 92 : 66
+    score = Math.round(dirScore * 0.56 + yearScore * 0.24 + floorScore * 0.2)
+  } else {
+    score = Math.round(dirScore * 0.72 + yearScore * 0.28)
+  }
+  score = Math.min(99, Math.max(38, score))
+
+  let tier = 'conditional'
+  if (dirGood && score >= 85) tier = 'recommended-strong'
+  else if (dirGood || score >= 74) tier = 'recommended'
+  else if (dirMixed || score >= 60) tier = 'conditional'
+  else tier = 'caution'
+
+  const decisionBadge = {
+    'recommended-strong': pickLang({
+      vi: 'Rất nên chọn',
+      en: 'Strongly Recommended',
+      zh: '强烈推荐选用',
+      ko: '적극 추천',
+      ja: '非常に好適・おすすめ',
+      de: 'Sehr empfehlenswert',
+    }, lang),
+    recommended: pickLang({
+      vi: 'Nên chọn · Tối ưu nhẹ',
+      en: 'Recommended · Light Tuning',
+      zh: '推荐选用 · 轻微调优',
+      ko: '추천 · 가벼운 보완',
+      ja: 'おすすめ・軽微調整',
+      de: 'Empfehlenswert',
+    }, lang),
+    conditional: pickLang({
+      vi: 'Chọn được · Cần hóa giải',
+      en: 'Viable with Remedies',
+      zh: '可选用 · 需建筑化解',
+      ko: '선택 가능 · 건축 보완',
+      ja: '条件付き可・設計調整',
+      de: 'Mit Ausgleich möglich',
+    }, lang),
+    caution: pickLang({
+      vi: 'Nên cân nhắc thêm',
+      en: 'Consider Alternatives',
+      zh: '建议谨慎评估',
+      ko: '신중한 검토 권장',
+      ja: '慎重な検討を推奨',
+      de: 'Alternativen prüfen',
+    }, lang),
+  }[tier]
+
+  const bestAlt1 = primaryPerson.goodDirections?.[0]?.dirLabel || ''
+  const bestAlt2 = primaryPerson.goodDirections?.[1]?.dirLabel || ''
+  const altDirsText = bestAlt2 ? `${bestAlt1} / ${bestAlt2}` : bestAlt1
+  const nextYearsText = suggestedGoodYears?.length ? suggestedGoodYears.join(', ') : ''
+  const dirName = dirEval.dirLabel || ''
+
+  let summary = ''
+  if (dirGood && yearGood) {
+    summary = pickLang({
+      vi: `Phương án này hội tụ đủ thiên thời & địa lợi: hướng ${dirName} đón sinh khí tốt và năm ${safeBuildYear} thuận tuổi — bạn hoàn toàn NÊN CHỌN để tiến hành thiết kế và an cư lâu dài.`,
+      en: `Strong alignment across both orientation and timing: ${dirName} welcomes favorable energy and ${safeBuildYear} is auspicious — an excellent choice to move forward confidently.`,
+      zh: `朝向与年份双优：${dirName}纳气上佳且${safeBuildYear}年契合年龄 — 非常值得定案并推进设计与入住。`,
+      ko: `방향과 시기 모두 훌륭합니다. ${dirName} 향의 기류가 좋고 ${safeBuildYear}년도 길년이므로 자신 있게 선택하셔도 좋습니다.`,
+      ja: `方位と時期の両面で好条件です。${dirName}向きが良好で${safeBuildYear}年も好適なため、安心して進められる選択です。`,
+      de: `Ausrichtung und Timing greifen ideal ineinander: ${dirName} ist günstig und ${safeBuildYear} passt hervorragend — eine klare Empfehlung.`,
+    }, lang)
+  } else if (dirGood && !yearGood) {
+    summary = pickLang({
+      vi: `Hướng ${dirName} rất đẹp nên VẪN NÊN CHỌN mua hoặc giữ vị trí này. Riêng năm ${safeBuildYear} tuổi làm nhà/nhập trạch cần cân nhắc — nên lên bản vẽ thiết kế trước rồi khởi công vào năm đẹp gần nhất${nextYearsText ? ` (${nextYearsText})` : ''} hoặc mượn tuổi.`,
+      en: `${dirName} is an auspicious orientation worth securing. Only ${safeBuildYear} timing needs care — consider finalizing architectural drawings now and scheduling groundbreaking/move-in for ${nextYearsText || 'the next auspicious year'}.`,
+      zh: `${dirName}朝向非常理想，值得优先锁定；仅${safeBuildYear}年动土/入宅需留意，建议先完成设计方案并择吉年${nextYearsText ? `（${nextYearsText}）` : ''}实施。`,
+      ko: `${dirName} 방향 자체가 매우 좋아 입지·매물은 선택하시는 것을 권장합니다. 다만 ${safeBuildYear}년 시기는 신중함이 필요해 설계를 먼저 준비하고 길년${nextYearsText ? `(${nextYearsText})` : ''}에 착공·입주하세요.`,
+      ja: `${dirName}向きは大変良好なので物件・立地は前向きに検討できます。${safeBuildYear}年は時期に注意が必要なため、設計を先行し吉年${nextYearsText ? `（${nextYearsText}）` : ''}に合わせる進め方が安心です。`,
+      de: `Die Ausrichtung ${dirName} ist hervorragend und lohnt sich. Lediglich das Jahr ${safeBuildYear} erfordert Feingefühl — Planung jetzt starten und Baustart idealerweise auf ${nextYearsText || 'ein Folgejahr'} legen.`,
+    }, lang)
+  } else if (dirMixed) {
+    summary = pickLang({
+      vi: `CÓ THỂ CHỌN phương án hướng ${dirName} nếu vị trí thuận tiện: hướng này hợp 1 trong 2 người, hoàn toàn ở êm ấm khi KTS cân bằng lại phòng ngủ chính, bếp và vật liệu trung hòa cho người còn lại.`,
+      en: `A practical choice when the location is compelling: ${dirName} favors one partner, and our architects easily harmonize the home through master suite orientation, kitchen flow, and mediating finishes.`,
+      zh: `若地段优质完全可选：${dirName}旺及其中一方，通过主卧、厨房与色彩材质平衡布局即可兼顾双方和睦。`,
+      ko: `입지가 좋다면 충분히 선택 가능합니다. ${dirName} 향은 두 분 중 한 분에게 길하며, 침실·주방 배치와 중화 컬러로 두 분 모두 편안하게 조율할 수 있습니다.`,
+      ja: `立地が魅力的であれば十分検討可能です。${dirName}はお一方に好適なため、寝室・キッチンと内装配色でバランスよく整えられます。`,
+      de: `Bei guter Lage eine stimmige Wahl: ${dirName} stärkt einen Partner, während Schlafzimmer, Küche und Materialien gezielt ausgleichen.`,
+    }, lang)
+  } else {
+    summary = pickLang({
+      vi: `Hướng ${dirName} rơi vào cung cần hóa giải: nếu CHƯA chốt mua, nên ưu tiên tìm thêm lựa chọn hướng ${altDirsText}. Nếu vị trí quá đắc địa hoặc đã sở hữu, VẪN Ở ỔN ĐỊNH khi xử lý sảnh đệm, vách lam đổi dòng khí và xoay bếp – đầu giường chuẩn Bát Trạch.`,
+      en: `${dirName} falls into a challenging sector: if still shopping, prioritize ${altDirsText}. If you already own the property or love the location, it remains completely livable with an entry foyer baffle, rotated stove, and auspicious bedhead alignment.`,
+      zh: `${dirName}落入需化解方位：若尚未定房，建议优先考察${altDirsText}；若已购置或地段极佳，可通过玄关隔断引气与厨卧布局稳妥化解。`,
+      ko: `${dirName} 방향은 보완이 필요합니다. 아직 계약 전이라면 ${altDirsText} 방향을 우선 검토하시고, 이미 보유 중이거나 입지가 뛰어나다면 현관 중문·루버와 주방·침실 배치로 충분히 개선할 수 있습니다.`,
+      ja: `${dirName}は配慮が必要な方位です。物件選定中なら${altDirsText}向きを優先し、既存物件の場合は玄関前室やルーバー・水回り調整で穏やかに整えられます。`,
+      de: `${dirName} erfordert Ausgleich: Bei noch offener Suche bevorzugt ${altDirsText} prüfen; bei bestehendem Objekt lässt sich die Wirkung über Entrée-Teiler, Küche und Schlafzimmer gut harmonisieren.`,
+    }, lang)
+  }
+
+  const checks = [
+    {
+      label: propertyType === 'apartment'
+        ? pickLang({ vi: 'Hướng Ban công', en: 'Balcony', zh: '阳台朝向', ko: '발코니 향', ja: 'バルコニー', de: 'Balkon' }, lang)
+        : pickLang({ vi: 'Hướng nhà', en: 'Orientation', zh: '大门朝向', ko: '주택 방향', ja: '玄関方位', de: 'Ausrichtung' }, lang),
+      value: dirGood
+        ? `${dirName} (${dirEval.p1Star?.starShort || ''})`
+        : dirMixed
+          ? pickLang({ vi: `${dirName} · Cân bằng`, en: `${dirName} · Balance`, zh: `${dirName} · 平衡`, ko: `${dirName} · 균형`, ja: `${dirName} · 調整`, de: `${dirName} · Ausgleich` }, lang)
+          : pickLang({ vi: `${dirName} · Cần hóa giải`, en: `${dirName} · Remedy`, zh: `${dirName} · 需化解`, ko: `${dirName} · 보완`, ja: `${dirName} · 対策`, de: `${dirName} · Ausgleich` }, lang),
+      tone: dirGood ? 'ok' : dirMixed ? 'warn' : 'bad',
+    },
+    coupleAnalysis
+      ? {
+          label: pickLang({ vi: 'Cặp đôi', en: 'Couple', zh: '伴侣合度', ko: '부부 조화', ja: '相性度', de: 'Paar-Harmonie' }, lang),
+          value: `${coupleAnalysis.totalScore}%`,
+          tone: coupleAnalysis.totalScore >= 80 ? 'ok' : 'warn',
+        }
+      : propertyType === 'apartment' && floorEval?.hasFloor
+        ? {
+            label: pickLang({ vi: 'Số tầng', en: 'Floor', zh: '楼层五行', ko: '층수', ja: '階数', de: 'Etage' }, lang),
+            value: floorEval.good
+              ? pickLang({ vi: `Tầng ${floorEval.floorNum} · Hợp`, en: `Fl. ${floorEval.floorNum} · Good`, zh: `${floorEval.floorNum}层 · 契合`, ko: `${floorEval.floorNum}층 · 길`, ja: `${floorEval.floorNum}階 · 好適`, de: `Et. ${floorEval.floorNum} · Gut` }, lang)
+              : pickLang({ vi: `Tầng ${floorEval.floorNum} · Trung hòa`, en: `Fl. ${floorEval.floorNum} · Tune`, zh: `${floorEval.floorNum}层 · 调和`, ko: `${floorEval.floorNum}층 · 보완`, ja: `${floorEval.floorNum}階 · 調整`, de: `Et. ${floorEval.floorNum} · Ausgl.` }, lang),
+            tone: floorEval.good ? 'ok' : 'warn',
+          }
+        : {
+            label: pickLang({ vi: 'Bản mệnh', en: 'Element', zh: '五行命格', ko: '본명 오행', ja: '本命五行', de: 'Element' }, lang),
+            value: `${primaryPerson.trigram} · ${primaryPerson.elementLabel}`,
+            tone: 'ok',
+          },
+    {
+      label: pickLang({ vi: `Năm ${safeBuildYear}`, en: `Year ${safeBuildYear}`, zh: `${safeBuildYear}年`, ko: `${safeBuildYear}년`, ja: `${safeBuildYear}年`, de: `Jahr ${safeBuildYear}` }, lang),
+      value: yearGood
+        ? pickLang({ vi: 'Thuận tuổi', en: 'Favorable', zh: '吉年适宜', ko: '길년 적합', ja: '好適な年', de: 'Günstig' }, lang)
+        : pickLang({ vi: 'Cần cân nhắc', en: 'Caution', zh: '需留意', ko: '신중 검토', ja: '要確認', de: 'Vorsicht' }, lang),
+      tone: yearGood ? 'ok' : 'warn',
+    },
+  ]
+
+  return {
+    score,
+    tier,
+    decisionBadge,
+    summary,
+    checks,
+  }
+}
