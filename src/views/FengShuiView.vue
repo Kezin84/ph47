@@ -484,7 +484,7 @@
                 </div>
               </div>
 
-              <!-- Compass + Auspicious/Unfavorable List -->
+              <!-- Compass (Left) + Selected Direction Evaluation & Floor Numerology (Right) -->
               <div class="fs-main-grid">
                 <div class="fs-compass-col">
                   <FengShuiCompass
@@ -501,45 +501,57 @@
                 </div>
 
                 <div class="fs-summary-col">
-                  <div class="fs-dirs-block">
-                    <div class="fs-dirs-head">
-                      <h4>{{ propertyType === 'apartment' ? ui.aptGoodDirsTitle : ui.goodDirsTitle }}</h4>
-                      <small>{{ ui.clickDirHint }}</small>
-                    </div>
-                    <div class="fs-dirs-grid">
-                      <button
-                        v-for="d in activeDisplayGoodDirs"
-                        :key="`g-${d.key}`"
-                        type="button"
-                        class="fs-dir-chip is-good"
-                        :class="{ 'is-selected': effectiveDirKey === d.key }"
-                        @click="onSelectCompassDir(d.key)"
-                      >
-                        <div class="fs-dir-chip__top">
-                          <strong>{{ d.dirLabel }}</strong>
-                          <span class="fs-star-badge">{{ d.starShort }}</span>
-                        </div>
-                        <small>{{ d.starDesc }}</small>
-                      </button>
+                  <!-- Direction Evaluation & Contemporary Architectural Remedies -->
+                  <div v-if="activeDirEval" class="fs-remedy-card" :class="`is-${activeDirEval.status}`">
+                    <div class="fs-remedy-head">
+                      <div>
+                        <span class="eyebrow" style="margin-bottom: 6px">{{ ui.dirCheckEyebrow }}</span>
+                        <h3>
+                          <template v-if="propertyType === 'apartment'">
+                            {{ ui.aptBalconyPrefix }} {{ activeDirEval.balconyLabel }}
+                            <template v-if="activeDirEval.doorLabel">
+                              · {{ ui.aptDoorPrefix }} {{ activeDirEval.doorLabel }}
+                            </template>
+                          </template>
+                          <template v-else>
+                            {{ ui.houseFacingPrefix }} {{ activeDirEval.dirLabel }}
+                          </template>
+                          <span class="fs-remedy-tag">{{ dirStatusLabel }}</span>
+                        </h3>
+                      </div>
+                      <div class="fs-stars" :aria-label="`${activeDirEval.stars}/5`">
+                        <Star
+                          v-for="n in 5"
+                          :key="n"
+                          :size="17"
+                          :fill="n <= activeDirEval.stars ? 'currentColor' : 'none'"
+                        />
+                      </div>
                     </div>
 
-                    <h4 class="fs-bad-heading">{{ ui.badDirsTitle }}</h4>
-                    <div class="fs-dirs-grid fs-bad-grid">
-                      <button
-                        v-for="d in activeDisplayBadDirs"
-                        :key="`b-${d.key}`"
-                        type="button"
-                        class="fs-dir-chip is-bad"
-                        :class="{ 'is-selected': effectiveDirKey === d.key }"
-                        @click="onSelectCompassDir(d.key)"
-                      >
-                        <div class="fs-dir-chip__top">
-                          <strong>{{ d.dirLabel }}</strong>
-                          <span class="fs-star-badge fs-star-badge--bad">{{ d.starShort }}</span>
-                        </div>
-                        <small>{{ d.starDesc }}</small>
-                      </button>
+                    <div class="fs-remedy-meta">
+                      <span>
+                        <strong>{{ mode === 'couple' ? `${ui.person1Short} (${profile1.birthYear})` : ui.ownerLabel }}:</strong>
+                        {{ activeDirEval.p1Star.starLabel }}
+                        <template v-if="activeDirEval.doorP1Star">
+                          · {{ ui.aptDoorShort }}: {{ activeDirEval.doorP1Star.starShort }}
+                        </template>
+                      </span>
+                      <span v-if="mode === 'couple' && activeDirEval.p2Star">
+                        <strong>{{ ui.person2Short }} ({{ profile2.birthYear }}):</strong>
+                        {{ activeDirEval.p2Star.starLabel }}
+                        <template v-if="activeDirEval.doorP2Star">
+                          · {{ ui.aptDoorShort }}: {{ activeDirEval.doorP2Star.starShort }}
+                        </template>
+                      </span>
                     </div>
+
+                    <ul class="fs-remedy-list">
+                      <li v-for="(tip, idx) in activeDirEval.remedyTips" :key="idx">
+                        <CheckCircle2 :size="16" />
+                        <span>{{ tip }}</span>
+                      </li>
+                    </ul>
                   </div>
 
                   <!-- Apartment Floor Numerology Box -->
@@ -561,57 +573,46 @@
                 </div>
               </div>
 
-              <!-- Direction Evaluation & Contemporary Architectural Remedies -->
-              <div v-if="activeDirEval" class="fs-remedy-card" :class="`is-${activeDirEval.status}`">
-                <div class="fs-remedy-head">
-                  <div>
-                    <span class="eyebrow" style="margin-bottom: 6px">{{ ui.dirCheckEyebrow }}</span>
-                    <h3>
-                      <template v-if="propertyType === 'apartment'">
-                        {{ ui.aptBalconyPrefix }} {{ activeDirEval.balconyLabel }}
-                        <template v-if="activeDirEval.doorLabel">
-                          · {{ ui.aptDoorPrefix }} {{ activeDirEval.doorLabel }}
-                        </template>
-                      </template>
-                      <template v-else>
-                        {{ ui.houseFacingPrefix }} {{ activeDirEval.dirLabel }}
-                      </template>
-                      <span class="fs-remedy-tag">{{ dirStatusLabel }}</span>
-                    </h3>
-                  </div>
-                  <div class="fs-stars" :aria-label="`${activeDirEval.stars}/5`">
-                    <Star
-                      v-for="n in 5"
-                      :key="n"
-                      :size="17"
-                      :fill="n <= activeDirEval.stars ? 'currentColor' : 'none'"
-                    />
-                  </div>
+              <!-- Full-Width 4 Auspicious & 4 Unfavorable Directions Grid -->
+              <div class="fs-dirs-block">
+                <div class="fs-dirs-head">
+                  <h4>{{ propertyType === 'apartment' ? ui.aptGoodDirsTitle : ui.goodDirsTitle }}</h4>
+                  <small>{{ ui.clickDirHint }}</small>
+                </div>
+                <div class="fs-dirs-grid">
+                  <button
+                    v-for="d in activeDisplayGoodDirs"
+                    :key="`g-${d.key}`"
+                    type="button"
+                    class="fs-dir-chip is-good"
+                    :class="{ 'is-selected': effectiveDirKey === d.key }"
+                    @click="onSelectCompassDir(d.key)"
+                  >
+                    <div class="fs-dir-chip__top">
+                      <strong>{{ d.dirLabel }}</strong>
+                      <span class="fs-star-badge">{{ d.starShort }}</span>
+                    </div>
+                    <small>{{ d.starDesc }}</small>
+                  </button>
                 </div>
 
-                <div class="fs-remedy-meta">
-                  <span>
-                    <strong>{{ mode === 'couple' ? `${ui.person1Short} (${profile1.birthYear})` : ui.ownerLabel }}:</strong>
-                    {{ activeDirEval.p1Star.starLabel }}
-                    <template v-if="activeDirEval.doorP1Star">
-                      · {{ ui.aptDoorShort }}: {{ activeDirEval.doorP1Star.starShort }}
-                    </template>
-                  </span>
-                  <span v-if="mode === 'couple' && activeDirEval.p2Star">
-                    <strong>{{ ui.person2Short }} ({{ profile2.birthYear }}):</strong>
-                    {{ activeDirEval.p2Star.starLabel }}
-                    <template v-if="activeDirEval.doorP2Star">
-                      · {{ ui.aptDoorShort }}: {{ activeDirEval.doorP2Star.starShort }}
-                    </template>
-                  </span>
+                <h4 class="fs-bad-heading">{{ ui.badDirsTitle }}</h4>
+                <div class="fs-dirs-grid fs-bad-grid">
+                  <button
+                    v-for="d in activeDisplayBadDirs"
+                    :key="`b-${d.key}`"
+                    type="button"
+                    class="fs-dir-chip is-bad"
+                    :class="{ 'is-selected': effectiveDirKey === d.key }"
+                    @click="onSelectCompassDir(d.key)"
+                  >
+                    <div class="fs-dir-chip__top">
+                      <strong>{{ d.dirLabel }}</strong>
+                      <span class="fs-star-badge fs-star-badge--bad">{{ d.starShort }}</span>
+                    </div>
+                    <small>{{ d.starDesc }}</small>
+                  </button>
                 </div>
-
-                <ul class="fs-remedy-list">
-                  <li v-for="(tip, idx) in activeDirEval.remedyTips" :key="idx">
-                    <CheckCircle2 :size="16" />
-                    <span>{{ tip }}</span>
-                  </li>
-                </ul>
               </div>
             </div>
 
@@ -2395,15 +2396,21 @@ watchEffect(() => {
 
 .fs-main-grid {
   display: grid;
-  grid-template-columns: minmax(310px, 0.92fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.18fr);
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
   margin-bottom: 22px;
 }
 
 .fs-compass-col,
 .fs-summary-col {
   min-width: 0;
+}
+
+.fs-summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .fs-dirs-block {
@@ -2439,7 +2446,7 @@ watchEffect(() => {
 
 .fs-dirs-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -2513,7 +2520,7 @@ watchEffect(() => {
 
 /* Apartment Floor Numerology Card */
 .fs-floor-card {
-  margin-top: 14px;
+  margin-top: 0;
   padding: 15px 18px;
   border-radius: var(--radius-md);
   background: var(--bg-cream);
@@ -2551,6 +2558,9 @@ watchEffect(() => {
 
 /* Selected Direction Remedy Card */
 .fs-remedy-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   background: var(--bg-cream);
   border: 1px solid var(--border-strong);
   border-left: 4px solid var(--bronze);
@@ -3021,6 +3031,9 @@ watchEffect(() => {
   .fs-section-split,
   .fs-year-grid.is-couple {
     grid-template-columns: 1fr;
+  }
+  .fs-dirs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
