@@ -1,0 +1,662 @@
+export function normalizeVi(raw = '') {
+  return String(raw || '')
+    .trim()
+    .replace(/Đ/g, 'D')
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+}
+
+export function slugifyVi(raw = '') {
+  return normalizeVi(raw)
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export function escapeHtml(str = '') {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export function stripHtml(html = '') {
+  return String(html || '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<\/(p|div|li|h[1-6]|tr|blockquote|br|figure|figcaption)>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function countWords(text = '') {
+  const clean = stripHtml(text)
+  return clean ? clean.split(/\s+/).filter(Boolean).length : 0
+}
+
+export function estimateReadingMinutes(html = '') {
+  const words = countWords(html)
+  return Math.max(2, Math.ceil(words / 220))
+}
+
+export function formatDateVi(ts) {
+  if (!ts) return ''
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) return ''
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const yyyy = d.getFullYear()
+  return `${dd}/${mm}/${yyyy}`
+}
+
+export function formatPriceVnd(price, priceText = '') {
+  if (priceText && String(priceText).trim()) return String(priceText).trim()
+  const num = Number(price)
+  if (!num || Number.isNaN(num) || num <= 0) return 'Liên hệ báo giá'
+  return `${num.toLocaleString('vi-VN')} ₫`
+}
+
+export function normalizeImageUrl(url = '', origin = '') {
+  const clean = String(url || '').trim()
+  if (!clean) return ''
+  if (/^https?:\/\//i.test(clean) || clean.startsWith('data:')) return clean
+  const base = String(origin || '').replace(/\/+$/, '')
+  if (!base) return clean.startsWith('/') ? clean : `/${clean}`
+  return clean.startsWith('/') ? `${base}${clean}` : `${base}/${clean}`
+}
+
+export function sanitizeBlogHtml(html = '') {
+  return String(html || '')
+    .replace(/<(script|style|iframe|object|embed|form|textarea|select|button)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|input|meta|link|base)\b[^>]*\/?>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\b(href|src)\s*=\s*(["'])\s*(?:javascript|vbscript|data:text\/html)[^"']*\2/gi, '$1="#"')
+    .trim()
+}
+
+export function wrapResponsiveTables(html = '') {
+  return String(html || '').replace(
+    /(<table\b[^>]*>[\s\S]*?<\/table>)/gi,
+    '<div class="table-scroll-wrap">$1</div>',
+  )
+}
+
+export function extractTocAndInjectHeadingIds(html = '', { maxLevel = 3 } = {}) {
+  const used = new Map()
+  const tocItems = []
+  let c2 = 0
+  let c3 = 0
+  let c4 = 0
+
+  const htmlWithIds = String(html || '').replace(
+    /<h([2-4])(\b[^>]*)>([\s\S]*?)<\/h\1>/gi,
+    (full, lvlStr, attrs, inner) => {
+      const level = Number(lvlStr)
+      const text = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      if (!text) return full
+
+      const base = slugifyVi(text) || `muc-${tocItems.length + 1}`
+      const n = (used.get(base) || 0) + 1
+      used.set(base, n)
+      const id = n === 1 ? base : `${base}-${n}`
+
+      if (level <= maxLevel) {
+        let number = ''
+        if (level === 2) {
+          c2 += 1
+          c3 = 0
+          c4 = 0
+          number = `${c2}`
+        } else if (level === 3) {
+          c3 += 1
+          c4 = 0
+          number = `${Math.max(1, c2)}.${c3}`
+        } else {
+          c4 += 1
+          number = `${Math.max(1, c2)}.${Math.max(1, c3)}.${c4}`
+        }
+        tocItems.push({ id, level, text, number })
+      }
+
+      const cleanAttrs = attrs.replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      return `<h${level}${cleanAttrs} id="${id}">${inner}</h${level}>`
+    },
+  )
+
+  return { htmlWithIds, tocItems }
+}
+
+export function parseReferences(raw) {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (typeof item === 'string') {
+          const [label, url] = item.split('|').map((s) => s.trim())
+          return url ? { label, url } : /^https?:\/\//i.test(label) ? { label, url: label } : null
+        }
+        if (item && item.url) return { label: item.label || item.url, url: item.url }
+        return null
+      })
+      .filter(Boolean)
+  }
+  return String(raw || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split('|')
+      if (parts.length >= 2) {
+        return { label: parts[0].trim(), url: parts.slice(1).join('|').trim() }
+      }
+      if (/^https?:\/\//i.test(line)) return { label: line, url: line }
+      return null
+    })
+    .filter((r) => r && /^https?:\/\//i.test(r.url))
+}
+
+export function parseFaqItems(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((x) => ({
+      q: String(x?.q || x?.question || '').trim(),
+      a: String(x?.a || x?.answer || '').trim(),
+    }))
+    .filter((x) => x.q && x.a)
+}
+
+/**
+ * 12-criterion 100-point SEO + E-E-A-T auditor
+ * Mirrors seo-geo-master/scripts/audit-seo-post.mjs exactly.
+ */
+export function auditSeoPost(post = {}) {
+  const focusKw = String(post.Focus_Keyword || '').trim()
+  const focusKwNorm = normalizeVi(focusKw)
+  const focusKwSlug = slugifyVi(focusKw)
+
+  const title = String(post.SEO_Title || post.Title || '').trim()
+  const titleNorm = normalizeVi(title)
+
+  const desc = String(post.SEO_Description || '').trim()
+  const descNorm = normalizeVi(desc)
+
+  const slug = String(post.Slug || '').trim().toLowerCase()
+  const contentHtml = String(post.Content_HTML || '')
+  const plainText = stripHtml(contentHtml)
+  const plainNorm = normalizeVi(plainText)
+  const words = plainText ? plainText.split(/\s+/).filter(Boolean) : []
+  const wordCount = words.length
+
+  const h1Count = (contentHtml.match(/<h1\b[^>]*>/gi) || []).length
+  const h2Matches = contentHtml.match(/<h2\b[^>]*>[\s\S]*?<\/h2>/gi) || []
+  const h3Matches = contentHtml.match(/<h3\b[^>]*>[\s\S]*?<\/h3>/gi) || []
+  const kwInH2 = Boolean(
+    focusKwNorm && h2Matches.some((h) => normalizeVi(stripHtml(h)).includes(focusKwNorm)),
+  )
+
+  const pMatches = contentHtml.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) || []
+  const longParagraphCount = pMatches.filter((p) => countWords(p) > 110).length
+
+  const imgTags = contentHtml.match(/<img\b[^>]*>/gi) || []
+  const missingAltImgs = imgTags.filter((tag) => {
+    const m = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+    return !String(m?.[1] ?? m?.[2] ?? '').trim()
+  }).length
+
+  const hrefMatches = [...contentHtml.matchAll(/\bhref\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)]
+  let internalLinks = 0
+  let outboundLinks = 0
+  const siteHost = String(post.Canonical_URL || '').match(/^https?:\/\/([^/]+)/i)?.[1]?.toLowerCase() || ''
+  for (const m of hrefMatches) {
+    const href = String(m[1] || m[2] || '').trim()
+    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) continue
+    if (href.startsWith('/') || (siteHost && href.toLowerCase().includes(siteHost))) {
+      internalLinks += 1
+    } else if (/^https?:\/\//i.test(href)) {
+      outboundLinks += 1
+    }
+  }
+
+  let kwInIntro = false
+  let kwDensity = 0
+  if (focusKwNorm && wordCount > 0) {
+    const introNorm = normalizeVi(words.slice(0, 100).join(' '))
+    kwInIntro = introNorm.includes(focusKwNorm)
+    const escaped = focusKwNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const occ = (plainNorm.match(new RegExp(escaped, 'g')) || []).length
+    const kwWordLen = focusKwNorm.split(/\s+/).filter(Boolean).length || 1
+    kwDensity = Number((((occ * kwWordLen) / wordCount) * 100).toFixed(2))
+  }
+
+  const hasYearInSlug = /(?:^|-)20[2-3]\d(?:$|-)/.test(slug)
+  const refs = parseReferences(post.References)
+  const faqs = parseFaqItems(post.FAQ_Items)
+
+  const checks = []
+  let score = 0
+  const issues = []
+
+  const addCheck = (label, maxPts, earned, detail) => {
+    score += earned
+    const ok = earned === maxPts
+    checks.push({ label, maxPts, earned, ok, detail })
+    if (!ok) issues.push(`${label}: ${detail}`)
+  }
+
+  // 1
+  addCheck(
+    'Từ khóa chính trong SEO Title',
+    10,
+    focusKwNorm && titleNorm.includes(focusKwNorm) ? 10 : 0,
+    focusKwNorm && titleNorm.includes(focusKwNorm) ? 'Đạt' : `Chưa thấy "${focusKw}" trong SEO Title`,
+  )
+  // 2
+  addCheck(
+    'Từ khóa chính trong Meta Description',
+    8,
+    focusKwNorm && descNorm && descNorm.includes(focusKwNorm) ? 8 : 0,
+    focusKwNorm && descNorm.includes(focusKwNorm) ? 'Đạt' : 'Chưa chứa từ khóa chính',
+  )
+  // 3
+  const slugPts = !slug ? 0 : hasYearInSlug ? 3 : focusKwSlug && slug.includes(focusKwSlug) ? 8 : 3
+  addCheck(
+    'Slug Evergreen chứa từ khóa (không gắn năm)',
+    8,
+    slugPts,
+    !slug
+      ? 'Thiếu Slug'
+      : hasYearInSlug
+        ? 'Slug đang chứa năm (vi phạm Evergreen)'
+        : slugPts === 8
+          ? 'Đạt'
+          : `Nên chứa "${focusKwSlug}"`,
+  )
+  // 4
+  addCheck(
+    'Từ khóa trong 100 từ đầu tiên (AI Overview)',
+    9,
+    kwInIntro ? 9 : 0,
+    kwInIntro ? 'Đạt' : 'Chưa xuất hiện trong 100 từ đầu',
+  )
+  // 5
+  addCheck(
+    'Từ khóa trong thẻ H2',
+    8,
+    kwInH2 ? 8 : 0,
+    kwInH2 ? 'Đạt' : 'Cần ít nhất 1 thẻ <h2> chứa từ khóa chính',
+  )
+  // 6
+  addCheck(
+    'Độ dài SEO Title (30–60 ký tự)',
+    8,
+    title.length >= 30 && title.length <= 60 ? 8 : 0,
+    `${title.length} ký tự`,
+  )
+  // 7
+  addCheck(
+    'Độ dài Meta Description (110–160 ký tự)',
+    8,
+    desc.length >= 110 && desc.length <= 160 ? 8 : 0,
+    `${desc.length} ký tự`,
+  )
+  // 8
+  addCheck(
+    'Độ dài bài viết (≥ 800 từ)',
+    12,
+    wordCount >= 800 ? 12 : 0,
+    `${wordCount} từ`,
+  )
+  // 9
+  const headingOk = h2Matches.length >= 2 && longParagraphCount <= 2 && h1Count === 0
+  addCheck(
+    'Cấu trúc Heading & Đoạn ngắn (≥2 H2, 0 H1, đoạn ≤110 từ)',
+    8,
+    h2Matches.length >= 2 && longParagraphCount <= 2 ? 8 : 0,
+    `H2: ${h2Matches.length}, H1 thân bài: ${h1Count}, đoạn >110 từ: ${longParagraphCount}`,
+  )
+  if (h1Count > 0) issues.push(`Có ${h1Count} thẻ <h1> trong nội dung (phải bằng 0)`)
+
+  // 10
+  const hasFeatured = Boolean(String(post.Featured_Image || '').trim())
+  const hasFeaturedAlt = Boolean(String(post.Featured_Alt || '').trim())
+  addCheck(
+    'Ảnh bìa + Alt đầy đủ 100%',
+    7,
+    hasFeatured && hasFeaturedAlt && missingAltImgs === 0 ? 7 : 0,
+    hasFeatured && hasFeaturedAlt && missingAltImgs === 0
+      ? 'Đạt'
+      : `Ảnh bìa: ${hasFeatured ? 'Có' : 'Thiếu'}, Alt bìa: ${hasFeaturedAlt ? 'Có' : 'Thiếu'}, Ảnh thân thiếu alt: ${missingAltImgs}`,
+  )
+  // 11
+  addCheck(
+    'Internal Link (≥1) & Mật độ từ khóa (≤3.2%)',
+    7,
+    internalLinks >= 1 && kwDensity <= 3.2 ? 7 : 0,
+    `Internal: ${internalLinks}, Mật độ: ${kwDensity}%`,
+  )
+  // 12
+  const hasAuthor = Boolean(String(post.Author_Bio || post.Author_Role || '').trim())
+  const hasCitations = refs.length > 0 || outboundLinks > 0
+  const hasFaq = faqs.length > 0
+  const eeatCount = (hasAuthor ? 1 : 0) + (hasCitations ? 1 : 0) + (hasFaq ? 1 : 0)
+  addCheck(
+    'Tín hiệu E-E-A-T (Author + Nguồn + FAQ ≥ 2/3)',
+    7,
+    eeatCount >= 2 ? 7 : 0,
+    `${eeatCount}/3 (Author: ${hasAuthor ? 'Có' : 'Không'}, Nguồn: ${refs.length}, FAQ: ${faqs.length})`,
+  )
+
+  return {
+    score: Math.min(100, score),
+    passed: score === 100 && h1Count === 0 && headingOk,
+    wordCount,
+    h2Count: h2Matches.length,
+    h3Count: h3Matches.length,
+    longParagraphCount,
+    internalLinks,
+    outboundLinks,
+    faqCount: faqs.length,
+    refCount: refs.length,
+    kwDensity,
+    checks,
+    issues,
+  }
+}
+
+export function buildHomeJsonLd(settings, origin) {
+  const base = String(origin || '').replace(/\/+$/, '')
+  const logoUrl = normalizeImageUrl(settings.logoUrl || '/images/ph47-logo.svg', base)
+  const sameAs = [settings.facebookUrl, settings.instagramUrl, settings.youtubeUrl].filter((u) =>
+    /^https?:\/\//i.test(String(u || '')),
+  )
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${base}/#organization`,
+        name: settings.brandName,
+        url: base,
+        logo: { '@type': 'ImageObject', url: logoUrl },
+        contactPoint: {
+          '@type': 'ContactPoint',
+          telephone: settings.hotline,
+          contactType: 'customer service',
+          areaServed: 'VN',
+          availableLanguage: 'Vietnamese',
+        },
+        ...(sameAs.length ? { sameAs } : {}),
+      },
+      {
+        '@type': ['LocalBusiness', 'HomeAndConstructionBusiness'],
+        '@id': `${base}/#localbusiness`,
+        name: settings.brandName,
+        description: settings.seoDescription,
+        url: base,
+        image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, base),
+        telephone: settings.hotline,
+        email: settings.email,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: settings.address,
+          addressCountry: 'VN',
+        },
+        areaServed: settings.serviceArea,
+        openingHours: 'Mo-Sa 08:00-18:00',
+        priceRange: '$$$',
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${base}/#website`,
+        url: base,
+        name: settings.brandName,
+        description: settings.tagline,
+        inLanguage: 'vi-VN',
+        publisher: { '@id': `${base}/#organization` },
+      },
+    ],
+  }
+}
+
+export function buildCollectionJsonLd({ title, description, url, breadcrumbs = [], origin, brandName }) {
+  const base = String(origin || '').replace(/\/+$/, '')
+  const canonical = url.startsWith('http') ? url : `${base}${url}`
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonical}#collection`,
+        url: canonical,
+        name: title,
+        description,
+        inLanguage: 'vi-VN',
+        isPartOf: { '@id': `${base}/#website` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: breadcrumbs.map((b, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: b.name || brandName,
+          item: b.url.startsWith('http') ? b.url : `${base}${b.url}`,
+        })),
+      },
+    ],
+  }
+}
+
+export function buildBlogJsonLd(post, settings, origin) {
+  const base = String(origin || '').replace(/\/+$/, '')
+  const canonical =
+    post.Canonical_URL && /^https?:\/\//i.test(post.Canonical_URL)
+      ? post.Canonical_URL
+      : `${base}/blog/${post.Slug}`
+  const publishedIso = new Date(post.Published_at || post.Created_at || Date.now()).toISOString()
+  const modifiedIso = new Date(post.Updated_at || post.Published_at || Date.now()).toISOString()
+
+  const articleNode = {
+    '@type': 'BlogPosting',
+    '@id': `${canonical}#article`,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    headline: post.SEO_Title || post.Title,
+    description: post.SEO_Description || post.Excerpt,
+    image: [normalizeImageUrl(post.Featured_Image || settings.defaultShareImage, base)],
+    datePublished: publishedIso,
+    dateModified: modifiedIso,
+    inLanguage: 'vi-VN',
+    author: {
+      '@type': 'Person',
+      name: post.Author || settings.brandName,
+      ...(post.Author_Role ? { jobTitle: post.Author_Role } : {}),
+      ...(post.Author_Bio ? { description: post.Author_Bio } : {}),
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: settings.brandName,
+      url: base,
+      logo: { '@type': 'ImageObject', url: normalizeImageUrl(settings.logoUrl, base) },
+    },
+    ...(post.Focus_Keyword ? { keywords: post.Tags || post.Focus_Keyword } : {}),
+  }
+
+  const refs = parseReferences(post.References).map((r) => r.url)
+  if (refs.length) articleNode.citation = refs
+
+  const breadcrumbItems = [
+    { '@type': 'ListItem', position: 1, name: settings.brandName, item: base },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: `${base}/blog` },
+  ]
+  if (post.Category_Slug && post.Category_Name) {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: post.Category_Name,
+      item: `${base}/blog/danh-muc/${post.Category_Slug}`,
+    })
+  }
+  breadcrumbItems.push({
+    '@type': 'ListItem',
+    position: breadcrumbItems.length + 1,
+    name: post.Title,
+    item: canonical,
+  })
+
+  const graph = [
+    articleNode,
+    { '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`, itemListElement: breadcrumbItems },
+  ]
+
+  const faqs = parseFaqItems(post.FAQ_Items)
+  if (faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonical}#faq`,
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })
+  }
+
+  return { '@context': 'https://schema.org', '@graph': graph }
+}
+
+export function buildProjectJsonLd(project, settings, origin) {
+  const base = String(origin || '').replace(/\/+$/, '')
+  const canonical = `${base}/du-an/${project.slug}`
+  const images = (project.images || [])
+    .map((img) => normalizeImageUrl(img.url || img, base))
+    .filter(Boolean)
+  if (!images.length && project.coverImage) {
+    images.push(normalizeImageUrl(project.coverImage, base))
+  }
+
+  const breadcrumbs = [
+    { '@type': 'ListItem', position: 1, name: settings.brandName, item: base },
+    { '@type': 'ListItem', position: 2, name: 'Dự án', item: `${base}/du-an` },
+  ]
+  if (project.categorySlug && project.categoryName) {
+    breadcrumbs.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: project.categoryName,
+      item: `${base}/du-an/danh-muc/${project.categorySlug}`,
+    })
+  }
+  breadcrumbs.push({
+    '@type': 'ListItem',
+    position: breadcrumbs.length + 1,
+    name: project.title,
+    item: canonical,
+  })
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CreativeWork',
+        '@id': `${canonical}#project`,
+        name: project.seoTitle || project.title,
+        description: project.seoDescription || project.summary,
+        url: canonical,
+        image: images.length ? images : [normalizeImageUrl(settings.defaultShareImage, base)],
+        creator: { '@type': 'Organization', name: settings.brandName, url: base },
+        datePublished: new Date(project.createdAt || Date.now()).toISOString(),
+        dateModified: new Date(project.updatedAt || project.createdAt || Date.now()).toISOString(),
+        inLanguage: 'vi-VN',
+        ...(project.location ? { contentLocation: { '@type': 'Place', name: project.location } } : {}),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: breadcrumbs,
+      },
+    ],
+  }
+}
+
+export function buildProductJsonLd(product, settings, origin) {
+  const base = String(origin || '').replace(/\/+$/, '')
+  const canonical = `${base}/san-pham/${product.slug}`
+  const images = (product.images || [])
+    .map((img) => normalizeImageUrl(img.url || img, base))
+    .filter(Boolean)
+  if (!images.length && product.coverImage) {
+    images.push(normalizeImageUrl(product.coverImage, base))
+  }
+
+  const productNode = {
+    '@type': 'Product',
+    '@id': `${canonical}#product`,
+    name: product.name,
+    description: product.seoDescription || product.summary,
+    image: images.length ? images : [normalizeImageUrl(settings.defaultShareImage, base)],
+    sku: product.sku || product.id,
+    brand: { '@type': 'Brand', name: settings.brandName },
+    category: product.categoryName || 'Nội thất kiến trúc',
+    ...(product.material ? { material: product.material } : {}),
+  }
+
+  const numericPrice = Number(product.price)
+  if (numericPrice && numericPrice > 0) {
+    productNode.offers = {
+      '@type': 'Offer',
+      url: canonical,
+      priceCurrency: 'VND',
+      price: numericPrice,
+      availability:
+        product.inStock === false
+          ? 'https://schema.org/OutOfStock'
+          : 'https://schema.org/InStock',
+      seller: { '@type': 'Organization', name: settings.brandName },
+    }
+  }
+
+  const breadcrumbs = [
+    { '@type': 'ListItem', position: 1, name: settings.brandName, item: base },
+    { '@type': 'ListItem', position: 2, name: 'Sản phẩm', item: `${base}/san-pham` },
+  ]
+  if (product.categorySlug && product.categoryName) {
+    breadcrumbs.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: product.categoryName,
+      item: `${base}/san-pham/danh-muc/${product.categorySlug}`,
+    })
+  }
+  breadcrumbs.push({
+    '@type': 'ListItem',
+    position: breadcrumbs.length + 1,
+    name: product.name,
+    item: canonical,
+  })
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      productNode,
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: breadcrumbs,
+      },
+    ],
+  }
+}

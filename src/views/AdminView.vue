@@ -1,0 +1,1785 @@
+<template>
+  <div class="admin-shell">
+    <!-- Top Bar -->
+    <header class="admin-topbar">
+      <div class="admin-topbar__left">
+        <RouterLink to="/" class="admin-logo">
+          <BrandLogo :light="true" :height="34" />
+        </RouterLink>
+        <span class="admin-badge">CMS QUẢN TRỊ</span>
+      </div>
+
+      <div class="admin-topbar__right">
+        <button
+          v-if="store.usingSeedFallback"
+          type="button"
+          class="btn btn--bronze btn--sm"
+          :disabled="seeding"
+          @click="handleSeed"
+        >
+          <Database :size="14" /> {{ seeding ? 'Đang nạp...' : 'Nạp dữ liệu mẫu vào Firebase' }}
+        </button>
+        <RouterLink to="/" class="btn btn--outline-light btn--sm" target="_blank">
+          <ExternalLink :size="14" /> Xem Website
+        </RouterLink>
+        <button type="button" class="btn btn--outline-light btn--sm" @click="handleLogout">
+          <LogOut :size="14" /> Đăng xuất
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="admin-tabs">
+      <div class="admin-container admin-tabs__inner">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          class="tab-btn"
+          :class="{ 'is-active': activeTab === tab.id }"
+          @click="switchTab(tab.id)"
+        >
+          <component :is="tab.icon" :size="16" />
+          <span>{{ tab.label }}</span>
+          <span v-if="tab.count !== undefined" class="tab-count">{{ tab.count }}</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div v-if="toast.text" class="admin-toast" :class="`is-${toast.type}`">
+      {{ toast.text }}
+    </div>
+
+    <div class="admin-container admin-body">
+      <!-- Seed Notice -->
+      <div v-if="store.usingSeedFallback" class="seed-alert">
+        <div>
+          <strong>Database Firebase hiện chưa có dữ liệu!</strong>
+          <span>
+            Website đang hiển thị bộ dữ liệu mẫu mặc định (4 Dự án, 6 Sản phẩm, 3 Bài Blog SEO 100/100). Bấm nút bên cạnh để lưu toàn bộ vào Firebase RTDB rồi tùy chỉnh thoải mái.
+          </span>
+        </div>
+        <button type="button" class="btn btn--primary btn--sm" :disabled="seeding" @click="handleSeed">
+          {{ seeding ? 'Đang khởi tạo...' : 'Khởi tạo vào Firebase ngay' }}
+        </button>
+      </div>
+
+      <!-- ================= TAB 1: PRODUCTS ================= -->
+      <section v-if="activeTab === 'products'">
+        <div v-if="!editingProduct">
+          <div class="panel-head">
+            <div>
+              <h1>Quản lý Sản phẩm Nội thất &amp; Vật liệu</h1>
+              <p>Upload nhiều ảnh tự động nén WebP, chỉnh thông số kỹ thuật, giá và SEO.</p>
+            </div>
+            <button type="button" class="btn btn--primary" @click="openNewProduct">
+              <Plus :size="16" /> Thêm sản phẩm mới
+            </button>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th>Danh mục</th>
+                  <th>Giá hiển thị</th>
+                  <th>Trạng thái</th>
+                  <th style="text-align: right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="prd in store.products" :key="prd.id">
+                  <td>
+                    <div class="row-item">
+                      <img :src="prd.coverImage" :alt="prd.name" class="row-thumb" />
+                      <div>
+                        <strong>{{ prd.name }}</strong>
+                        <small>/san-pham/{{ prd.slug }} · {{ (prd.images || []).length || 1 }} ảnh</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ prd.categoryName }}</td>
+                  <td><strong style="color: var(--taupe)">{{ formatPriceVnd(prd.price, prd.priceText) }}</strong></td>
+                  <td>
+                    <span class="badge" :class="prd.status === 'published' ? 'badge--ok' : 'badge--muted'">
+                      {{ prd.status === 'published' ? 'Hiển thị' : 'Bản nháp' }}
+                    </span>
+                  </td>
+                  <td style="text-align: right">
+                    <div class="row-actions">
+                      <button type="button" class="btn btn--outline btn--sm" @click="editProduct(prd)">Sửa</button>
+                      <button type="button" class="btn btn--danger btn--sm" @click="removeProduct(prd)">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Product Categories Manager -->
+          <div class="cat-manager">
+            <h3>Danh mục Sản phẩm</h3>
+            <div class="cat-add-form">
+              <input v-model="newProdCat.name" placeholder="Tên danh mục mới..." />
+              <input v-model="newProdCat.description" placeholder="Mô tả SEO danh mục..." />
+              <button type="button" class="btn btn--outline btn--sm" @click="addProductCat">Thêm danh mục</button>
+            </div>
+            <div class="cat-chips">
+              <div v-for="cat in store.productCategories" :key="cat.id" class="cat-chip">
+                <span>{{ cat.name }} <small>(/{{ cat.slug }})</small></span>
+                <button type="button" title="Xóa" @click="removeCat('product_categories', cat.id)">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Editor -->
+        <div v-else class="editor-card">
+          <div class="editor-head">
+            <h2>{{ editingProduct.id ? 'Chỉnh sửa Sản phẩm' : 'Thêm Sản phẩm mới' }}</h2>
+            <div class="row-actions">
+              <button type="button" class="btn btn--outline btn--sm" @click="editingProduct = null">Hủy</button>
+              <button type="button" class="btn btn--primary btn--sm" :disabled="saving" @click="submitProduct">
+                <Save :size="14" /> {{ saving ? 'Đang lưu...' : 'Lưu sản phẩm' }}
+              </button>
+            </div>
+          </div>
+
+          <MultiImageUploader
+            v-model="editingProduct.images"
+            label="Album ảnh sản phẩm (Ảnh đầu tiên là ảnh bìa)"
+            folder="products"
+            :default-alt-prefix="editingProduct.name"
+          />
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Tên sản phẩm *</label>
+              <input
+                v-model="editingProduct.name"
+                required
+                placeholder="VD: Bàn Giám Đốc Monolith Xám Đá"
+                @input="autoSlugProduct"
+              />
+            </div>
+            <div class="field">
+              <label>Đường dẫn URL (Slug)</label>
+              <input v-model="editingProduct.slug" placeholder="ban-giam-doc-monolith-xam-da" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Danh mục</label>
+              <select v-model="editingProduct.categoryId" @change="syncProductCat">
+                <option v-for="cat in store.productCategories" :key="cat.id" :value="cat.id">
+                  {{ cat.name }}
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Mã SKU</label>
+              <input v-model="editingProduct.sku" placeholder="PH47-DESK-01" />
+            </div>
+            <div class="field">
+              <label>Trạng thái</label>
+              <select v-model="editingProduct.status">
+                <option value="published">Hiển thị công khai</option>
+                <option value="draft">Bản nháp (Ẩn)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Giá số (VNĐ — để 0 nếu báo giá)</label>
+              <input v-model.number="editingProduct.price" type="number" min="0" />
+            </div>
+            <div class="field">
+              <label>Nhãn giá hiển thị (Tùy chọn)</label>
+              <input v-model="editingProduct.priceText" placeholder="VD: Từ 4.800.000 ₫ / m² hoặc Liên hệ" />
+            </div>
+            <div class="field">
+              <label>Thứ tự ưu tiên &amp; Nổi bật</label>
+              <div style="display: flex; gap: 12px; align-items: center; height: 42px">
+                <input v-model.number="editingProduct.sortOrder" type="number" style="width: 84px" />
+                <label style="display: inline-flex; gap: 6px; align-items: center; font-weight: 500">
+                  <input v-model="editingProduct.featured" type="checkbox" style="width: auto" /> Hiện trang chủ
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Kích thước</label>
+              <input v-model="editingProduct.dimensions" placeholder="D2400 × R950 × C750 mm" />
+            </div>
+            <div class="field">
+              <label>Tông màu</label>
+              <input v-model="editingProduct.colorTone" placeholder="Xám Đá / Nâu Đà / Kem" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Chất liệu &amp; Hoàn thiện</label>
+              <input v-model="editingProduct.material" placeholder="MDF lõi xanh chống ẩm, đá nung kết..." />
+            </div>
+            <div class="field">
+              <label>Bảo hành</label>
+              <input v-model="editingProduct.warranty" placeholder="Bảo hành kết cấu 36 tháng" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Tóm tắt ngắn (hiển thị trên Card)</label>
+            <textarea v-model="editingProduct.summary" rows="2"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Mô tả chi tiết (hỗ trợ HTML)</label>
+            <textarea v-model="editingProduct.descriptionHtml" rows="6"></textarea>
+          </div>
+
+          <div class="seo-box-inline">
+            <h4>Tối ưu SEO trang Sản phẩm</h4>
+            <div class="form-grid-2">
+              <div class="field">
+                <label>SEO Title (30–60 ký tự)</label>
+                <input v-model="editingProduct.seoTitle" />
+                <small>{{ (editingProduct.seoTitle || '').length }} ký tự</small>
+              </div>
+              <div class="field">
+                <label>SEO Meta Description (110–160 ký tự)</label>
+                <input v-model="editingProduct.seoDescription" />
+                <small>{{ (editingProduct.seoDescription || '').length }} ký tự</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: PROJECTS ================= -->
+      <section v-if="activeTab === 'projects'">
+        <div v-if="!editingProject">
+          <div class="panel-head">
+            <div>
+              <h1>Quản lý Dự án Kiến trúc &amp; Nội thất</h1>
+              <p>Đăng tải album công trình thực tế với ảnh WebP tối ưu tốc độ tải trang.</p>
+            </div>
+            <button type="button" class="btn btn--primary" @click="openNewProject">
+              <Plus :size="16" /> Thêm dự án mới
+            </button>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Công trình</th>
+                  <th>Danh mục</th>
+                  <th>Diện tích / Địa điểm</th>
+                  <th>Trạng thái</th>
+                  <th style="text-align: right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="prj in store.projects" :key="prj.id">
+                  <td>
+                    <div class="row-item">
+                      <img :src="prj.coverImage" :alt="prj.title" class="row-thumb" />
+                      <div>
+                        <strong>{{ prj.title }}</strong>
+                        <small>/du-an/{{ prj.slug }} · {{ (prj.images || []).length || 1 }} ảnh</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ prj.categoryName }}</td>
+                  <td>{{ prj.area }} {{ prj.location ? `· ${prj.location}` : '' }}</td>
+                  <td>
+                    <span class="badge" :class="prj.status === 'published' ? 'badge--ok' : 'badge--muted'">
+                      {{ prj.status === 'published' ? 'Hiển thị' : 'Bản nháp' }}
+                    </span>
+                  </td>
+                  <td style="text-align: right">
+                    <div class="row-actions">
+                      <button type="button" class="btn btn--outline btn--sm" @click="editProject(prj)">Sửa</button>
+                      <button type="button" class="btn btn--danger btn--sm" @click="removeProject(prj)">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="cat-manager">
+            <h3>Danh mục Dự án</h3>
+            <div class="cat-add-form">
+              <input v-model="newProjCat.name" placeholder="Tên danh mục mới..." />
+              <input v-model="newProjCat.description" placeholder="Mô tả SEO danh mục..." />
+              <button type="button" class="btn btn--outline btn--sm" @click="addProjectCat">Thêm danh mục</button>
+            </div>
+            <div class="cat-chips">
+              <div v-for="cat in store.projectCategories" :key="cat.id" class="cat-chip">
+                <span>{{ cat.name }} <small>(/{{ cat.slug }})</small></span>
+                <button type="button" title="Xóa" @click="removeCat('project_categories', cat.id)">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Project Editor -->
+        <div v-else class="editor-card">
+          <div class="editor-head">
+            <h2>{{ editingProject.id ? 'Chỉnh sửa Dự án' : 'Thêm Dự án mới' }}</h2>
+            <div class="row-actions">
+              <button type="button" class="btn btn--outline btn--sm" @click="editingProject = null">Hủy</button>
+              <button type="button" class="btn btn--primary btn--sm" :disabled="saving" @click="submitProject">
+                <Save :size="14" /> {{ saving ? 'Đang lưu...' : 'Lưu dự án' }}
+              </button>
+            </div>
+          </div>
+
+          <MultiImageUploader
+            v-model="editingProject.images"
+            label="Album ảnh công trình (Ảnh đầu tiên làm ảnh bìa)"
+            folder="projects"
+            :default-alt-prefix="editingProject.title"
+          />
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Tên dự án *</label>
+              <input
+                v-model="editingProject.title"
+                required
+                placeholder="VD: Biệt Thự Tân Cổ Điển 3 Tầng..."
+                @input="autoSlugProject"
+              />
+            </div>
+            <div class="field">
+              <label>Đường dẫn URL (Slug)</label>
+              <input v-model="editingProject.slug" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Danh mục</label>
+              <select v-model="editingProject.categoryId" @change="syncProjectCat">
+                <option v-for="cat in store.projectCategories" :key="cat.id" :value="cat.id">
+                  {{ cat.name }}
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Phong cách</label>
+              <input v-model="editingProject.style" placeholder="Modern Warm Minimalism" />
+            </div>
+            <div class="field">
+              <label>Trạng thái</label>
+              <select v-model="editingProject.status">
+                <option value="published">Hiển thị công khai</option>
+                <option value="draft">Bản nháp (Ẩn)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Diện tích</label>
+              <input v-model="editingProject.area" placeholder="240 m² (3 tầng)" />
+            </div>
+            <div class="field">
+              <label>Địa điểm</label>
+              <input v-model="editingProject.location" placeholder="Phú Yên / TP.HCM" />
+            </div>
+            <div class="field">
+              <label>Năm hoàn thiện</label>
+              <input v-model="editingProject.year" placeholder="2026" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Quy mô hạng mục</label>
+            <input v-model="editingProject.scale" placeholder="Thiết kế Kiến trúc & Thi công Nội thất trọn gói" />
+          </div>
+
+          <div class="field">
+            <label>Tóm tắt dự án</label>
+            <textarea v-model="editingProject.summary" rows="2"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Thuyết minh chi tiết (hỗ trợ HTML)</label>
+            <textarea v-model="editingProject.descriptionHtml" rows="6"></textarea>
+          </div>
+
+          <div class="seo-box-inline">
+            <h4>Tối ưu SEO trang Dự án</h4>
+            <div class="form-grid-2">
+              <div class="field">
+                <label>SEO Title (30–60 ký tự)</label>
+                <input v-model="editingProject.seoTitle" />
+                <small>{{ (editingProject.seoTitle || '').length }} ký tự</small>
+              </div>
+              <div class="field">
+                <label>SEO Meta Description (110–160 ký tự)</label>
+                <input v-model="editingProject.seoDescription" />
+                <small>{{ (editingProject.seoDescription || '').length }} ký tự</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: BLOG SEO 100/100 ================= -->
+      <section v-if="activeTab === 'blog'">
+        <div v-if="!editingPost">
+          <div class="panel-head">
+            <div>
+              <h1>Quản lý Blog chuẩn SEO &amp; GEO (100/100)</h1>
+              <p>Hỗ trợ Auto-TOC, Schema 3-node (BlogPosting + BreadcrumbList + FAQPage), Author E-E-A-T &amp; chấm điểm SEO trực tiếp.</p>
+            </div>
+            <button type="button" class="btn btn--primary" @click="openNewPost">
+              <Plus :size="16" /> Viết bài SEO mới
+            </button>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Tiêu đề &amp; Từ khóa chính</th>
+                  <th>Chuyên mục</th>
+                  <th>Điểm SEO</th>
+                  <th>Trạng thái</th>
+                  <th style="text-align: right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="post in store.blogPosts" :key="post.ID">
+                  <td>
+                    <div class="row-item">
+                      <img :src="post.Featured_Image" :alt="post.Title" class="row-thumb" />
+                      <div>
+                        <strong>{{ post.Pinned ? '★ ' : '' }}{{ post.Title }}</strong>
+                        <small>KW: "{{ post.Focus_Keyword }}" · /blog/{{ post.Slug }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ post.Category_Name }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      :class="postScore(post) >= 100 ? 'badge--ok' : 'badge--warn'"
+                    >
+                      {{ postScore(post) }}/100
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge" :class="post.Status === 'published' ? 'badge--ok' : 'badge--muted'">
+                      {{ post.Status === 'published' ? 'Đã đăng' : 'Nháp' }}
+                    </span>
+                  </td>
+                  <td style="text-align: right">
+                    <div class="row-actions">
+                      <RouterLink :to="`/blog/${post.Slug}`" target="_blank" class="btn btn--outline btn--sm">Xem</RouterLink>
+                      <button type="button" class="btn btn--outline btn--sm" @click="editPost(post)">Sửa</button>
+                      <button type="button" class="btn btn--danger btn--sm" @click="removePost(post)">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="cat-manager">
+            <h3>Chuyên mục Blog (Silo)</h3>
+            <div class="cat-add-form">
+              <input v-model="newBlogCat.Name" placeholder="Tên chuyên mục mới..." />
+              <input v-model="newBlogCat.Description" placeholder="Mô tả SEO chuyên mục..." />
+              <button type="button" class="btn btn--outline btn--sm" @click="addBlogCat">Thêm chuyên mục</button>
+            </div>
+            <div class="cat-chips">
+              <div v-for="cat in store.blogCategories" :key="cat.ID" class="cat-chip">
+                <span>{{ cat.Name }} <small>(/blog/danh-muc/{{ cat.Slug }})</small></span>
+                <button type="button" title="Xóa" @click="removeCat('blog_categories', cat.ID)">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Blog SEO Editor with Live 100/100 Sidebar -->
+        <div v-else class="blog-editor-layout">
+          <div class="editor-card">
+            <div class="editor-head">
+              <h2>{{ editingPost.ID ? 'Chỉnh sửa Bài viết SEO' : 'Soạn bài Blog SEO mới' }}</h2>
+              <div class="row-actions">
+                <button type="button" class="btn btn--outline btn--sm" @click="editingPost = null">Hủy</button>
+                <button type="button" class="btn btn--primary btn--sm" :disabled="saving" @click="submitPost">
+                  <Save :size="14" /> {{ saving ? 'Đang lưu...' : 'Xuất bản / Lưu' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Tiêu đề H1 bài viết *</label>
+              <input v-model="editingPost.Title" required @input="autoSlugPost" />
+            </div>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label>Từ khóa chính (Focus Keyword) *</label>
+                <input v-model="editingPost.Focus_Keyword" placeholder="thiết kế nội thất tông xám kem" />
+              </div>
+              <div class="field">
+                <label>Slug Evergreen (không gắn năm)</label>
+                <input v-model="editingPost.Slug" />
+              </div>
+              <div class="field">
+                <label>Chuyên mục Silo</label>
+                <select v-model="editingPost.Category_ID" @change="syncBlogCat">
+                  <option v-for="cat in store.blogCategories" :key="cat.ID" :value="cat.ID">
+                    {{ cat.Name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label>SEO Title (30–60 ký tự) — hiện: {{ (editingPost.SEO_Title || '').length }}</label>
+                <input v-model="editingPost.SEO_Title" />
+              </div>
+              <div class="field">
+                <label>Trạng thái &amp; Ghim đầu</label>
+                <div style="display: flex; gap: 12px; align-items: center">
+                  <select v-model="editingPost.Status" style="flex: 1">
+                    <option value="published">Đã đăng (Published)</option>
+                    <option value="draft">Bản nháp (Draft)</option>
+                  </select>
+                  <label style="display: inline-flex; gap: 6px; align-items: center; white-space: nowrap">
+                    <input v-model="editingPost.Pinned" type="checkbox" style="width: auto" /> Ghim bài
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>SEO Meta Description (110–160 ký tự) — hiện: {{ (editingPost.SEO_Description || '').length }}</label>
+              <textarea v-model="editingPost.SEO_Description" rows="2"></textarea>
+            </div>
+
+            <div class="field">
+              <label>Tóm tắt Excerpt (Card &amp; /llms.txt)</label>
+              <textarea v-model="editingPost.Excerpt" rows="2"></textarea>
+            </div>
+
+            <MultiImageUploader
+              :model-value="postCoverArr"
+              :multiple="false"
+              label="Ảnh đại diện bài viết (16:9 WebP)"
+              folder="blog"
+              :default-alt-prefix="editingPost.Focus_Keyword || editingPost.Title"
+              @update:model-value="onPostCoverUpdate"
+            />
+
+            <!-- HTML Editor + Toolbar -->
+            <div class="field">
+              <label>Nội dung bài viết (HTML chuẩn SEO — không đặt &lt;h1&gt;, mỗi đoạn ≤ 100 từ)</label>
+              <div class="html-toolbar">
+                <button type="button" @click="insertSnippet('<h2>Tiêu đề mục H2</h2>\n')">+ H2</button>
+                <button type="button" @click="insertSnippet('<h3>Tiêu đề phụ H3</h3>\n')">+ H3</button>
+                <button type="button" @click="insertSnippet('<p>Đoạn văn ngắn 3–4 dòng...</p>\n')">+ Đoạn &lt;p&gt;</button>
+                <button type="button" @click="insertSnippet('<ul>\n  <li><strong>Điểm 1:</strong> Mô tả</li>\n</ul>\n')">+ List</button>
+                <button type="button" @click="insertSnippet('<blockquote>Lưu ý chuyên môn từ PH_47 DESIGN...</blockquote>\n')">+ Quote</button>
+                <button type="button" @click="insertSnippet('<table><thead><tr><th>Hạng mục</th><th>Chi tiết</th></tr></thead><tbody><tr><td>Mục 1</td><td>Giá trị</td></tr></tbody></table>\n')">+ Bảng</button>
+                <button type="button" @click="inlineImgInput?.click()">+ Chèn ảnh WebP</button>
+                <input ref="inlineImgInput" type="file" accept="image/*" hidden @change="uploadInlineBlogImg" />
+              </div>
+              <textarea v-model="editingPost.Content_HTML" rows="15" class="code-textarea"></textarea>
+            </div>
+
+            <!-- FAQ Repeater -->
+            <div class="sub-card">
+              <div class="sub-card__head">
+                <h4>Câu hỏi thường gặp (FAQ Accordion + JSON-LD FAQPage)</h4>
+                <button type="button" class="btn btn--outline btn--sm" @click="addFaqRow">+ Thêm FAQ</button>
+              </div>
+              <div v-for="(faq, idx) in editingPost.FAQ_Items" :key="idx" class="faq-edit-row">
+                <input v-model="faq.q" placeholder="Câu hỏi thực tế khách hay hỏi..." />
+                <textarea v-model="faq.a" rows="2" placeholder="Câu trả lời ngắn gọn, trực diện..."></textarea>
+                <button type="button" class="mini-remove" @click="editingPost.FAQ_Items.splice(idx, 1)">Xóa câu này</button>
+              </div>
+            </div>
+
+            <!-- References & E-E-A-T Author -->
+            <div class="form-grid-2">
+              <div class="field">
+                <label>Nguồn tham khảo (mỗi dòng: Tên nguồn | https://...)</label>
+                <textarea v-model="editingPost.References" rows="4"></textarea>
+              </div>
+              <div>
+                <div class="field">
+                  <label>Tác giả (E-E-A-T)</label>
+                  <input v-model="editingPost.Author" />
+                </div>
+                <div class="field">
+                  <label>Chức danh chuyên môn</label>
+                  <input v-model="editingPost.Author_Role" />
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Tiểu sử kinh nghiệm tác giả (Author Bio)</label>
+              <textarea v-model="editingPost.Author_Bio" rows="2"></textarea>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label>Tags (phân cách bằng dấu phẩy)</label>
+                <input v-model="editingPost.Tags" />
+              </div>
+              <div class="field">
+                <label>Robots &amp; Canonical URL (để trống = tự động)</label>
+                <div style="display: flex; gap: 8px">
+                  <select v-model="editingPost.Robots" style="width: 150px">
+                    <option value="index, follow">index, follow</option>
+                    <option value="noindex, follow">noindex, follow</option>
+                  </select>
+                  <input v-model="editingPost.Canonical_URL" placeholder="Tự động theo domain" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <BlogSeoSidebar :post="editingPost" :origin="effectiveOrigin" />
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: LEADS ================= -->
+      <section v-if="activeTab === 'leads'">
+        <div class="panel-head">
+          <div>
+            <h1>Yêu cầu Tư vấn từ Khách hàng</h1>
+            <p>Khách đăng ký từ nút Nhận tư vấn, trang chi tiết Dự án/Sản phẩm hoặc trang Liên hệ.</p>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" @click="refreshLeads">Làm mới</button>
+        </div>
+
+        <div v-if="store.leads.length" class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Khách hàng</th>
+                <th>Hạng mục / Diện tích</th>
+                <th>Nội dung &amp; Nguồn</th>
+                <th>Trạng thái</th>
+                <th style="text-align: right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="lead in store.leads" :key="lead.id">
+                <td>
+                  <strong>{{ lead.name }}</strong>
+                  <div style="font-size: 0.84rem; color: var(--taupe)">
+                    <a :href="`tel:${lead.phone}`">{{ lead.phone }}</a>
+                  </div>
+                  <small style="color: var(--ink-subtle)">{{ formatDateVi(lead.createdAt) }}</small>
+                </td>
+                <td>
+                  <div>{{ lead.service }}</div>
+                  <small style="color: var(--ink-subtle)">{{ lead.area }}</small>
+                </td>
+                <td style="max-width: 300px">
+                  <div style="font-size: 0.86rem">{{ lead.message || '—' }}</div>
+                  <small style="color: var(--ink-subtle)">Trang: {{ lead.sourceUrl || '/' }}</small>
+                </td>
+                <td>
+                  <select
+                    :value="lead.status || 'new'"
+                    class="status-select"
+                    @change="changeLeadStatus(lead.id, $event.target.value)"
+                  >
+                    <option value="new">Mới</option>
+                    <option value="contacted">Đã liên hệ</option>
+                    <option value="closed">Đã chốt</option>
+                  </select>
+                </td>
+                <td style="text-align: right">
+                  <button type="button" class="btn btn--danger btn--sm" @click="removeLead(lead.id)">Xóa</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="empty-admin">Chưa có yêu cầu tư vấn nào gửi lên hệ thống.</div>
+      </section>
+
+      <!-- ================= TAB 5: SETTINGS & ENTITY ================= -->
+      <section v-if="activeTab === 'settings'">
+        <div class="editor-card">
+          <div class="editor-head">
+            <div>
+              <h2>Cài đặt Thương hiệu, Entity NAP &amp; Trang chủ</h2>
+              <p style="margin: 4px 0 0; font-size: 0.86rem; color: var(--ink-muted)">
+                Cập nhật 1 lần sẽ đồng bộ toàn bộ Header, Footer, Schema LocalBusiness, Sitemap &amp; /llms.txt.
+              </p>
+            </div>
+            <button type="button" class="btn btn--primary" :disabled="saving" @click="submitSettings">
+              <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu cài đặt' }}
+            </button>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Tên thương hiệu (Brand Name)</label>
+              <input v-model="settingsForm.brandName" />
+            </div>
+            <div class="field">
+              <label>Domain chính thức (để trống khi chạy *.workers.dev)</label>
+              <input v-model="settingsForm.siteOrigin" placeholder="https://ph47design.vn" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Hotline hiển thị</label>
+              <input v-model="settingsForm.hotline" />
+            </div>
+            <div class="field">
+              <label>Hotline số liền (cho tel: &amp; Zalo)</label>
+              <input v-model="settingsForm.hotlineRaw" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Link Zalo</label>
+              <input v-model="settingsForm.zaloUrl" />
+            </div>
+            <div class="field">
+              <label>Email liên hệ</label>
+              <input v-model="settingsForm.email" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Địa chỉ Studio</label>
+              <input v-model="settingsForm.address" />
+            </div>
+            <div class="field">
+              <label>Khu vực phục vụ (Local SEO)</label>
+              <input v-model="settingsForm.serviceArea" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Giờ làm việc</label>
+            <input v-model="settingsForm.workingHours" />
+          </div>
+
+          <hr style="border: none; border-top: 1px solid var(--border); margin: 24px 0" />
+
+          <div class="field">
+            <label>SEO Title Trang chủ</label>
+            <input v-model="settingsForm.seoTitle" />
+          </div>
+          <div class="field">
+            <label>SEO Meta Description Trang chủ</label>
+            <textarea v-model="settingsForm.seoDescription" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>Tiêu đề lớn Hero Trang chủ (H1)</label>
+            <input v-model="settingsForm.heroTitle" />
+          </div>
+          <div class="field">
+            <label>Mô tả phụ Hero Trang chủ</label>
+            <textarea v-model="settingsForm.heroSubtitle" rows="2"></textarea>
+          </div>
+
+          <MultiImageUploader
+            :model-value="settingsHeroArr"
+            :multiple="false"
+            label="Ảnh nền Hero Trang chủ (WebP)"
+            folder="hero"
+            default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
+            @update:model-value="onHeroImgUpdate"
+          />
+
+          <div class="seed-footer">
+            <div>
+              <strong>Khởi tạo / Khôi phục dữ liệu mẫu PH_47 DESIGN</strong>
+              <p>Ghi bộ 4 dự án, 6 sản phẩm và 3 bài blog SEO 100/100 chuẩn vào Firebase Realtime Database.</p>
+            </div>
+            <button type="button" class="btn btn--outline btn--sm" :disabled="seeding" @click="handleSeed">
+              <Database :size="14" /> {{ seeding ? 'Đang nạp...' : 'Nạp lại dữ liệu mẫu' }}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { signOut } from 'firebase/auth'
+import {
+  Package,
+  Building2,
+  FileText,
+  Inbox,
+  Settings,
+  Plus,
+  Save,
+  LogOut,
+  ExternalLink,
+  Database,
+} from 'lucide-vue-next'
+import { auth } from '../firebase.js'
+import BrandLogo from '../components/BrandLogo.vue'
+import MultiImageUploader from '../components/MultiImageUploader.vue'
+import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
+import {
+  useSiteStore,
+  loadCmsData,
+  seedInitialDatabase,
+  saveProduct,
+  deleteProduct,
+  saveProject,
+  deleteProject,
+  saveBlogPost,
+  deleteBlogPost,
+  saveCategory,
+  deleteCategory,
+  saveSettings,
+  loadLeads,
+  updateLeadStatus,
+  deleteLead,
+} from '../services/cmsService.js'
+import { uploadWebPImage } from '../services/mediaService.js'
+import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
+import { slugifyVi, formatPriceVnd, formatDateVi, auditSeoPost } from '../../shared/blogSeo.js'
+
+const route = useRoute()
+const router = useRouter()
+const store = useSiteStore()
+
+const activeTab = ref(String(route.params.tab || 'products'))
+const saving = ref(false)
+const seeding = ref(false)
+const inlineImgInput = ref(null)
+const toast = reactive({ text: '', type: 'ok' })
+
+const editingProduct = ref(null)
+const editingProject = ref(null)
+const editingPost = ref(null)
+const settingsForm = reactive({ ...store.settings })
+
+const newProdCat = reactive({ name: '', description: '' })
+const newProjCat = reactive({ name: '', description: '' })
+const newBlogCat = reactive({ Name: '', Description: '' })
+
+const tabs = computed(() => [
+  { id: 'products', label: 'Sản phẩm', icon: Package, count: store.products.length },
+  { id: 'projects', label: 'Dự án', icon: Building2, count: store.projects.length },
+  { id: 'blog', label: 'Blog SEO', icon: FileText, count: store.blogPosts.length },
+  { id: 'leads', label: 'Khách tư vấn', icon: Inbox, count: store.leads.length },
+  { id: 'settings', label: 'Cài đặt', icon: Settings },
+])
+
+const effectiveOrigin = computed(() => getEffectiveOrigin(store.settings))
+
+function notify(text, type = 'ok') {
+  toast.text = text
+  toast.type = type
+  setTimeout(() => {
+    if (toast.text === text) toast.text = ''
+  }, 3600)
+}
+
+function switchTab(id) {
+  activeTab.value = id
+  editingProduct.value = null
+  editingProject.value = null
+  editingPost.value = null
+  router.replace(`/admin/${id}`)
+  if (id === 'leads') refreshLeads()
+  if (id === 'settings') Object.assign(settingsForm, store.settings)
+}
+
+watch(
+  () => store.settings,
+  (val) => Object.assign(settingsForm, val),
+  { deep: true },
+)
+
+onMounted(async () => {
+  applyPageHead({
+    title: 'Quản trị CMS — PH_47 DESIGN',
+    description: 'Trang quản trị nội dung nội bộ.',
+    robots: 'noindex, nofollow',
+    canonicalPath: '/admin',
+  })
+  await loadCmsData(true)
+  Object.assign(settingsForm, store.settings)
+  refreshLeads()
+})
+
+async function handleSeed() {
+  if (!confirm('Khởi tạo / ghi đè dữ liệu mẫu PH_47 DESIGN vào Firebase Realtime Database?')) return
+  seeding.value = true
+  try {
+    await seedInitialDatabase()
+    Object.assign(settingsForm, store.settings)
+    notify('Đã nạp dữ liệu mẫu thành công vào Firebase!')
+  } catch (err) {
+    notify('Lỗi nạp dữ liệu: ' + (err?.message || 'Kiểm tra Firebase Rules'), 'err')
+  } finally {
+    seeding.value = false
+  }
+}
+
+async function handleLogout() {
+  await signOut(auth)
+  router.replace('/login')
+}
+
+// ---------- PRODUCTS ----------
+function openNewProduct() {
+  const firstCat = store.productCategories[0] || { id: '', name: '', slug: '' }
+  editingProduct.value = {
+    id: '',
+    sku: `PH47-${Math.floor(100 + Math.random() * 900)}`,
+    name: '',
+    slug: '',
+    categoryId: firstCat.id,
+    categoryName: firstCat.name,
+    categorySlug: firstCat.slug,
+    price: 0,
+    priceText: 'Liên hệ báo giá',
+    dimensions: '',
+    material: '',
+    colorTone: 'Xám – Đà – Kem',
+    warranty: 'Bảo hành 36 tháng',
+    inStock: true,
+    featured: true,
+    status: 'published',
+    sortOrder: store.products.length + 1,
+    coverImage: '',
+    coverAlt: '',
+    images: [],
+    summary: '',
+    descriptionHtml: '',
+    seoTitle: '',
+    seoDescription: '',
+  }
+}
+
+function editProduct(prd) {
+  const imgs = Array.isArray(prd.images) && prd.images.length
+    ? prd.images.map((x) => (typeof x === 'string' ? { url: x, alt: prd.coverAlt || prd.name } : { ...x }))
+    : prd.coverImage
+      ? [{ url: prd.coverImage, alt: prd.coverAlt || prd.name }]
+      : []
+  editingProduct.value = { ...prd, images: imgs }
+}
+
+function autoSlugProduct() {
+  if (!editingProduct.value.id) {
+    editingProduct.value.slug = slugifyVi(editingProduct.value.name)
+  }
+}
+
+function syncProductCat() {
+  const cat = store.productCategories.find((c) => c.id === editingProduct.value.categoryId)
+  if (cat) {
+    editingProduct.value.categoryName = cat.name
+    editingProduct.value.categorySlug = cat.slug
+  }
+}
+
+async function submitProduct() {
+  const p = editingProduct.value
+  if (!p.name.trim()) return notify('Vui lòng nhập tên sản phẩm', 'err')
+  saving.value = true
+  try {
+    syncProductCat()
+    p.slug = slugifyVi(p.slug || p.name)
+    p.coverImage = p.images[0]?.url || p.coverImage || '/images/project-modern-kitchen-living.webp'
+    p.coverAlt = p.images[0]?.alt || p.coverAlt || p.name
+    p.seoTitle = p.seoTitle || `${p.name} | ${store.settings.brandName}`
+    p.seoDescription = p.seoDescription || p.summary
+    await saveProduct(p)
+    editingProduct.value = null
+    notify('Đã lưu sản phẩm lên Firebase!')
+  } catch (err) {
+    notify('Lỗi lưu sản phẩm: ' + err?.message, 'err')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removeProduct(prd) {
+  if (!confirm(`Xóa sản phẩm "${prd.name}"?`)) return
+  await deleteProduct(prd.id)
+  notify('Đã xóa sản phẩm.')
+}
+
+async function addProductCat() {
+  if (!newProdCat.name.trim()) return
+  await saveCategory('product_categories', {
+    name: newProdCat.name.trim(),
+    slug: slugifyVi(newProdCat.name),
+    description: newProdCat.description.trim(),
+    order: store.productCategories.length + 1,
+  })
+  newProdCat.name = ''
+  newProdCat.description = ''
+  notify('Đã thêm danh mục sản phẩm.')
+}
+
+// ---------- PROJECTS ----------
+function openNewProject() {
+  const firstCat = store.projectCategories[0] || { id: '', name: '', slug: '' }
+  editingProject.value = {
+    id: '',
+    title: '',
+    slug: '',
+    categoryId: firstCat.id,
+    categoryName: firstCat.name,
+    categorySlug: firstCat.slug,
+    style: 'Modern Warm Minimalism',
+    area: '',
+    location: '',
+    year: String(new Date().getFullYear()),
+    scale: 'Thiết kế & Thi công trọn gói',
+    featured: true,
+    status: 'published',
+    sortOrder: store.projects.length + 1,
+    coverImage: '',
+    coverAlt: '',
+    images: [],
+    summary: '',
+    descriptionHtml: '',
+    seoTitle: '',
+    seoDescription: '',
+  }
+}
+
+function editProject(prj) {
+  const imgs = Array.isArray(prj.images) && prj.images.length
+    ? prj.images.map((x) => (typeof x === 'string' ? { url: x, alt: prj.coverAlt || prj.title } : { ...x }))
+    : prj.coverImage
+      ? [{ url: prj.coverImage, alt: prj.coverAlt || prj.title }]
+      : []
+  editingProject.value = { ...prj, images: imgs }
+}
+
+function autoSlugProject() {
+  if (!editingProject.value.id) {
+    editingProject.value.slug = slugifyVi(editingProject.value.title)
+  }
+}
+
+function syncProjectCat() {
+  const cat = store.projectCategories.find((c) => c.id === editingProject.value.categoryId)
+  if (cat) {
+    editingProject.value.categoryName = cat.name
+    editingProject.value.categorySlug = cat.slug
+  }
+}
+
+async function submitProject() {
+  const p = editingProject.value
+  if (!p.title.trim()) return notify('Vui lòng nhập tên dự án', 'err')
+  saving.value = true
+  try {
+    syncProjectCat()
+    p.slug = slugifyVi(p.slug || p.title)
+    p.coverImage = p.images[0]?.url || p.coverImage || '/images/project-neoclassical-villa.webp'
+    p.coverAlt = p.images[0]?.alt || p.coverAlt || p.title
+    p.seoTitle = p.seoTitle || `${p.title} | ${store.settings.brandName}`
+    p.seoDescription = p.seoDescription || p.summary
+    await saveProject(p)
+    editingProject.value = null
+    notify('Đã lưu dự án lên Firebase!')
+  } catch (err) {
+    notify('Lỗi lưu dự án: ' + err?.message, 'err')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removeProject(prj) {
+  if (!confirm(`Xóa dự án "${prj.title}"?`)) return
+  await deleteProject(prj.id)
+  notify('Đã xóa dự án.')
+}
+
+async function addProjectCat() {
+  if (!newProjCat.name.trim()) return
+  await saveCategory('project_categories', {
+    name: newProjCat.name.trim(),
+    slug: slugifyVi(newProjCat.name),
+    description: newProjCat.description.trim(),
+    order: store.projectCategories.length + 1,
+  })
+  newProjCat.name = ''
+  newProjCat.description = ''
+  notify('Đã thêm danh mục dự án.')
+}
+
+// ---------- BLOG SEO ----------
+function postScore(post) {
+  return auditSeoPost(post).score
+}
+
+function openNewPost() {
+  const firstCat = store.blogCategories[0] || { ID: '', Name: '', Slug: '' }
+  editingPost.value = {
+    ID: '',
+    Sort_order: store.blogPosts.length + 1,
+    Title: '',
+    Slug: '',
+    Category_ID: firstCat.ID,
+    Category_Name: firstCat.Name,
+    Category_Slug: firstCat.Slug,
+    Tags: '',
+    Excerpt: '',
+    Content_HTML: '<p><strong>Từ khóa chính</strong> là ...</p>\n<h2>Từ khóa chính: Tổng quan chi tiết</h2>\n<p>Nội dung ngắn gọn dưới 90 từ kèm <a href="/du-an" class="blog-link">dự án PH_47 DESIGN</a>.</p>',
+    Featured_Image: '',
+    Featured_Alt: '',
+    Status: 'draft',
+    Author: 'KTS. Đ. Phương',
+    Author_Role: 'Kiến trúc sư Chủ trì — PH_47 DESIGN',
+    Author_Bio:
+      'Hơn 8 năm kinh nghiệm thiết kế và chủ trì thi công biệt thự, nhà phố và nội thất may đo cao cấp.',
+    Author_Avatar: '',
+    FAQ_Items: [{ q: '', a: '' }],
+    References: 'Bộ Xây dựng Việt Nam | https://moc.gov.vn',
+    Focus_Keyword: '',
+    SEO_Title: '',
+    SEO_Description: '',
+    Canonical_URL: '',
+    Robots: 'index, follow',
+    TOC_Enabled: true,
+    TOC_Max_Level: 3,
+    TOC_Default_Open: true,
+    TOC_Title: 'Mục lục bài viết',
+    Pinned: false,
+    SEO_Score: 0,
+  }
+}
+
+function editPost(post) {
+  editingPost.value = {
+    ...post,
+    FAQ_Items: Array.isArray(post.FAQ_Items) ? post.FAQ_Items.map((x) => ({ ...x })) : [],
+  }
+}
+
+function autoSlugPost() {
+  if (!editingPost.value.ID) {
+    editingPost.value.Slug = slugifyVi(editingPost.value.Title)
+  }
+}
+
+function syncBlogCat() {
+  const cat = store.blogCategories.find((c) => c.ID === editingPost.value.Category_ID)
+  if (cat) {
+    editingPost.value.Category_Name = cat.Name
+    editingPost.value.Category_Slug = cat.Slug
+  }
+}
+
+const postCoverArr = computed(() =>
+  editingPost.value?.Featured_Image
+    ? [{ url: editingPost.value.Featured_Image, alt: editingPost.value.Featured_Alt || '' }]
+    : [],
+)
+
+function onPostCoverUpdate(arr) {
+  if (!editingPost.value) return
+  editingPost.value.Featured_Image = arr[0]?.url || ''
+  editingPost.value.Featured_Alt = arr[0]?.alt || ''
+}
+
+function insertSnippet(snippet) {
+  if (!editingPost.value) return
+  editingPost.value.Content_HTML = `${editingPost.value.Content_HTML || ''}\n${snippet}`
+}
+
+async function uploadInlineBlogImg(e) {
+  const file = e.target.files?.[0]
+  if (!file || !editingPost.value) return
+  try {
+    notify('Đang nén WebP & chèn ảnh vào bài...')
+    const alt = editingPost.value.Focus_Keyword || editingPost.value.Title || 'Hình minh họa PH_47 DESIGN'
+    const res = await uploadWebPImage(file, { folder: 'blog', alt })
+    insertSnippet(
+      `<figure><img src="${res.url}" alt="${alt}" loading="lazy" /><figcaption>${alt}</figcaption></figure>\n`,
+    )
+    notify(`Đã chèn ảnh WebP (${Math.round(res.sizeBytes / 1024)}KB)!`)
+  } catch (err) {
+    notify('Lỗi tải ảnh: ' + err?.message, 'err')
+  } finally {
+    if (inlineImgInput.value) inlineImgInput.value.value = ''
+  }
+}
+
+function addFaqRow() {
+  if (!Array.isArray(editingPost.value.FAQ_Items)) editingPost.value.FAQ_Items = []
+  editingPost.value.FAQ_Items.push({ q: '', a: '' })
+}
+
+async function submitPost() {
+  const p = editingPost.value
+  if (!p.Title.trim()) return notify('Vui lòng nhập tiêu đề bài viết', 'err')
+  saving.value = true
+  try {
+    syncBlogCat()
+    p.Slug = slugifyVi(p.Slug || p.Title)
+    p.FAQ_Items = (p.FAQ_Items || []).filter((f) => f.q?.trim() && f.a?.trim())
+    p.SEO_Score = auditSeoPost(p).score
+    await saveBlogPost(p)
+    editingPost.value = null
+    notify(`Đã lưu bài viết (Điểm SEO: ${p.SEO_Score}/100)!`)
+  } catch (err) {
+    notify('Lỗi lưu bài viết: ' + err?.message, 'err')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removePost(post) {
+  if (!confirm(`Xóa bài viết "${post.Title}"?`)) return
+  await deleteBlogPost(post.ID)
+  notify('Đã xóa bài viết.')
+}
+
+async function addBlogCat() {
+  if (!newBlogCat.Name.trim()) return
+  await saveCategory(
+    'blog_categories',
+    {
+      Name: newBlogCat.Name.trim(),
+      Slug: slugifyVi(newBlogCat.Name),
+      Description: newBlogCat.Description.trim(),
+      Order: store.blogCategories.length + 1,
+    },
+    'ID',
+  )
+  newBlogCat.Name = ''
+  newBlogCat.Description = ''
+  notify('Đã thêm chuyên mục blog.')
+}
+
+async function removeCat(nodeName, id) {
+  if (!confirm('Xóa danh mục này?')) return
+  await deleteCategory(nodeName, id)
+  notify('Đã xóa danh mục.')
+}
+
+// ---------- LEADS ----------
+async function refreshLeads() {
+  try {
+    await loadLeads()
+  } catch {
+    // ignore if rules block
+  }
+}
+
+async function changeLeadStatus(id, status) {
+  await updateLeadStatus(id, status)
+  notify('Đã cập nhật trạng thái khách hàng.')
+}
+
+async function removeLead(id) {
+  if (!confirm('Xóa yêu cầu tư vấn này?')) return
+  await deleteLead(id)
+  notify('Đã xóa yêu cầu.')
+}
+
+// ---------- SETTINGS ----------
+const settingsHeroArr = computed(() =>
+  settingsForm.heroImage
+    ? [{ url: settingsForm.heroImage, alt: settingsForm.heroImageAlt || '' }]
+    : [],
+)
+
+function onHeroImgUpdate(arr) {
+  settingsForm.heroImage = arr[0]?.url || ''
+  settingsForm.heroImageAlt = arr[0]?.alt || ''
+}
+
+async function submitSettings() {
+  saving.value = true
+  try {
+    await saveSettings({ ...settingsForm })
+    notify('Đã lưu cấu hình thương hiệu & Entity!')
+  } catch (err) {
+    notify('Lỗi lưu cài đặt: ' + err?.message, 'err')
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<style scoped>
+.admin-shell {
+  min-height: 100vh;
+  background: var(--bg-cream);
+}
+
+.admin-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.admin-topbar {
+  background: var(--navy-deep);
+  color: var(--ink-on-dark);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-topbar__left,
+.admin-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(180, 136, 91, 0.24);
+  color: var(--bronze-light);
+}
+
+.admin-tabs {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.admin-tabs__inner {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 18px;
+  background: transparent;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.tab-btn.is-active {
+  color: var(--navy);
+  border-bottom-color: var(--bronze);
+  font-weight: 600;
+}
+
+.tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-cream-alt);
+  font-size: 0.72rem;
+  color: var(--taupe);
+}
+
+.admin-body {
+  padding-top: 28px;
+  padding-bottom: 64px;
+}
+
+.admin-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 90;
+  padding: 13px 20px;
+  border-radius: var(--radius-md);
+  color: #fff;
+  font-size: 0.88rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.admin-toast.is-ok {
+  background: #1c6239;
+}
+
+.admin-toast.is-err {
+  background: #9f2d2d;
+}
+
+.seed-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  background: #fdf6ea;
+  border: 1px solid #e4c595;
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+}
+
+.seed-alert strong {
+  display: block;
+  color: var(--navy);
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.panel-head h1 {
+  font-size: 2rem;
+}
+
+.panel-head p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.admin-table-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+  font-size: 0.88rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.admin-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-subtle);
+  background: var(--bg-cream-alt);
+}
+
+.row-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row-thumb {
+  width: 64px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--bg-greige);
+  flex-shrink: 0;
+}
+
+.row-item strong {
+  display: block;
+  color: var(--navy);
+}
+
+.row-item small {
+  color: var(--ink-subtle);
+  font-size: 0.76rem;
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.editor-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 26px;
+}
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-head h2 {
+  font-size: 1.7rem;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.seo-box-inline {
+  margin-top: 20px;
+  padding: 18px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.seo-box-inline h4 {
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--taupe);
+  margin-bottom: 14px;
+}
+
+.cat-manager {
+  margin-top: 28px;
+  padding: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.cat-manager h3 {
+  font-size: 1.25rem;
+  margin-bottom: 12px;
+}
+
+.cat-add-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.cat-add-form input {
+  flex: 1 1 200px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-cream);
+  font-size: 0.86rem;
+}
+
+.cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-cream-alt);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.82rem;
+}
+
+.cat-chip button {
+  border: none;
+  background: transparent;
+  color: #9f2d2d;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.blog-editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 22px;
+  align-items: start;
+}
+
+.html-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.html-toolbar button {
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-cream-alt);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.html-toolbar button:hover {
+  background: var(--navy);
+  color: #fff;
+}
+
+.code-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem !important;
+  line-height: 1.6;
+}
+
+.sub-card {
+  padding: 16px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+}
+
+.sub-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sub-card__head h4 {
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  color: var(--navy);
+}
+
+.faq-edit-row {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+
+.faq-edit-row input,
+.faq-edit-row textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.84rem;
+}
+
+.mini-remove {
+  justify-self: end;
+  border: none;
+  background: transparent;
+  color: #9f2d2d;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.status-select {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-cream);
+  font-size: 0.82rem;
+}
+
+.empty-admin {
+  text-align: center;
+  padding: 48px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
+}
+
+.seed-footer {
+  margin-top: 28px;
+  padding: 18px;
+  background: var(--bg-cream-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.seed-footer p {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 1080px) {
+  .blog-editor-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .editor-card {
+    padding: 18px;
+  }
+}
+</style>

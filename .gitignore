@@ -1,0 +1,6 @@
+node_modules
+dist
+.wrangler
+.tmp-seed-posts.json
+.DS_Store
+*.log

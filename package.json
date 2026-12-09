@@ -1,0 +1,26 @@
+{
+  "name": "ph47-design",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "worker:dev": "wrangler dev",
+    "deploy": "vite build && wrangler deploy",
+    "audit:seo": "node scripts/run-seo-audit.mjs"
+  },
+  "dependencies": {
+    "firebase": "^11.3.1",
+    "lucide-vue-next": "^0.475.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "sharp": "^0.33.5",
+    "vite": "^6.1.0",
+    "wrangler": "^3.109.0"
+  }
+}

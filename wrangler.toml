@@ -1,0 +1,15 @@
+name = "ph47-design"
+main = "worker/index.js"
+compatibility_date = "2025-07-18"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+
+[vars]
+# Cập nhật sang domain chính thức khi gắn custom domain (VD: https://ph47design.vn)
+# Để trống sẽ tự động nhận diện origin thực tế (VD: https://ph47-design.<subdomain>.workers.dev)
+SITE_ORIGIN = ""
+FIREBASE_RTDB_URL = "https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app"

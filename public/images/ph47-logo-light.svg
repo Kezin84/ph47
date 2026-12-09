@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" fill="none">
+  <g stroke-linecap="square" stroke-linejoin="miter" stroke-width="2.4">
+    <path d="M8 52H54" stroke="#F5F2EC" />
+    <path d="M12 52V29L17 25V19L31 9L45 19V25H50V52" stroke="#F5F2EC" />
+    <path d="M31 9V33H50" stroke="#F5F2EC" />
+    <path d="M17 41L27 26V52" stroke="#F5F2EC" />
+    <path d="M12 41H31" stroke="#F5F2EC" />
+    <path d="M36 52L45 33" stroke="#F5F2EC" />
+    <path d="M41 43H50" stroke="#F5F2EC" />
+    <path d="M20 32V21L28 15" stroke="#C89D6E" />
+    <path d="M34 15L42 21V25" stroke="#C89D6E" />
+    <path d="M35 29H45" stroke="#C89D6E" />
+    <path d="M32 37H40L33 49" stroke="#C89D6E" />
+    <path d="M45 38V49" stroke="#C89D6E" />
+    <path d="M16 46H24V49" stroke="#C89D6E" />
+  </g>
+  <text x="68" y="34" fill="#F5F2EC" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="25" font-weight="700" letter-spacing="2.4">PH_47</text>
+  <text x="70" y="51" fill="#C89D6E" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="11.5" font-weight="600" letter-spacing="5.8">DESIGN</text>
+</svg>

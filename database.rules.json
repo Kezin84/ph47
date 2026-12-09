@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "settings": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "project_categories": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "projects": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "product_categories": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "products": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "blog_categories": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "blog_posts": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "media": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "leads": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$leadId": {
+        ".write": "auth != null || !data.exists()",
+        ".validate": "newData.hasChildren(['name', 'phone', 'createdAt'])"
+      }
+    }
+  }
+}
