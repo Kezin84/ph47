@@ -92,7 +92,7 @@
           </div>
 
           <aside class="detail-aside">
-            <div class="aside-card">
+            <div class="aside-card card-trace card-trace--flat">
               <span class="eyebrow">{{ t('consultBoxEyebrow') }}</span>
               <h3>{{ t('consultBoxTitle') }}</h3>
               <div v-if="pricingConfig.enabled !== false && store.settings.designPricingRange" class="aside-rate-pill">
@@ -375,6 +375,7 @@ watchEffect(() => {
   background: var(--bg-cream-alt);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .aside-card h3 {

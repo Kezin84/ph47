@@ -69,7 +69,7 @@
                   :href="item.url"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="channel-card"
+                  class="channel-card card-trace card-trace--sm"
                 >
                   <span
                     class="channel-badge"
@@ -360,13 +360,11 @@ watchEffect(() => {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  transition: all var(--transition);
 }
 
-.channel-card:hover {
-  border-color: var(--bronze);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
+.channel-card:hover .channel-arrow {
+  color: var(--bronze);
+  transform: translate(2px, -2px);
 }
 
 .channel-badge {
@@ -406,6 +404,7 @@ watchEffect(() => {
 .channel-arrow {
   color: var(--ink-subtle);
   flex-shrink: 0;
+  transition: color 0.25s ease, transform 0.25s ease;
 }
 
 .contact-form-card {

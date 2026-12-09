@@ -48,12 +48,12 @@
         </div>
 
         <div class="grid-3">
-          <div class="info-box" v-reveal="0">
+          <div class="info-box card-trace card-trace--flat" v-reveal="0">
             <h3>{{ t('mapTitle') }}</h3>
             <p>{{ store.settings.address }}</p>
             <p style="color: var(--taupe); margin-top: 6px">{{ store.settings.serviceArea }}</p>
           </div>
-          <div v-if="store.settings.hotline || store.settings.email" class="info-box" v-reveal="90">
+          <div v-if="store.settings.hotline || store.settings.email" class="info-box card-trace card-trace--flat" v-reveal="90">
             <h3>Hotline &amp; Email</h3>
             <p v-if="store.settings.hotline">
               <strong>Hotline:</strong>
@@ -64,7 +64,7 @@
               <a :href="`mailto:${store.settings.email}`">{{ store.settings.email }}</a>
             </p>
           </div>
-          <div class="info-box" v-reveal="180">
+          <div class="info-box card-trace card-trace--flat" v-reveal="180">
             <h3>Studio Hours</h3>
             <p>{{ store.settings.workingHours }}</p>
           </div>
@@ -136,6 +136,7 @@ watchEffect(() => {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .info-box h3 {

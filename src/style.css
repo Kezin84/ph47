@@ -4,6 +4,27 @@
             Deep Midnight Architectural Navy
    ========================================================================== */
 
+@property --card-trace-fill {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --card-trace-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 315deg;
+}
+
+@keyframes ph47CardTraceSpin {
+  from {
+    --card-trace-angle: 315deg;
+  }
+  to {
+    --card-trace-angle: 675deg;
+  }
+}
+
 :root {
   /* Core Surfaces — Warm Limestone & Travertine */
   --bg-cream: #f4f0e8;
@@ -56,6 +77,18 @@
   --shadow-sm: 0 8px 28px rgba(13, 22, 34, 0.055);
   --shadow-md: 0 20px 52px rgba(13, 22, 34, 0.1);
   --shadow-lg: 0 32px 80px rgba(13, 22, 34, 0.22);
+  --card-shadow-hover:
+    0 26px 58px -14px rgba(13, 22, 34, 0.28),
+    0 12px 24px -8px rgba(13, 22, 34, 0.16),
+    0 0 26px -4px rgba(184, 142, 92, 0.26);
+  --card-shadow-hover-sm:
+    0 18px 38px -10px rgba(13, 22, 34, 0.22),
+    0 8px 16px -6px rgba(13, 22, 34, 0.14),
+    0 0 20px -4px rgba(184, 142, 92, 0.22);
+  --card-shadow-hover-dark:
+    0 28px 62px -12px rgba(0, 0, 0, 0.62),
+    0 12px 26px -6px rgba(0, 0, 0, 0.42),
+    0 0 32px -4px rgba(212, 176, 130, 0.34);
 
   /* Interior Architecture Editorial Fonts */
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
@@ -578,8 +611,66 @@ h4 {
   gap: 18px;
 }
 
-.arch-card {
+/* ==========================================================================
+   Architectural 4-Side Perimeter Trace & Deep Elevation System
+   Shared seamlessly across .arch-card and all .card-trace public cards
+   ========================================================================== */
+.arch-card,
+.card-trace {
+  --trace-width: 2.5px;
+  --trace-c-deep: var(--taupe-dark);
+  --trace-c-mid: var(--bronze);
+  --trace-c-light: var(--bronze-light);
+  --trace-c-bright: var(--bronze-bright);
+  --trace-c-spark: #fffaf0;
+  --trace-lift: -7px;
+  --trace-shadow: var(--card-shadow-hover);
   position: relative;
+  isolation: isolate;
+}
+
+.card-trace--sm {
+  --trace-width: 2px;
+  --trace-lift: -4px;
+  --trace-shadow: var(--card-shadow-hover-sm);
+}
+
+.card-trace--flat {
+  --trace-lift: -3px;
+}
+
+.card-trace--dark {
+  --trace-c-deep: var(--bronze);
+  --trace-c-mid: var(--bronze-light);
+  --trace-c-light: var(--bronze-bright);
+  --trace-c-bright: #fae3b8;
+  --trace-c-spark: #fffdf7;
+  --trace-shadow: var(--card-shadow-hover-dark);
+}
+
+.card-trace--danger {
+  --trace-c-deep: #7f2a22;
+  --trace-c-mid: #b84b40;
+  --trace-c-light: #d6766c;
+  --trace-c-bright: #f2aba3;
+  --trace-c-spark: #fff2f0;
+  --trace-shadow:
+    0 18px 36px -10px rgba(127, 42, 34, 0.26),
+    0 8px 16px -6px rgba(13, 22, 34, 0.14),
+    0 0 20px -4px rgba(184, 75, 64, 0.26);
+}
+
+.card-trace {
+  overflow: hidden;
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.34s ease,
+    background-color 0.34s ease;
+}
+
+.arch-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -588,9 +679,20 @@ h4 {
   flex-direction: column;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.4s ease;
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.34s ease;
+}
+
+.arch-card.reveal:not(.is-settled),
+.card-trace.reveal:not(.is-settled) {
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.74s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    box-shadow 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.34s ease;
 }
 
 .arch-card__title a::after {
@@ -613,27 +715,103 @@ h4 {
   transform: translateX(3px);
 }
 
-.arch-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--bronze-grad);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .arch-card::before,
+  .card-trace::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border-radius: inherit;
+    padding: var(--trace-width);
+    pointer-events: none;
+    opacity: 0;
+    --card-trace-fill: 0%;
+    --card-trace-angle: 315deg;
+    background:
+      conic-gradient(
+        from var(--card-trace-angle) at 50% 50%,
+        transparent 0deg,
+        transparent 92deg,
+        var(--trace-c-deep) 122deg,
+        var(--trace-c-mid) 148deg,
+        var(--trace-c-bright) 168deg,
+        var(--trace-c-spark) 176deg,
+        var(--trace-c-mid) 182deg,
+        transparent 190deg,
+        transparent 272deg,
+        var(--trace-c-deep) 302deg,
+        var(--trace-c-mid) 328deg,
+        var(--trace-c-bright) 348deg,
+        var(--trace-c-spark) 356deg,
+        var(--trace-c-light) 360deg
+      ),
+      conic-gradient(
+        from 315deg at 50% 50%,
+        var(--trace-c-deep) 0%,
+        var(--trace-c-mid) calc(var(--card-trace-fill) * 0.55),
+        var(--trace-c-light) var(--card-trace-fill),
+        transparent calc(var(--card-trace-fill) + 1.5%)
+      );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    transition:
+      --card-trace-fill 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease;
+  }
+
+  @media (any-hover: hover) {
+    .arch-card:hover::before,
+    .arch-card:focus-within::before,
+    .card-trace:hover::before,
+    .card-trace:focus-visible::before {
+      opacity: 1;
+      --card-trace-fill: 100%;
+      animation: ph47CardTraceSpin 2.2s linear infinite;
+    }
+  }
 }
 
-.arch-card:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--shadow-md);
-  border-color: var(--border-bronze);
+@media (any-hover: hover) {
+  .arch-card:hover,
+  .arch-card:focus-within,
+  .card-trace:hover,
+  .card-trace:focus-visible {
+    transform: translate3d(0, var(--trace-lift), 0);
+    box-shadow: var(--trace-shadow);
+    border-color: var(--border-bronze);
+    transition-delay: 0ms;
+  }
+
+  .card-trace--danger:hover,
+  .card-trace--danger:focus-visible {
+    border-color: rgba(184, 75, 64, 0.55);
+  }
 }
 
-.arch-card:hover::after {
-  transform: scaleX(1);
+@media (any-hover: none) {
+  .arch-card:active,
+  .card-trace:active {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: var(--card-shadow-hover-sm);
+    border-color: var(--bronze);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-card:hover::before,
+  .arch-card:focus-within::before,
+  .card-trace:hover::before,
+  .card-trace:focus-visible::before {
+    animation: none;
+    transition: opacity 0.2s ease;
+  }
 }
 
 .arch-card__media {
@@ -1027,7 +1205,28 @@ h4 {
 }
 
 @media (max-width: 720px) {
-  :root {
+  @property --card-trace-fill {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --card-trace-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 315deg;
+}
+
+@keyframes ph47CardTraceSpin {
+  from {
+    --card-trace-angle: 315deg;
+  }
+  to {
+    --card-trace-angle: 675deg;
+  }
+}
+
+:root {
     --header-h: 68px;
   }
   .section {

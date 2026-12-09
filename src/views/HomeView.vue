@@ -219,7 +219,7 @@
             <div
               v-for="(step, idx) in homeProcessSteps"
               :key="step.num || idx"
-              class="process-card"
+              class="process-card card-trace card-trace--dark"
               :data-cms-field="`home.processSteps.${idx}`"
               v-reveal="idx * 90"
             >
@@ -257,8 +257,8 @@
             <div
               v-for="(pkg, idx) in localizedPackages"
               :key="pkg.id"
-              class="pricing-card"
-              :class="{ 'is-featured': pkg.recommended }"
+              class="pricing-card card-trace"
+              :class="{ 'is-featured card-trace--dark': pkg.recommended }"
               :data-cms-field="`home.pricingPkg.${idx}`"
               v-reveal="idx * 90"
             >
@@ -1005,14 +1005,10 @@ watchEffect(() => {
   border: 1px solid var(--border-dark);
   border-top: 2px solid var(--border-bronze);
   border-radius: var(--radius-md);
-  overflow: hidden;
-  transition: border-color 0.35s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.35s;
 }
 
 .process-card:hover {
-  border-color: var(--bronze-bright);
   background: var(--band-dark);
-  transform: translateY(-6px);
 }
 
 .process-num {
@@ -1050,17 +1046,9 @@ watchEffect(() => {
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
-  transition: transform 0.35s ease, border-color 0.3s ease, box-shadow 0.35s ease;
-}
-
-.pricing-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--border-bronze);
-  box-shadow: var(--shadow-md);
 }
 
 .pricing-card.is-featured {
@@ -1069,6 +1057,12 @@ watchEffect(() => {
   border-color: var(--border-bronze);
   border-top: 3px solid var(--bronze-light);
   box-shadow: var(--shadow-lg);
+}
+
+@media (any-hover: hover) {
+  .pricing-card.is-featured:hover {
+    box-shadow: var(--card-shadow-hover-dark);
+  }
 }
 
 .pricing-card.is-featured h3 {

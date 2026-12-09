@@ -68,7 +68,7 @@
           <div class="fs-audience-grid">
             <button
               type="button"
-              class="fs-audience-card"
+              class="fs-audience-card card-trace card-trace--sm"
               :class="{ 'is-active': mode === 'solo' }"
               @click="chooseMode('solo')"
             >
@@ -84,7 +84,7 @@
 
             <button
               type="button"
-              class="fs-audience-card"
+              class="fs-audience-card card-trace card-trace--sm"
               :class="{ 'is-active': mode === 'couple' }"
               @click="chooseMode('couple')"
             >
@@ -335,7 +335,7 @@
               </div>
 
               <div class="fs-profiles-row" :class="{ 'is-couple': mode === 'couple' }">
-                <div class="fs-profile-card">
+                <div class="fs-profile-card card-trace card-trace--flat">
                   <div class="fs-profile-badges">
                     <span class="fs-card-tag">{{ mode === 'couple' ? ui.person1Couple : ui.profileTag }}</span>
                     <span class="fs-gender-pill">{{ profile1.gender === 'female' ? ui.female : ui.male }}</span>
@@ -391,7 +391,7 @@
                   </div>
                 </div>
 
-                <div v-if="mode === 'couple' && profile2" class="fs-profile-card">
+                <div v-if="mode === 'couple' && profile2" class="fs-profile-card card-trace card-trace--flat">
                   <div class="fs-profile-badges">
                     <span class="fs-card-tag fs-card-tag--bronze">{{ ui.person2Couple }}</span>
                     <span class="fs-gender-pill">{{ profile2.gender === 'female' ? ui.female : ui.male }}</span>
@@ -687,7 +687,7 @@
                     v-for="d in activeDisplayGoodDirs"
                     :key="`g-${d.key}`"
                     type="button"
-                    class="fs-dir-chip is-good"
+                    class="fs-dir-chip is-good card-trace card-trace--sm"
                     :class="{ 'is-selected': effectiveDirKey === d.key }"
                     @click="onSelectCompassDir(d.key)"
                   >
@@ -705,7 +705,7 @@
                     v-for="d in activeDisplayBadDirs"
                     :key="`b-${d.key}`"
                     type="button"
-                    class="fs-dir-chip is-bad"
+                    class="fs-dir-chip is-bad card-trace card-trace--sm card-trace--danger"
                     :class="{ 'is-selected': effectiveDirKey === d.key }"
                     @click="onSelectCompassDir(d.key)"
                   >
@@ -739,7 +739,7 @@
                 </div>
               </div>
               <div class="fs-checklist-grid">
-                <div v-for="(item, idx) in purposeChecklist" :key="`ci-${idx}`" class="fs-check-item">
+                <div v-for="(item, idx) in purposeChecklist" :key="`ci-${idx}`" class="fs-check-item card-trace card-trace--sm">
                   <span class="fs-check-step">{{ item.priority }}</span>
                   <h3>{{ item.title }}</h3>
                   <p>{{ item.detail }}</p>
@@ -756,13 +756,13 @@
                 </h2>
 
                 <div class="fs-zoning-grid">
-                  <div class="fs-zone-box">
+                  <div class="fs-zone-box card-trace card-trace--sm">
                     <span class="fs-zone-num">01</span>
                     <h4>{{ propertyType === 'apartment' ? ui.zoneAptBalcony : ui.zoneDoor }}</h4>
                     <strong class="fs-zone-dir">{{ primaryRecommendedDir.dirLabel }}</strong>
                     <p>{{ propertyType === 'apartment' ? ui.zoneAptBalconyDesc : ui.zoneDoorDesc }}</p>
                   </div>
-                  <div class="fs-zone-box">
+                  <div class="fs-zone-box card-trace card-trace--sm">
                     <span class="fs-zone-num">02</span>
                     <h4>{{ ui.zoneKitchen }}</h4>
                     <strong class="fs-zone-dir">
@@ -770,13 +770,13 @@
                     </strong>
                     <p>{{ ui.zoneKitchenDesc }}</p>
                   </div>
-                  <div class="fs-zone-box">
+                  <div class="fs-zone-box card-trace card-trace--sm">
                     <span class="fs-zone-num">03</span>
                     <h4>{{ ui.zoneBedroom }}</h4>
                     <strong class="fs-zone-dir">{{ bedroomTargetDir.dirLabel }}</strong>
                     <p>{{ mode === 'couple' && coupleAnalysis && !coupleAnalysis.sameGroup ? ui.zoneBedroomCoupleDesc : ui.zoneBedroomDesc }}</p>
                   </div>
-                  <div class="fs-zone-box">
+                  <div class="fs-zone-box card-trace card-trace--sm">
                     <span class="fs-zone-num">04</span>
                     <h4>{{ ui.zoneStudy }}</h4>
                     <strong class="fs-zone-dir">{{ primaryPerson.clarityDir.dirLabel }} · {{ primaryPerson.harmonyDir.dirLabel }}</strong>
@@ -799,7 +799,7 @@
                 </p>
 
                 <div class="fs-swatch-grid">
-                  <div v-for="sw in activeSwatches" :key="sw.hex" class="fs-swatch-card">
+                  <div v-for="sw in activeSwatches" :key="sw.hex" class="fs-swatch-card card-trace card-trace--sm">
                     <span class="fs-swatch-color" :style="{ background: sw.hex }"></span>
                     <div class="fs-swatch-meta">
                       <strong>{{ pickLang(sw.name, lang) }}</strong>
@@ -2329,19 +2329,18 @@ watchEffect(() => {
   color: var(--navy);
   text-align: left;
   cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.fs-audience-card:hover {
-  border-color: var(--bronze);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
 }
 
 .fs-audience-card.is-active {
   background: var(--bg-surface);
   border-color: var(--bronze);
   box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.18), var(--shadow-sm);
+}
+
+@media (any-hover: hover) {
+  .fs-audience-card.is-active:hover {
+    box-shadow: var(--card-shadow-hover-sm);
+  }
 }
 
 .fs-audience-icon {
@@ -3128,14 +3127,11 @@ watchEffect(() => {
   border: 1px solid var(--border);
   background: var(--bg-surface);
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.fs-dir-chip:hover,
 .fs-dir-chip.is-selected {
   border-color: var(--bronze);
-  box-shadow: 0 6px 18px rgba(184, 142, 92, 0.16);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(184, 142, 92, 0.18);
 }
 
 .fs-dir-chip__top {
@@ -3177,11 +3173,21 @@ watchEffect(() => {
   background: rgba(180, 82, 71, 0.04);
 }
 
-.fs-dir-chip.is-bad:hover,
 .fs-dir-chip.is-bad.is-selected {
   border-color: #b45247;
   background: var(--bg-surface);
-  box-shadow: 0 6px 18px rgba(180, 82, 71, 0.14);
+  box-shadow: 0 6px 18px rgba(180, 82, 71, 0.16);
+}
+
+.fs-dir-chip.is-bad:hover {
+  background: var(--bg-surface);
+}
+
+@media (any-hover: hover) {
+  .fs-dir-chip.is-selected:hover,
+  .fs-dir-chip.is-bad.is-selected:hover {
+    box-shadow: var(--trace-shadow);
+  }
 }
 
 .fs-star-badge--bad {

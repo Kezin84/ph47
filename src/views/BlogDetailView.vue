@@ -140,7 +140,7 @@
         </section>
 
         <!-- Author E-E-A-T Card -->
-        <section class="author-card">
+        <section class="author-card card-trace card-trace--flat">
           <div class="author-avatar" aria-hidden="true">
             <img v-if="resolvedAuthor.avatar" :src="resolvedAuthor.avatar" :alt="resolvedAuthor.avatarAlt" />
             <span v-else>{{ authorInitials }}</span>
@@ -612,6 +612,7 @@ watchEffect(() => {
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   display: flex;
   gap: 20px;
   align-items: flex-start;

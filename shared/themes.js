@@ -149,6 +149,9 @@ export const SITE_THEMES = [
       '--process-card-bg': 'rgba(10, 12, 16, 0.82)',
       '--cta-band-bg': 'rgba(20, 23, 30, 0.92)',
       '--badge-bg': 'rgba(7, 8, 10, 0.9)',
+      '--card-shadow-hover': '0 28px 62px -12px rgba(0, 0, 0, 0.72), 0 12px 26px -6px rgba(0, 0, 0, 0.52), 0 0 32px -4px rgba(212, 175, 55, 0.34)',
+      '--card-shadow-hover-sm': '0 18px 40px -10px rgba(0, 0, 0, 0.64), 0 8px 18px -6px rgba(0, 0, 0, 0.46), 0 0 24px -4px rgba(212, 175, 55, 0.28)',
+      '--card-shadow-hover-dark': '0 30px 66px -12px rgba(0, 0, 0, 0.78), 0 12px 28px -6px rgba(0, 0, 0, 0.58), 0 0 36px -4px rgba(212, 175, 55, 0.38)',
     },
     three: {
       heroGold: '#e9c85e',
@@ -545,6 +548,13 @@ export function resolveThemeConfig(settings = {}) {
     vars['--bronze-bright'] = brightHex
     vars['--bronze-grad'] = `linear-gradient(135deg, ${lightHex} 0%, ${mainHex} 52%, ${darkHex} 100%)`
     vars['--border-bronze'] = `rgba(${customRgb.r}, ${customRgb.g}, ${customRgb.b}, 0.44)`
+    vars['--card-shadow-hover'] = base.isDark
+      ? `0 28px 62px -12px rgba(0, 0, 0, 0.72), 0 12px 26px -6px rgba(0, 0, 0, 0.52), 0 0 32px -4px rgba(${customRgb.r}, ${customRgb.g}, ${customRgb.b}, 0.36)`
+      : `0 26px 58px -14px rgba(13, 22, 34, 0.28), 0 12px 24px -8px rgba(13, 22, 34, 0.16), 0 0 26px -4px rgba(${customRgb.r}, ${customRgb.g}, ${customRgb.b}, 0.28)`
+    vars['--card-shadow-hover-sm'] = base.isDark
+      ? `0 18px 40px -10px rgba(0, 0, 0, 0.64), 0 8px 18px -6px rgba(0, 0, 0, 0.46), 0 0 24px -4px rgba(${customRgb.r}, ${customRgb.g}, ${customRgb.b}, 0.3)`
+      : `0 18px 38px -10px rgba(13, 22, 34, 0.22), 0 8px 16px -6px rgba(13, 22, 34, 0.14), 0 0 20px -4px rgba(${customRgb.r}, ${customRgb.g}, ${customRgb.b}, 0.24)`
+    vars['--card-shadow-hover-dark'] = `0 28px 62px -12px rgba(0, 0, 0, 0.66), 0 12px 26px -6px rgba(0, 0, 0, 0.46), 0 0 34px -4px rgba(${customRgb.r}, ${customRgb.g}, ${customRgb.b}, 0.36)`
     vars['--taupe'] = base.isDark ? lightHex : darkHex
     vars['--taupe-dark'] = base.isDark ? mainHex : deepHex
     if (base.isDark) {
