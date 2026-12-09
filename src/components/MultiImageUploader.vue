@@ -1,7 +1,20 @@
 <template>
   <div class="uploader-box">
     <div class="uploader-head">
-      <label class="uploader-label">{{ label }}</label>
+      <div class="uploader-head-left">
+        <label class="uploader-label">{{ label }}</label>
+        <span
+          v-if="items.length"
+          class="alt-summary-pill"
+          :class="missingAltCount === 0 ? 'is-ok' : 'is-warn'"
+        >
+          {{
+            missingAltCount === 0
+              ? `✓ Đủ Alt SEO (${items.length}/${items.length})`
+              : `⚠ Thiếu Alt SEO (${missingAltCount}/${items.length})`
+          }}
+        </span>
+      </div>
       <span class="uploader-hint">Tự động nén WebP &amp; lưu lên Cloudinary CDN siêu nhanh</span>
     </div>
 
@@ -100,16 +113,31 @@
               placeholder="Dán link ảnh mới (/images/... hoặc https://...)"
               @keydown.enter.prevent="addManualUrl"
             />
+            <input
+              v-model="manualAlt"
+              type="text"
+              placeholder="Alt SEO cho ảnh (tùy chọn)..."
+              @keydown.enter.prevent="addManualUrl"
+            />
             <button type="button" class="btn btn--outline btn--sm" @click="addManualUrl">Áp dụng</button>
           </div>
 
-          <input
-            :value="items[0].alt"
-            type="text"
-            class="single-alt-input"
-            placeholder="Nhập mô tả Alt chuẩn SEO cho ảnh..."
-            @input="updateAlt(0, $event.target.value)"
-          />
+          <div class="alt-field-wrap">
+            <div class="alt-field-head">
+              <span class="alt-field-lbl">Alt SEO cho ảnh (Google Image &amp; Trợ năng)</span>
+              <span class="alt-status-dot" :class="String(items[0].alt || '').trim() ? 'is-ok' : 'is-warn'">
+                {{ String(items[0].alt || '').trim() ? '✓ Đạt SEO' : '⚠ Chưa nhập Alt' }}
+              </span>
+            </div>
+            <input
+              :value="items[0].alt"
+              type="text"
+              class="single-alt-input"
+              :class="{ 'is-missing-alt': !String(items[0].alt || '').trim() }"
+              placeholder="VD: Không gian phòng khách biệt thự phong cách Quiet Luxury PH_47 DESIGN..."
+              @input="updateAlt(0, $event.target.value)"
+            />
+          </div>
         </div>
       </div>
 
@@ -145,6 +173,12 @@
           placeholder="Hoặc dán link ảnh có sẵn (/images/... hoặc https://...)"
           @keydown.enter.prevent="addManualUrl"
         />
+        <input
+          v-model="manualAlt"
+          type="text"
+          placeholder="Mô tả Alt SEO cho ảnh..."
+          @keydown.enter.prevent="addManualUrl"
+        />
         <button type="button" class="btn btn--outline btn--sm" @click="addManualUrl">Thêm URL</button>
         <button
           v-if="!multiple && defaultImage"
@@ -170,9 +204,16 @@
           </div>
 
           <div class="img-meta">
+            <div class="alt-field-head">
+              <span class="alt-field-lbl">Alt SEO ảnh #{{ idx + 1 }}</span>
+              <span class="alt-status-dot" :class="String(img.alt || '').trim() ? 'is-ok' : 'is-warn'">
+                {{ String(img.alt || '').trim() ? '✓ SEO' : '⚠ Thiếu Alt' }}
+              </span>
+            </div>
             <input
               :value="img.alt"
               type="text"
+              :class="{ 'is-missing-alt': !String(img.alt || '').trim() }"
               placeholder="Nhập mô tả Alt chuẩn SEO cho ảnh..."
               @input="updateAlt(idx, $event.target.value)"
             />
@@ -254,12 +295,17 @@ const uploading = ref(false)
 const progressText = ref('')
 const errorMsg = ref('')
 const manualUrl = ref('')
+const manualAlt = ref('')
 const showUrlBox = ref(false)
 
 const items = computed(() =>
   Array.isArray(props.modelValue)
     ? props.modelValue.map((x) => (typeof x === 'string' ? { url: x, alt: '' } : { ...x }))
     : [],
+)
+
+const missingAltCount = computed(
+  () => items.value.filter((x) => !String(x?.alt || '').trim()).length,
 )
 
 function emitList(next) {
@@ -359,9 +405,11 @@ function addManualUrl() {
   const url = manualUrl.value.trim()
   if (!url) return
   const existingAlt = !props.multiple ? items.value[0]?.alt : ''
-  const item = { url, alt: existingAlt || props.defaultAltPrefix || '' }
+  const chosenAlt = manualAlt.value.trim() || existingAlt || props.defaultAltPrefix || ''
+  const item = { url, alt: chosenAlt }
   emitList(props.multiple ? [...items.value, item] : [item])
   manualUrl.value = ''
+  manualAlt.value = ''
   showUrlBox.value = false
 }
 
@@ -677,5 +725,71 @@ async function removeAt(idx) {
 .mini-btn--danger {
   color: #9f2d2d;
   margin-left: auto;
+}
+
+.uploader-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alt-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.alt-summary-pill.is-ok {
+  background: rgba(31, 122, 74, 0.13);
+  color: #166534;
+}
+
+.alt-summary-pill.is-warn {
+  background: rgba(180, 108, 24, 0.16);
+  color: #9a4d09;
+}
+
+.alt-field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.alt-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.alt-field-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--taupe);
+}
+
+.alt-status-dot {
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.alt-status-dot.is-ok {
+  color: #166534;
+}
+
+.alt-status-dot.is-warn {
+  color: #a6540d;
+}
+
+.single-alt-input.is-missing-alt,
+.img-meta input.is-missing-alt {
+  border-color: rgba(180, 108, 24, 0.55);
+  background: rgba(255, 248, 236, 0.9);
 }
 </style>

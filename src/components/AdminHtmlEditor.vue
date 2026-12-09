@@ -140,9 +140,10 @@
         <button
           type="button"
           class="tk-btn tk-btn--labeled"
+          :class="{ 'is-on': activePanel === 'image' }"
           :disabled="uploadingImg"
-          title="Tải & chèn ảnh WebP lên Cloudinary"
-          @click="triggerImageUpload"
+          title="Chèn ảnh WebP chuẩn SEO (có nhập mô tả Alt)"
+          @click="toggleImagePanel"
         >
           <ImagePlus :size="14" />
           <span>{{ uploadingImg ? 'Đang tải...' : 'Ảnh' }}</span>
@@ -220,6 +221,92 @@
       <button type="button" class="tk-cancel-btn" @click="activePanel = ''">Hủy</button>
     </div>
 
+    <!-- Inline Popover: Insert SEO Image (Upload or URL + Alt + Caption) -->
+    <div v-if="activePanel === 'image'" class="tk-subbar tk-img-panel">
+      <div class="tk-img-row">
+        <button
+          type="button"
+          class="tk-action-btn"
+          :disabled="uploadingImg"
+          @click="imgFileRef?.click()"
+        >
+          {{ uploadingImg ? 'Đang nén WebP...' : 'Chọn ảnh từ máy' }}
+        </button>
+        <input
+          v-model="imgDraft.url"
+          type="text"
+          placeholder="Hoặc dán URL ảnh (/images/... hoặc https://...)"
+          @keydown.enter.prevent="confirmInsertImage"
+        />
+      </div>
+      <div v-if="imgDraft.url" class="tk-img-preview-row">
+        <img :src="imgDraft.url" :alt="imgDraft.alt || ''" class="tk-img-thumb" />
+        <div class="tk-img-fields">
+          <div class="tk-img-alt-head">
+            <span class="tk-subbar-lbl">Alt SEO cho ảnh *</span>
+            <span class="tk-alt-pill" :class="imgDraft.alt.trim() ? 'is-ok' : 'is-warn'">
+              {{ imgDraft.alt.trim() ? '✓ Chuẩn SEO' : '⚠ Nên nhập Alt SEO' }}
+            </span>
+          </div>
+          <input
+            v-model="imgDraft.alt"
+            type="text"
+            placeholder="Mô tả nội dung ảnh chứa từ khóa SEO..."
+            @keydown.enter.prevent="confirmInsertImage"
+          />
+          <input
+            v-model="imgDraft.caption"
+            type="text"
+            placeholder="Chú thích hiển thị dưới ảnh (tùy chọn — để trống nếu không cần)"
+            @keydown.enter.prevent="confirmInsertImage"
+          />
+        </div>
+      </div>
+      <div class="tk-img-actions">
+        <button
+          type="button"
+          class="tk-action-btn"
+          :disabled="!imgDraft.url.trim()"
+          @click="confirmInsertImage"
+        >
+          Chèn ảnh chuẩn SEO
+        </button>
+        <button type="button" class="tk-cancel-btn" @click="closeImagePanel">Hủy</button>
+      </div>
+    </div>
+
+    <!-- Inline Inspector: Click any existing <img> in Visual Editor to edit its SEO Alt -->
+    <div v-if="editingImg.active && mode === 'visual'" class="tk-subbar tk-img-panel is-inspect">
+      <div class="tk-img-preview-row">
+        <img :src="editingImg.src" :alt="editingImg.alt || ''" class="tk-img-thumb" />
+        <div class="tk-img-fields">
+          <div class="tk-img-alt-head">
+            <span class="tk-subbar-lbl">Chỉnh sửa Alt SEO ảnh đang chọn</span>
+            <span class="tk-alt-pill" :class="editingImg.alt.trim() ? 'is-ok' : 'is-warn'">
+              {{ editingImg.alt.trim() ? '✓ Đạt SEO' : '⚠ Thiếu Alt SEO' }}
+            </span>
+          </div>
+          <input
+            v-model="editingImg.alt"
+            type="text"
+            placeholder="Nhập mô tả Alt SEO cho ảnh này..."
+            @keydown.enter.prevent="applySelectedImgAlt"
+          />
+          <input
+            v-model="editingImg.caption"
+            type="text"
+            placeholder="Chú thích dưới ảnh (figcaption — tùy chọn)"
+            @keydown.enter.prevent="applySelectedImgAlt"
+          />
+        </div>
+      </div>
+      <div class="tk-img-actions">
+        <button type="button" class="tk-action-btn" @click="applySelectedImgAlt">Cập nhật Alt</button>
+        <button type="button" class="tk-cancel-btn tk-danger-btn" @click="deleteSelectedImg">Xóa ảnh</button>
+        <button type="button" class="tk-cancel-btn" @click="clearSelectedImg">Đóng</button>
+      </div>
+    </div>
+
     <!-- Upload Error -->
     <p v-if="uploadErr" class="tk-err">{{ uploadErr }}</p>
 
@@ -232,6 +319,7 @@
       contenteditable="true"
       :data-placeholder="placeholder"
       @input="onVisualInput"
+      @click="onVisualClick"
       @focus="focused = true; refreshActiveFormats()"
       @blur="onVisualBlur"
       @keyup="refreshActiveFormats"
@@ -253,8 +341,21 @@
 
     <!-- Subtle Footer Status -->
     <div class="rich-foot">
-      <span>{{ mode === 'visual' ? 'Chế độ Trực quan (bôi đen chữ để định dạng nhanh)' : 'Chế độ Mã HTML (bôi đen văn bản rồi bấm nút để bọc thẻ)' }}</span>
-      <span class="rich-words">{{ wordCount }} từ</span>
+      <span>{{ mode === 'visual' ? 'Chế độ Trực quan (bôi đen chữ để định dạng · bấm vào ảnh để sửa Alt SEO)' : 'Chế độ Mã HTML (bôi đen văn bản rồi bấm nút để bọc thẻ)' }}</span>
+      <div class="rich-foot-right">
+        <span
+          v-if="htmlImgStats.total > 0"
+          class="tk-alt-pill"
+          :class="htmlImgStats.missing === 0 ? 'is-ok' : 'is-warn'"
+        >
+          {{
+            htmlImgStats.missing === 0
+              ? `✓ ${htmlImgStats.total}/${htmlImgStats.total} ảnh đủ Alt SEO`
+              : `⚠ ${htmlImgStats.missing}/${htmlImgStats.total} ảnh thiếu Alt SEO`
+          }}
+        </span>
+        <span class="rich-words">{{ wordCount }} từ</span>
+      </div>
     </div>
   </div>
 </template>
@@ -306,6 +407,10 @@ let savedRange = null
 
 const linkDraft = reactive({ text: '', url: '', blank: false })
 const tableDraft = reactive({ cols: 2, rows: 3 })
+const imgDraft = reactive({ url: '', alt: '', caption: '' })
+const editingImg = reactive({ active: false, src: '', alt: '', caption: '' })
+let selectedImgEl = null
+
 const activeFmt = reactive({
   bold: false,
   italic: false,
@@ -324,6 +429,18 @@ const wordCount = computed(() => {
   return plain ? plain.split(' ').length : 0
 })
 
+const htmlImgStats = computed(() => {
+  const html = String(props.modelValue || '')
+  const tags = html.match(/<img\b[^>]*>/gi) || []
+  let missing = 0
+  for (const tag of tags) {
+    const m = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+    const val = (m?.[1] ?? m?.[2] ?? '').trim()
+    if (!val) missing += 1
+  }
+  return { total: tags.length, missing }
+})
+
 function escapeHtmlAttr(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -340,7 +457,11 @@ function escapeHtmlText(str) {
 }
 
 function normalizeVisualHtml(rawHtml) {
-  const clean = String(rawHtml || '').trim()
+  const clean = String(rawHtml || '')
+    .replace(/\s+class="is-selected-img"/gi, '')
+    .replace(/\bis-selected-img\b/gi, '')
+    .replace(/\s+class="\s*"/gi, '')
+    .trim()
   if (!clean || clean === '<br>' || clean === '<p><br></p>') return ''
   return clean
 }
@@ -575,10 +696,25 @@ function confirmInsertTable() {
   insertHtmlAtCursor(html)
 }
 
-function triggerImageUpload() {
+function toggleImagePanel() {
   saveSelection()
   uploadErr.value = ''
-  imgFileRef.value?.click()
+  clearSelectedImg()
+  if (activePanel.value === 'image') {
+    activePanel.value = ''
+    return
+  }
+  imgDraft.url = ''
+  imgDraft.alt = props.defaultAlt || ''
+  imgDraft.caption = ''
+  activePanel.value = 'image'
+}
+
+function closeImagePanel() {
+  activePanel.value = ''
+  imgDraft.url = ''
+  imgDraft.alt = ''
+  imgDraft.caption = ''
 }
 
 async function onImageSelected(e) {
@@ -587,16 +723,106 @@ async function onImageSelected(e) {
   uploadingImg.value = true
   uploadErr.value = ''
   try {
-    const alt = props.defaultAlt || file.name.replace(/\.[^.]+$/, '')
-    const uploaded = await uploadWebPImage(file, { folder: props.folder, alt })
-    const figureHtml = `<figure><img src="${escapeHtmlAttr(uploaded.url)}" alt="${escapeHtmlAttr(alt)}" loading="lazy" /><figcaption>${escapeHtmlText(alt)}</figcaption></figure><p></p>`
-    insertHtmlAtCursor(figureHtml)
+    const suggestedAlt = imgDraft.alt.trim() || props.defaultAlt || file.name.replace(/\.[^.]+$/, '')
+    const uploaded = await uploadWebPImage(file, { folder: props.folder, alt: suggestedAlt })
+    imgDraft.url = uploaded.url
+    if (!imgDraft.alt.trim()) imgDraft.alt = suggestedAlt
+    activePanel.value = 'image'
   } catch (err) {
     uploadErr.value = 'Lỗi tải ảnh: ' + (err?.message || 'Kiểm tra kết nối Cloudinary.')
   } finally {
     uploadingImg.value = false
     if (imgFileRef.value) imgFileRef.value.value = ''
   }
+}
+
+function confirmInsertImage() {
+  const url = String(imgDraft.url || '').trim()
+  if (!url) return
+  const alt = String(imgDraft.alt || '').trim() || props.defaultAlt || 'PH_47 DESIGN'
+  const caption = String(imgDraft.caption || '').trim()
+  const captionHtml = caption ? `<figcaption>${escapeHtmlText(caption)}</figcaption>` : ''
+  const figureHtml = `<figure><img src="${escapeHtmlAttr(url)}" alt="${escapeHtmlAttr(alt)}" loading="lazy" />${captionHtml}</figure><p></p>`
+  closeImagePanel()
+  insertHtmlAtCursor(figureHtml)
+}
+
+function clearSelectedImg() {
+  if (selectedImgEl) {
+    selectedImgEl.classList.remove('is-selected-img')
+    selectedImgEl = null
+  }
+  editingImg.active = false
+  editingImg.src = ''
+  editingImg.alt = ''
+  editingImg.caption = ''
+}
+
+function onVisualClick(e) {
+  const target = e.target
+  if (target && target.tagName === 'IMG' && visualRef.value?.contains(target)) {
+    if (selectedImgEl && selectedImgEl !== target) {
+      selectedImgEl.classList.remove('is-selected-img')
+    }
+    selectedImgEl = target
+    selectedImgEl.classList.add('is-selected-img')
+    const fig = selectedImgEl.closest('figure')
+    const capEl = fig?.querySelector('figcaption')
+    editingImg.active = true
+    editingImg.src = selectedImgEl.getAttribute('src') || ''
+    editingImg.alt = selectedImgEl.getAttribute('alt') || ''
+    editingImg.caption = capEl ? capEl.textContent || '' : ''
+    activePanel.value = ''
+  } else if (editingImg.active) {
+    clearSelectedImg()
+  }
+}
+
+function applySelectedImgAlt() {
+  if (!selectedImgEl || !visualRef.value?.contains(selectedImgEl)) {
+    clearSelectedImg()
+    return
+  }
+  const cleanAlt = String(editingImg.alt || '').trim()
+  const cleanCaption = String(editingImg.caption || '').trim()
+  selectedImgEl.setAttribute('alt', cleanAlt)
+
+  const fig = selectedImgEl.closest('figure')
+  if (fig) {
+    let capEl = fig.querySelector('figcaption')
+    if (cleanCaption) {
+      if (!capEl) {
+        capEl = document.createElement('figcaption')
+        fig.appendChild(capEl)
+      }
+      capEl.textContent = cleanCaption
+    } else if (capEl) {
+      capEl.remove()
+    }
+  } else if (cleanCaption) {
+    const wrapper = document.createElement('figure')
+    const capEl = document.createElement('figcaption')
+    capEl.textContent = cleanCaption
+    selectedImgEl.parentNode?.insertBefore(wrapper, selectedImgEl)
+    wrapper.appendChild(selectedImgEl)
+    wrapper.appendChild(capEl)
+  }
+
+  selectedImgEl.classList.remove('is-selected-img')
+  emitFromVisual()
+  selectedImgEl.classList.add('is-selected-img')
+}
+
+function deleteSelectedImg() {
+  if (!selectedImgEl || !visualRef.value?.contains(selectedImgEl)) {
+    clearSelectedImg()
+    return
+  }
+  const fig = selectedImgEl.closest('figure')
+  if (fig) fig.remove()
+  else selectedImgEl.remove()
+  clearSelectedImg()
+  emitFromVisual()
 }
 
 function switchMode(nextMode) {
@@ -858,6 +1084,17 @@ onMounted(() => {
   max-height: 280px;
   width: auto;
   border-radius: 8px;
+  cursor: pointer;
+  transition: box-shadow 0.16s, outline 0.16s;
+}
+
+.rich-visual :deep(img:hover) {
+  box-shadow: 0 0 0 2px rgba(184, 142, 92, 0.55);
+}
+
+.rich-visual :deep(img.is-selected-img) {
+  outline: 2.5px solid var(--bronze);
+  outline-offset: 2px;
 }
 
 .rich-visual :deep(table) {
@@ -906,5 +1143,98 @@ onMounted(() => {
   font-weight: 700;
   color: var(--taupe);
   white-space: nowrap;
+}
+
+.rich-foot-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tk-img-panel {
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 10px !important;
+  padding: 12px 14px !important;
+}
+
+.tk-img-panel.is-inspect {
+  background: rgba(184, 142, 92, 0.1) !important;
+  border-bottom: 1px solid var(--border-bronze);
+}
+
+.tk-img-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tk-img-row input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.tk-img-preview-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.tk-img-thumb {
+  width: 96px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.tk-img-fields {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tk-img-alt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tk-alt-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.tk-alt-pill.is-ok {
+  background: rgba(31, 122, 74, 0.14);
+  color: #166534;
+}
+
+.tk-alt-pill.is-warn {
+  background: rgba(180, 108, 24, 0.16);
+  color: #9a4d09;
+}
+
+.tk-img-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tk-danger-btn {
+  color: #9f2d2d !important;
+  border-color: rgba(159, 45, 45, 0.3) !important;
 }
 </style>

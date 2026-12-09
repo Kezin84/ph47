@@ -215,6 +215,7 @@ export const DEFAULT_SITE_SETTINGS = {
   heroImage: '/images/project-modern-kitchen-living.webp',
   heroImageAlt: 'Không gian phòng khách bếp hiện đại tông xám kem do PH_47 DESIGN thiết kế',
   defaultShareImage: '/images/og-default.webp',
+  defaultShareImageAlt: 'PH_47 DESIGN — Kiến trúc Đương đại & Nội thất May đo',
   logoUrl: '/images/ph47-logo.svg',
   logoLightUrl: '/images/ph47-logo-light.svg',
   designPricingRange: '100.000 – 200.000 ₫ / m²',

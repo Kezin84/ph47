@@ -730,6 +730,16 @@
               <textarea v-model="editingPost.Author_Bio" rows="2"></textarea>
             </div>
 
+            <MultiImageUploader
+              :model-value="postAuthorAvatarArr"
+              :multiple="false"
+              label="Ảnh đại diện Tác giả (E-E-A-T · Tùy chọn)"
+              folder="authors"
+              :default-alt-prefix="editingPost.Author || 'Kiến trúc sư PH_47 DESIGN'"
+              replace-label="Thay ảnh tác giả"
+              @update:model-value="onPostAuthorAvatarUpdate"
+            />
+
             <div class="form-grid-2">
               <div class="field">
                 <label>Tags (phân cách bằng dấu phẩy)</label>
@@ -1118,6 +1128,17 @@
             :default-image="DEFAULT_SITE_SETTINGS.heroImage"
             replace-label="Thay thế ảnh nền Hero"
             @update:model-value="onHeroImgUpdate"
+          />
+
+          <MultiImageUploader
+            :model-value="settingsShareArr"
+            :multiple="false"
+            label="Ảnh chia sẻ MXH mặc định (OG Image / Zalo / Facebook · 1200×630)"
+            folder="og"
+            default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất May đo"
+            :default-image="DEFAULT_SITE_SETTINGS.defaultShareImage"
+            replace-label="Thay ảnh chia sẻ MXH"
+            @update:model-value="onShareImgUpdate"
           />
 
           <div class="seed-footer">
@@ -1714,6 +1735,7 @@ function openNewPost() {
     Author_Bio:
       'Hơn 8 năm kinh nghiệm thiết kế và chủ trì thi công biệt thự, nhà phố và nội thất may đo cao cấp.',
     Author_Avatar: '',
+    Author_Avatar_Alt: '',
     FAQ_Items: [{ q: '', a: '' }],
     References: 'Bộ Xây dựng Việt Nam | https://moc.gov.vn',
     Focus_Keyword: '',
@@ -1765,6 +1787,18 @@ function onPostCoverUpdate(arr) {
   if (!editingPost.value) return
   editingPost.value.Featured_Image = arr[0]?.url || ''
   editingPost.value.Featured_Alt = arr[0]?.alt || ''
+}
+
+const postAuthorAvatarArr = computed(() =>
+  editingPost.value?.Author_Avatar
+    ? [{ url: editingPost.value.Author_Avatar, alt: editingPost.value.Author_Avatar_Alt || '' }]
+    : [],
+)
+
+function onPostAuthorAvatarUpdate(arr) {
+  if (!editingPost.value) return
+  editingPost.value.Author_Avatar = arr[0]?.url || ''
+  editingPost.value.Author_Avatar_Alt = arr[0]?.alt || ''
 }
 
 function addFaqRow() {
@@ -1882,6 +1916,17 @@ const settingsHeroArr = computed(() =>
 function onHeroImgUpdate(arr) {
   settingsForm.heroImage = arr[0]?.url || ''
   settingsForm.heroImageAlt = arr[0]?.alt || ''
+}
+
+const settingsShareArr = computed(() =>
+  settingsForm.defaultShareImage
+    ? [{ url: settingsForm.defaultShareImage, alt: settingsForm.defaultShareImageAlt || '' }]
+    : [],
+)
+
+function onShareImgUpdate(arr) {
+  settingsForm.defaultShareImage = arr[0]?.url || ''
+  settingsForm.defaultShareImageAlt = arr[0]?.alt || ''
 }
 
 function addSocialLink() {

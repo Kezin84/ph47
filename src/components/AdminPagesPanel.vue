@@ -681,12 +681,17 @@ function onHeroImgUpdate(arr) {
 }
 
 const aboutImgArr = computed(() =>
-  viAbout.value.image ? [{ url: viAbout.value.image, alt: viAbout.value.imageAlt || '' }] : [],
+  viAbout.value.image
+    ? [{ url: viAbout.value.image, alt: curAbout.value.imageAlt || viAbout.value.imageAlt || '' }]
+    : [],
 )
 
 function onAboutImgUpdate(arr) {
   viAbout.value.image = arr[0]?.url || ''
-  viAbout.value.imageAlt = arr[0]?.alt || ''
+  curAbout.value.imageAlt = arr[0]?.alt || ''
+  if (editLang.value === 'vi' || !viAbout.value.imageAlt) {
+    viAbout.value.imageAlt = arr[0]?.alt || ''
+  }
 }
 
 function resetCurrentPageDefaults() {

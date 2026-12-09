@@ -142,7 +142,7 @@
         <!-- Author E-E-A-T Card -->
         <section class="author-card">
           <div class="author-avatar" aria-hidden="true">
-            <img v-if="post.Author_Avatar" :src="post.Author_Avatar" :alt="post.Author" />
+            <img v-if="post.Author_Avatar" :src="post.Author_Avatar" :alt="post.Author_Avatar_Alt || post.Author" />
             <span v-else>{{ authorInitials }}</span>
           </div>
           <div class="author-info">
