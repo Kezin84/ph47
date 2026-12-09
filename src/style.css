@@ -1435,13 +1435,56 @@ h4 {
     box-shadow: 0 4px 12px rgba(20, 32, 48, 0.14);
   }
   .page-banner {
-    padding: calc(var(--header-h) + 26px) 0 28px;
+    padding: calc(var(--header-h) + 22px) 0 24px;
   }
   .page-banner::after {
     display: none;
   }
   .page-banner h1 {
     font-size: clamp(1.8rem, 7vw, 2.35rem);
+  }
+  .page-banner.page-banner--detail {
+    padding: calc(var(--header-h) + 12px) 0 16px;
+  }
+  .page-banner.page-banner--detail .eyebrow {
+    display: none;
+  }
+  .page-banner.page-banner--detail h1 {
+    font-size: clamp(1.36rem, 5.2vw, 1.72rem);
+    line-height: 1.24;
+    margin-bottom: 8px;
+  }
+  .page-banner.page-banner--detail p {
+    font-size: 0.84rem;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .breadcrumb--detail {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    gap: 6px;
+    font-size: 0.72rem;
+    margin-bottom: 10px;
+  }
+  .breadcrumb--detail > a {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .breadcrumb--detail > a:last-of-type {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .breadcrumb--detail > .sep {
+    flex-shrink: 0;
+  }
+  .breadcrumb--detail > .breadcrumb__current-sep,
+  .breadcrumb--detail > .breadcrumb__current {
+    display: none;
   }
   .arch-card__body {
     padding: 16px 16px 15px;

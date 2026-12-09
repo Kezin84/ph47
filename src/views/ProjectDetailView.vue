@@ -1,8 +1,8 @@
 <template>
   <div v-if="project">
-    <section class="page-banner">
+    <section class="page-banner page-banner--detail">
       <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
+        <nav class="breadcrumb breadcrumb--detail" aria-label="Breadcrumb">
           <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
           <RouterLink :to="lp('/du-an')">{{ t('navProjects') }}</RouterLink>
@@ -10,8 +10,8 @@
             <span class="sep">›</span>
             <RouterLink :to="lp(`/du-an/danh-muc/${project.categorySlug}`)">{{ project.categoryName }}</RouterLink>
           </template>
-          <span class="sep">›</span>
-          <span>{{ field(project, 'title') }}</span>
+          <span class="sep breadcrumb__current-sep">›</span>
+          <span class="breadcrumb__current">{{ field(project, 'title') }}</span>
         </nav>
 
         <span class="eyebrow">{{ project.categoryName || t('navProjects') }}</span>
@@ -20,7 +20,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section project-detail-sec">
       <div class="container">
         <div class="gallery-stage">
           <div
@@ -629,6 +629,20 @@ watchEffect(() => {
 @media (max-width: 960px) {
   .detail-layout {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .project-detail-sec {
+    padding-top: 18px;
+  }
+  .gallery-stage {
+    margin-bottom: 20px;
+  }
+  .specs-strip {
+    padding: 16px;
+    gap: 12px;
+    margin-bottom: 26px;
   }
 }
 

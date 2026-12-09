@@ -2,7 +2,7 @@
   <div v-if="product">
     <section class="product-top">
       <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
+        <nav class="breadcrumb breadcrumb--detail" aria-label="Breadcrumb">
           <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
           <span class="sep">›</span>
           <RouterLink :to="lp('/san-pham')">{{ t('navProducts') }}</RouterLink>
@@ -10,8 +10,8 @@
             <span class="sep">›</span>
             <RouterLink :to="lp(`/san-pham/danh-muc/${product.categorySlug}`)">{{ product.categoryName }}</RouterLink>
           </template>
-          <span class="sep">›</span>
-          <span>{{ field(product, 'name') }}</span>
+          <span class="sep breadcrumb__current-sep">›</span>
+          <span class="breadcrumb__current">{{ field(product, 'name') }}</span>
         </nav>
 
         <div class="product-hero-grid">
@@ -415,10 +415,44 @@ watchEffect(() => {
 @media (max-width: 900px) {
   .product-hero-grid {
     grid-template-columns: 1fr;
+    gap: 24px;
   }
   .specs-list > div {
     grid-template-columns: 1fr;
     gap: 3px;
+  }
+}
+
+@media (max-width: 720px) {
+  .product-top {
+    padding: calc(var(--header-h) + 12px) 0 26px;
+  }
+  .product-hero-grid {
+    gap: 18px;
+  }
+  .product-badges {
+    margin-bottom: 8px;
+  }
+  .product-info h1 {
+    font-size: clamp(1.4rem, 5.4vw, 1.76rem);
+    line-height: 1.24;
+    margin-bottom: 8px;
+  }
+  .product-price {
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+  }
+  .product-summary {
+    font-size: 0.87rem;
+    line-height: 1.55;
+    margin-bottom: 16px;
+  }
+  .specs-list {
+    margin-bottom: 18px;
+  }
+  .thumb-btn {
+    width: 80px;
+    height: 58px;
   }
 }
 </style>

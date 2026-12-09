@@ -3,7 +3,7 @@
     <article class="blog-article">
       <header class="blog-header">
         <div class="container blog-narrow">
-          <nav class="breadcrumb" aria-label="Breadcrumb">
+          <nav class="breadcrumb breadcrumb--detail" aria-label="Breadcrumb">
             <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
             <span class="sep">›</span>
             <RouterLink :to="lp('/blog')">{{ t('navBlog') }}</RouterLink>
@@ -11,8 +11,8 @@
               <span class="sep">›</span>
               <RouterLink :to="lp(`/blog/danh-muc/${post.Category_Slug}`)">{{ post.Category_Name }}</RouterLink>
             </template>
-            <span class="sep">›</span>
-            <span>{{ locTitle }}</span>
+            <span class="sep breadcrumb__current-sep">›</span>
+            <span class="breadcrumb__current">{{ locTitle }}</span>
           </nav>
 
           <RouterLink
@@ -675,6 +675,33 @@ watchEffect(() => {
   margin: 0;
   font-size: 0.9rem;
   color: var(--ink-muted);
+}
+
+@media (max-width: 720px) {
+  .blog-header {
+    padding: calc(var(--header-h) + 12px) 0 18px;
+  }
+  .cat-pill {
+    padding: 3px 9px;
+    font-size: 0.66rem;
+    margin-bottom: 8px;
+  }
+  .article-h1 {
+    font-size: clamp(1.4rem, 5.4vw, 1.8rem);
+    line-height: 1.24;
+    margin-bottom: 10px;
+  }
+  .article-meta {
+    gap: 6px 14px;
+    font-size: 0.78rem;
+  }
+  .blog-body-wrap {
+    padding-top: 18px;
+    padding-bottom: 44px;
+  }
+  .article-cover {
+    margin-bottom: 20px;
+  }
 }
 
 @media (max-width: 600px) {
