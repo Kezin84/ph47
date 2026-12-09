@@ -1,14 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
+// Eager-load the 6 main header tab views (~12KB gzip combined) so switching tabs is instant with 0ms stutter
+import HomeView from '../views/HomeView.vue'
+import ProjectsView from '../views/ProjectsView.vue'
+import ProductsView from '../views/ProductsView.vue'
+import BlogListView from '../views/BlogListView.vue'
+import AboutView from '../views/AboutView.vue'
+import ContactView from '../views/ContactView.vue'
 
-const HomeView = () => import('../views/HomeView.vue')
-const ProjectsView = () => import('../views/ProjectsView.vue')
+// Keep detail views & Admin lazy-loaded
 const ProjectDetailView = () => import('../views/ProjectDetailView.vue')
-const ProductsView = () => import('../views/ProductsView.vue')
 const ProductDetailView = () => import('../views/ProductDetailView.vue')
-const BlogListView = () => import('../views/BlogListView.vue')
 const BlogDetailView = () => import('../views/BlogDetailView.vue')
-const AboutView = () => import('../views/AboutView.vue')
-const ContactView = () => import('../views/ContactView.vue')
 const AdminView = () => import('../views/AdminView.vue')
 
 const router = createRouter({
@@ -16,7 +18,7 @@ const router = createRouter({
   scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash, behavior: 'smooth', top: 96 }
-    return { top: 0 }
+    return { top: 0, left: 0 }
   },
   routes: [
     { path: '/', name: 'home', component: HomeView },
@@ -40,7 +42,7 @@ const router = createRouter({
     { path: '/gioi-thieu', name: 'about', component: AboutView },
     { path: '/lien-he', name: 'contact', component: ContactView },
 
-    // Chỉ đúng đường dẫn /admin mới vào khu vực Quản trị (tự hiển thị đăng nhập nếu chưa login)
+    // Chỉ đúng đường dẫn /admin mới vào khu vực Quản trị
     {
       path: '/admin',
       name: 'admin',

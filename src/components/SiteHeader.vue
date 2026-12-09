@@ -103,10 +103,9 @@ onUnmounted(() => {
   right: 0;
   z-index: 60;
   height: var(--header-h);
-  background: rgba(244, 240, 232, 0.9);
-  backdrop-filter: blur(18px) saturate(135%);
+  background: rgba(244, 240, 232, 0.96);
   border-bottom: 1px solid rgba(184, 142, 92, 0.24);
-  transition: background 0.36s ease, border-color 0.36s ease, box-shadow 0.36s ease;
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .site-header.is-transparent {

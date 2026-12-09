@@ -512,8 +512,7 @@ watchEffect(() => {
 .metrics-bar {
   position: relative;
   z-index: 1;
-  background: rgba(250, 247, 242, 0.88);
-  backdrop-filter: blur(10px);
+  background: rgba(250, 247, 242, 0.92);
   border-top: 1px solid rgba(184, 142, 92, 0.35);
   border-bottom: 1px solid var(--border);
   padding: 42px 0;
@@ -581,8 +580,7 @@ watchEffect(() => {
 
 .home-sec-cream :deep(.arch-card),
 .home-sec-greige :deep(.arch-card) {
-  background: rgba(250, 247, 242, 0.93);
-  backdrop-filter: blur(8px);
+  background: rgba(250, 247, 242, 0.96);
 }
 
 .metrics-grid {
@@ -628,8 +626,7 @@ watchEffect(() => {
 
 .process-card {
   padding: 34px 26px;
-  background: rgba(13, 22, 34, 0.64);
-  backdrop-filter: blur(12px);
+  background: rgba(13, 22, 34, 0.78);
   border: 1px solid var(--border-dark);
   border-top: 2px solid rgba(212, 176, 130, 0.55);
   border-radius: var(--radius-sm);
@@ -667,8 +664,7 @@ watchEffect(() => {
 .cta-band {
   position: relative;
   z-index: 1;
-  background: rgba(236, 231, 223, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(234, 228, 218, 0.84);
   border-top: 1px solid var(--border);
   padding: 68px 0;
 }
