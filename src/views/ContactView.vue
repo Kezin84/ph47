@@ -111,11 +111,11 @@
                 <div class="two-col">
                   <div class="field" data-cms-field="contactPage.serviceOptions">
                     <label>{{ t('fieldService') }}</label>
-                    <select v-model="form.service">
-                      <option v-for="(opt, idx) in serviceOptions" :key="idx" :value="opt">
-                        {{ opt }}
-                      </option>
-                    </select>
+                    <ArchSelect
+                      v-model="form.service"
+                      :options="serviceOptions"
+                      :aria-label="t('fieldService')"
+                    />
                   </div>
                   <div class="field">
                     <label>{{ t('fieldArea') }}</label>
@@ -183,6 +183,7 @@ import { reactive, ref, computed, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Phone, Mail, MapPin, Clock, CheckCircle2, ExternalLink, ArrowUpRight } from 'lucide-vue-next'
 import SocialPlatformIcon from '../components/SocialPlatformIcon.vue'
+import ArchSelect from '../components/ArchSelect.vue'
 import { useSiteStore, submitLead } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'

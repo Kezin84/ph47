@@ -128,19 +128,27 @@
                   <div class="field" style="margin-bottom: 12px">
                     <label>{{ ui.birthDateLabel }}</label>
                     <div class="dob-triple">
-                      <select v-model.number="p1.day" :aria-label="ui.dayLabel">
-                        <option v-for="d in p1DaysCount" :key="`p1d-${d}`" :value="d">
-                          {{ ui.dayPrefix }} {{ String(d).padStart(2, '0') }}
-                        </option>
-                      </select>
-                      <select v-model.number="p1.month" :aria-label="ui.monthLabel">
-                        <option v-for="m in 12" :key="`p1m-${m}`" :value="m">
-                          {{ ui.monthPrefix }} {{ String(m).padStart(2, '0') }}
-                        </option>
-                      </select>
-                      <select v-model.number="p1.year" :aria-label="ui.yearLabel">
-                        <option v-for="y in yearOptions" :key="`p1y-${y}`" :value="y">{{ y }}</option>
-                      </select>
+                      <ArchSelect
+                        v-model="p1.day"
+                        :options="p1DaySelectOptions"
+                        :aria-label="ui.dayLabel"
+                        variant="segmented"
+                        :min-menu-width="150"
+                      />
+                      <ArchSelect
+                        v-model="p1.month"
+                        :options="monthSelectOptions"
+                        :aria-label="ui.monthLabel"
+                        variant="segmented"
+                        :min-menu-width="156"
+                      />
+                      <ArchSelect
+                        v-model="p1.year"
+                        :options="birthYearSelectOptions"
+                        :aria-label="ui.yearLabel"
+                        variant="segmented"
+                        :min-menu-width="120"
+                      />
                     </div>
                   </div>
 
@@ -173,19 +181,27 @@
                   <div class="field" style="margin-bottom: 12px">
                     <label>{{ ui.birthDateLabel }}</label>
                     <div class="dob-triple">
-                      <select v-model.number="p2.day" :aria-label="ui.dayLabel">
-                        <option v-for="d in p2DaysCount" :key="`p2d-${d}`" :value="d">
-                          {{ ui.dayPrefix }} {{ String(d).padStart(2, '0') }}
-                        </option>
-                      </select>
-                      <select v-model.number="p2.month" :aria-label="ui.monthLabel">
-                        <option v-for="m in 12" :key="`p2m-${m}`" :value="m">
-                          {{ ui.monthPrefix }} {{ String(m).padStart(2, '0') }}
-                        </option>
-                      </select>
-                      <select v-model.number="p2.year" :aria-label="ui.yearLabel">
-                        <option v-for="y in yearOptions" :key="`p2y-${y}`" :value="y">{{ y }}</option>
-                      </select>
+                      <ArchSelect
+                        v-model="p2.day"
+                        :options="p2DaySelectOptions"
+                        :aria-label="ui.dayLabel"
+                        variant="segmented"
+                        :min-menu-width="150"
+                      />
+                      <ArchSelect
+                        v-model="p2.month"
+                        :options="monthSelectOptions"
+                        :aria-label="ui.monthLabel"
+                        variant="segmented"
+                        :min-menu-width="156"
+                      />
+                      <ArchSelect
+                        v-model="p2.year"
+                        :options="birthYearSelectOptions"
+                        :aria-label="ui.yearLabel"
+                        variant="segmented"
+                        :min-menu-width="120"
+                      />
                     </div>
                   </div>
 
@@ -291,15 +307,20 @@
                     {{ activeYearInputLabel }}
                   </label>
                   <div class="plan-pair">
-                    <select v-model.number="buildMonth" :aria-label="ui.monthLabel">
-                      <option :value="0">{{ ui.allYearOpt }}</option>
-                      <option v-for="m in 12" :key="`bm-${m}`" :value="m">
-                        {{ ui.monthPrefix }} {{ String(m).padStart(2, '0') }}
-                      </option>
-                    </select>
-                    <select v-model.number="buildYear" :aria-label="ui.yearLabel">
-                      <option v-for="y in buildYearOptions" :key="`by-${y}`" :value="y">{{ y }}</option>
-                    </select>
+                    <ArchSelect
+                      v-model="buildMonth"
+                      :options="planMonthSelectOptions"
+                      :aria-label="ui.monthLabel"
+                      variant="segmented"
+                      :min-menu-width="214"
+                    />
+                    <ArchSelect
+                      v-model="buildYear"
+                      :options="buildYearSelectOptions"
+                      :aria-label="ui.yearLabel"
+                      variant="segmented"
+                      :min-menu-width="116"
+                    />
                   </div>
                 </div>
               </div>
@@ -499,12 +520,11 @@
               <div v-if="propertyType === 'house'" class="fs-dir-selector-bar">
                 <div class="field" style="margin-bottom: 0; flex: 1; min-width: 240px">
                   <label>{{ ui.selectHouseDoorDir }}</label>
-                  <select v-model="selectedHouseDir">
-                    <option value="">{{ ui.autoBestDir }} ({{ primaryRecommendedDir.dirLabel }})</option>
-                    <option v-for="d in DIRECTIONS" :key="`hd-${d.key}`" :value="d.key">
-                      {{ getDirectionLabel(d.key, lang) }}
-                    </option>
-                  </select>
+                  <ArchSelect
+                    v-model="selectedHouseDir"
+                    :options="houseDirSelectOptions"
+                    :aria-label="ui.selectHouseDoorDir"
+                  />
                 </div>
                 <div class="fs-dir-quick-pills">
                   <button
@@ -524,21 +544,19 @@
               <div v-else class="fs-apt-selector-grid">
                 <div class="field" style="margin-bottom: 0">
                   <label>{{ ui.aptBalconyDir }}</label>
-                  <select v-model="aptBalconyDir">
-                    <option value="">{{ ui.autoBestDir }} ({{ primaryRecommendedDir.dirLabel }})</option>
-                    <option v-for="d in DIRECTIONS" :key="`ab-${d.key}`" :value="d.key">
-                      {{ getDirectionLabel(d.key, lang) }}
-                    </option>
-                  </select>
+                  <ArchSelect
+                    v-model="aptBalconyDir"
+                    :options="houseDirSelectOptions"
+                    :aria-label="ui.aptBalconyDir"
+                  />
                 </div>
                 <div class="field" style="margin-bottom: 0">
                   <label>{{ ui.aptDoorDir }}</label>
-                  <select v-model="aptDoorDir">
-                    <option value="">{{ ui.aptDoorOptional }}</option>
-                    <option v-for="d in DIRECTIONS" :key="`ad-${d.key}`" :value="d.key">
-                      {{ getDirectionLabel(d.key, lang) }}
-                    </option>
-                  </select>
+                  <ArchSelect
+                    v-model="aptDoorDir"
+                    :options="aptDoorDirSelectOptions"
+                    :aria-label="ui.aptDoorDir"
+                  />
                 </div>
                 <div class="field" style="margin-bottom: 0">
                   <label>{{ ui.aptFloorLabel }}</label>
@@ -933,16 +951,14 @@
                     >
                       {{ ui.monthShortPrefix }}{{ String(bm.month).padStart(2, '0') }}
                     </button>
-                    <select
-                      v-model.number="buildMonth"
-                      class="fs-month-mini-select"
+                    <ArchSelect
+                      v-model="buildMonth"
+                      :options="miniMonthSelectOptions"
                       :aria-label="ui.monthLabel"
-                    >
-                      <option :value="0">{{ ui.allYearShort }}</option>
-                      <option v-for="m in 12" :key="`bm2-${m}`" :value="m">
-                        {{ ui.monthPrefix }} {{ String(m).padStart(2, '0') }}
-                      </option>
-                    </select>
+                      variant="mini"
+                      :min-menu-width="156"
+                      class="fs-month-mini-select"
+                    />
                   </div>
                 </div>
 
@@ -1071,6 +1087,7 @@ import {
   ArrowUpRight,
 } from 'lucide-vue-next'
 import FengShuiCompass from '../components/FengShuiCompass.vue'
+import ArchSelect from '../components/ArchSelect.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -1969,6 +1986,43 @@ const ui = computed(() => {
   return { ...FS_UI.en, ...(EXTRA_UI_OVERRIDES[lang.value] || {}) }
 })
 
+const p1DaySelectOptions = computed(() =>
+  Array.from({ length: p1DaysCount.value }, (_, i) => {
+    const d = i + 1
+    return { value: d, label: `${ui.value.dayPrefix} ${String(d).padStart(2, '0')}` }
+  }),
+)
+const p2DaySelectOptions = computed(() =>
+  Array.from({ length: p2DaysCount.value }, (_, i) => {
+    const d = i + 1
+    return { value: d, label: `${ui.value.dayPrefix} ${String(d).padStart(2, '0')}` }
+  }),
+)
+const monthSelectOptions = computed(() =>
+  Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1
+    return { value: m, label: `${ui.value.monthPrefix} ${String(m).padStart(2, '0')}` }
+  }),
+)
+const birthYearSelectOptions = yearOptions.map((y) => ({ value: y, label: String(y) }))
+const buildYearSelectOptions = buildYearOptions.map((y) => ({ value: y, label: String(y) }))
+const planMonthSelectOptions = computed(() => [
+  { value: 0, label: ui.value.allYearOpt },
+  ...monthSelectOptions.value,
+])
+const miniMonthSelectOptions = computed(() => [
+  { value: 0, label: ui.value.allYearShort },
+  ...monthSelectOptions.value,
+])
+const houseDirSelectOptions = computed(() => [
+  { value: '', label: `${ui.value.autoBestDir} (${primaryRecommendedDir.value.dirLabel})` },
+  ...DIRECTIONS.map((d) => ({ value: d.key, label: getDirectionLabel(d.key, lang.value) })),
+])
+const aptDoorDirSelectOptions = computed(() => [
+  { value: '', label: ui.value.aptDoorOptional },
+  ...DIRECTIONS.map((d) => ({ value: d.key, label: getDirectionLabel(d.key, lang.value) })),
+])
+
 const compassLabels = computed(() => ({
   viewCouple: ui.value.viewCouple,
   person1: ui.value.person1Short,
@@ -2457,32 +2511,14 @@ watchEffect(() => {
   border-color: var(--border-bronze);
 }
 
-.dob-triple:focus-within {
+.dob-triple:focus-within,
+.dob-triple:has(.is-open) {
   border-color: var(--bronze);
   box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.16);
 }
 
-.dob-triple select {
-  height: 100%;
-  min-height: 0;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background-color: transparent;
-  padding: 0 26px 0 11px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--navy);
-  background-position: right 9px center;
-  background-size: 13px 13px;
-}
-
-.dob-triple select + select {
-  border-left: 1px solid var(--border) !important;
-}
-
-.dob-triple select:hover {
-  background-color: var(--bg-cream);
+.dob-triple :deep(.arch-select + .arch-select) {
+  border-left: 1px solid var(--border);
 }
 
 .gender-toggle {
@@ -2589,28 +2625,14 @@ watchEffect(() => {
   border-color: var(--border-bronze);
 }
 
-.plan-pair:focus-within {
+.plan-pair:focus-within,
+.plan-pair:has(.is-open) {
   border-color: var(--bronze);
   box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.16);
 }
 
-.plan-pair select {
-  height: 100%;
-  min-height: 0;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background-color: transparent;
-  padding: 0 26px 0 11px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--navy);
-  min-width: 0;
-  background-position: right 8px center;
-}
-
-.plan-pair select + select {
-  border-left: 1px solid var(--border) !important;
+.plan-pair :deep(.arch-select + .arch-select) {
+  border-left: 1px solid var(--border);
 }
 
 .fs-prop-tabs {
@@ -3799,14 +3821,7 @@ watchEffect(() => {
 }
 
 .fs-month-mini-select {
-  height: 32px;
-  min-height: 32px;
-  width: auto;
-  padding: 0 28px 0 10px;
-  border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  background-position: right 9px center;
+  flex-shrink: 0;
 }
 
 .fs-month-result {
@@ -4031,10 +4046,11 @@ watchEffect(() => {
   .fs-submit-btn {
     width: 100%;
   }
-  .dob-triple select {
-    padding: 0 22px 0 8px;
-    font-size: 0.8rem;
-    background-position: right 6px center;
+  .dob-triple :deep(.arch-select__trigger),
+  .plan-pair :deep(.arch-select__trigger) {
+    padding: 0 7px 0 8px;
+    font-size: 0.79rem;
+    gap: 3px;
   }
 }
 </style>
