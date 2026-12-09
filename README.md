@@ -23,7 +23,13 @@ npm run dev
 Truy cập `http://localhost:5173` (và `/admin` để đăng nhập quản trị).  
 Lần đầu vào `/admin`, bấm nút **"Khởi tạo vào Firebase ngay"** để nạp sẵn bộ 4 Dự án, 6 Sản phẩm và 3 Bài Blog chuẩn 100/100 SEO vào Firebase RTDB.
 
-### 3. Deploy lên Cloudflare Workers (`*.workers.dev`)
+### 3. Cấu hình Secret Cloudinary trên Cloudflare & Deploy (`*.workers.dev`)
+1. Trong **Cloudflare Dashboard → Workers & Pages → `ph47-design` → Settings → Variables and Secrets → Add**:
+   - Chọn **Type: Secret**
+   - Variable name: `CLOUDINARY_API_SECRET`
+   - Value: *(API Secret Cloudinary của bạn — không commit lên GitHub công khai)*
+   *(Hoặc chạy 1 lần qua CLI: `npx wrangler secret put CLOUDINARY_API_SECRET`)*
+2. Deploy:
 ```bash
 npx wrangler login
 npm run deploy

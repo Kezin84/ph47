@@ -2,7 +2,7 @@
   <div class="uploader-box">
     <div class="uploader-head">
       <label class="uploader-label">{{ label }}</label>
-      <span class="uploader-hint">Tự động nén &amp; chuyển sang WebP siêu nhẹ (&lt;220KB)</span>
+      <span class="uploader-hint">Tự động nén WebP &amp; lưu lên Cloudinary CDN siêu nhanh</span>
     </div>
 
     <!-- Dropzone -->
@@ -163,8 +163,8 @@ async function processFiles(fileList) {
     emitList(next)
   } catch (err) {
     errorMsg.value =
-      'Lỗi tải ảnh lên Firebase RTDB: ' +
-      (err?.message || 'Kiểm tra quyền Database Rules & đăng nhập Admin.')
+      'Lỗi tải ảnh lên Cloudinary: ' +
+      (err?.message || 'Kiểm tra CLOUDINARY_API_SECRET trên Cloudflare & đăng nhập Admin.')
   } finally {
     uploading.value = false
     progressText.value = ''
@@ -214,8 +214,8 @@ async function removeAt(idx) {
   const target = items.value[idx]
   const next = items.value.filter((_, i) => i !== idx)
   emitList(next)
-  if (target?.url) {
-    await deleteUploadedMedia(target.url)
+  if (target?.url || target?.publicId) {
+    await deleteUploadedMedia(target.url, target.publicId)
   }
 }
 </script>

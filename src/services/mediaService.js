@@ -1,5 +1,5 @@
-import { ref as dbRef, set, remove } from 'firebase/database'
-import { db } from '../firebase.js'
+import { ref as dbRef, remove } from 'firebase/database'
+import { auth, db } from '../firebase.js'
 
 function loadImageElement(file) {
   return new Promise((resolve, reject) => {
@@ -40,12 +40,12 @@ function blobToDataUrl(blob) {
 }
 
 /**
- * Resize & compress any image file directly in browser to lightweight WebP
- * so pages maintain 95+ PageSpeed and work 100% on Firebase Spark RTDB + Edge Worker.
+ * Compresses any PNG/JPG/WebP image directly in browser to crisp lightweight WebP
+ * before sending to signed Cloudinary Upload API (keeps architecture photos crisp & ultra-fast).
  */
 export async function compressImageToWebP(
   file,
-  { maxWidth = 1440, maxHeight = 1440, initialQuality = 0.84, maxBytes = 220 * 1024 } = {},
+  { maxWidth = 1800, maxHeight = 1800, initialQuality = 0.86, maxBytes = 420 * 1024 } = {},
 ) {
   const img = await loadImageElement(file)
   let { naturalWidth: w, naturalHeight: h } = img
@@ -67,27 +67,14 @@ export async function compressImageToWebP(
   let quality = initialQuality
   let blob = await canvasToBlob(canvas, 'image/webp', quality)
 
-  while (blob.size > maxBytes && quality > 0.54) {
-    quality = Number((quality - 0.08).toFixed(2))
+  while (blob.size > maxBytes && quality > 0.62) {
+    quality = Number((quality - 0.06).toFixed(2))
     blob = await canvasToBlob(canvas, 'image/webp', quality)
   }
 
-  // If still oversized (ultra-high-res noisy render), scale down slightly more
-  if (blob.size > maxBytes * 1.4 && w > 1080) {
-    const scale2 = 1080 / w
-    canvas.width = Math.round(w * scale2)
-    canvas.height = Math.round(h * scale2)
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    blob = await canvasToBlob(canvas, 'image/webp', 0.78)
-    w = canvas.width
-    h = canvas.height
-  }
-
   const dataUrl = await blobToDataUrl(blob)
-  const rawBase64 = dataUrl.replace(/^data:[^;]+;base64,/, '')
 
   return {
-    base64: rawBase64,
     dataUrl,
     mime: 'image/webp',
     width: w,
@@ -98,44 +85,75 @@ export async function compressImageToWebP(
 }
 
 /**
- * Compresses file -> stores under Firebase RTDB `/media/{mediaId}`
- * Returns clean cacheable HTTPS path `/media/{mediaId}.webp` served by
- * Cloudflare Edge Worker (production) & Vite dev middleware (local).
+ * Compresses image to WebP -> uploads via authenticated Cloudflare Worker (/api/upload-image)
+ * -> Cloudinary CDN (`engdwmki`) with `f_auto,q_auto:good,w_1600,c_limit`.
  */
 export async function uploadWebPImage(file, { folder = 'general', alt = '' } = {}) {
-  const compressed = await compressImageToWebP(file)
-  const rand = Math.random().toString(36).slice(2, 7)
-  const id = `img-${Date.now().toString(36)}-${rand}`
+  const user = auth.currentUser
+  if (!user) throw new Error('Vui lòng đăng nhập Admin để tải ảnh lên Cloudinary.')
+  const idToken = await user.getIdToken()
 
-  await set(dbRef(db, `media/${id}`), {
-    id,
-    folder,
-    alt: String(alt || '').trim(),
-    mime: compressed.mime,
-    width: compressed.width,
-    height: compressed.height,
-    sizeBytes: compressed.sizeBytes,
-    base64: compressed.base64,
-    createdAt: Date.now(),
+  const compressed = await compressImageToWebP(file)
+
+  const resp = await fetch('/api/upload-image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      dataUrl: compressed.dataUrl,
+      folder,
+    }),
   })
 
+  const data = await resp.json().catch(() => ({}))
+  if (!resp.ok || !data.url) {
+    throw new Error(data?.error || 'Không thể tải ảnh lên Cloudinary.')
+  }
+
   return {
-    id,
-    url: `/media/${id}.webp`,
+    id: data.publicId || `cld-${Date.now().toString(36)}`,
+    publicId: data.publicId || '',
+    url: data.url,
     alt: String(alt || '').trim(),
-    width: compressed.width,
-    height: compressed.height,
-    sizeBytes: compressed.sizeBytes,
+    width: data.width || compressed.width,
+    height: data.height || compressed.height,
+    sizeBytes: data.sizeBytes || compressed.sizeBytes,
     originalBytes: compressed.originalBytes,
   }
 }
 
-export async function deleteUploadedMedia(url = '') {
-  const match = String(url || '').match(/\/media\/([a-zA-Z0-9_-]+)\.webp$/i)
-  if (!match) return
-  try {
-    await remove(dbRef(db, `media/${match[1]}`))
-  } catch {
-    // Non-fatal cleanup error
+export async function deleteUploadedMedia(url = '', publicId = '') {
+  const cleanUrl = String(url || '').trim()
+
+  // 1. Delete Cloudinary asset via signed Worker API
+  if (publicId || cleanUrl.includes('res.cloudinary.com')) {
+    try {
+      const user = auth.currentUser
+      if (!user) return
+      const idToken = await user.getIdToken()
+      await fetch('/api/delete-image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ url: cleanUrl, publicId }),
+      })
+    } catch {
+      // Non-fatal cleanup error
+    }
+    return
+  }
+
+  // 2. Backwards-compatible cleanup for legacy RTDB /media/:id.webp
+  const match = cleanUrl.match(/\/media\/([a-zA-Z0-9_-]+)\.webp$/i)
+  if (match) {
+    try {
+      await remove(dbRef(db, `media/${match[1]}`))
+    } catch {
+      // ignore
+    }
   }
 }

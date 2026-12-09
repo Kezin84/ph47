@@ -1,5 +1,11 @@
 import { DEFAULT_SITE_SETTINGS, FIREBASE_RTDB_URL } from '../shared/siteDefaults.js'
 import {
+  signCloudinaryParams,
+  buildOptimizedCloudinaryUrl,
+  extractCloudinaryPublicId,
+  verifyFirebaseAdminToken,
+} from '../shared/cloudinarySign.js'
+import {
   SEED_PROJECT_CATEGORIES,
   SEED_PRODUCT_CATEGORIES,
   SEED_PROJECTS,
@@ -614,10 +620,143 @@ function resolveRouteSeo(pathname, data, origin) {
   }
 }
 
+function jsonResp(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  })
+}
+
+async function handleCloudinaryUpload(request, env) {
+  if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
+
+  const cloudName = String(env?.CLOUDINARY_CLOUD_NAME || '').trim()
+  const apiKey = String(env?.CLOUDINARY_API_KEY || '').trim()
+  const apiSecret = String(env?.CLOUDINARY_API_SECRET || '').trim()
+  const firebaseApiKey = String(env?.FIREBASE_API_KEY || '').trim()
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    return jsonResp(
+      {
+        code: 'CLOUDINARY_NOT_CONFIGURED',
+        error:
+          'Chưa cấu hình Secret CLOUDINARY_API_SECRET trên Cloudflare Workers (Settings → Variables and Secrets → Add Secret).',
+      },
+      503,
+    )
+  }
+
+  const adminUser = await verifyFirebaseAdminToken(
+    request.headers.get('Authorization'),
+    firebaseApiKey,
+  )
+  if (!adminUser) {
+    return jsonResp({ error: 'Phiên đăng nhập Admin không hợp lệ hoặc đã hết hạn.' }, 401)
+  }
+
+  let body
+  try {
+    body = await request.json()
+  } catch {
+    return jsonResp({ error: 'Payload không hợp lệ.' }, 400)
+  }
+
+  const dataUrl = String(body?.dataUrl || '').trim()
+  if (!/^data:image\/[a-z0-9.+-]+;base64,/i.test(dataUrl)) {
+    return jsonResp({ error: 'Dữ liệu ảnh không hợp lệ.' }, 400)
+  }
+
+  const rawFolder = String(body?.folder || 'uploads').replace(/[^a-z0-9/_-]/gi, '') || 'uploads'
+  const folder = `ph47/${rawFolder}`
+  const timestamp = String(Math.floor(Date.now() / 1000))
+
+  const signedParams = { folder, timestamp }
+  const signature = await signCloudinaryParams(signedParams, apiSecret)
+
+  const form = new FormData()
+  form.append('file', dataUrl)
+  form.append('api_key', apiKey)
+  form.append('timestamp', timestamp)
+  form.append('folder', folder)
+  form.append('signature', signature)
+
+  const uploadResp = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+    method: 'POST',
+    body: form,
+  })
+  const uploadJson = await uploadResp.json().catch(() => ({}))
+  if (!uploadResp.ok || !uploadJson.secure_url) {
+    return jsonResp(
+      { error: uploadJson?.error?.message || 'Cloudinary từ chối tải ảnh lên.' },
+      uploadResp.status || 502,
+    )
+  }
+
+  return jsonResp({
+    url: buildOptimizedCloudinaryUrl(uploadJson.secure_url),
+    rawUrl: uploadJson.secure_url,
+    publicId: uploadJson.public_id,
+    width: uploadJson.width,
+    height: uploadJson.height,
+    sizeBytes: uploadJson.bytes,
+    format: uploadJson.format,
+  })
+}
+
+async function handleCloudinaryDelete(request, env) {
+  if (request.method !== 'POST') return jsonResp({ error: 'Method Not Allowed' }, 405)
+
+  const cloudName = String(env?.CLOUDINARY_CLOUD_NAME || '').trim()
+  const apiKey = String(env?.CLOUDINARY_API_KEY || '').trim()
+  const apiSecret = String(env?.CLOUDINARY_API_SECRET || '').trim()
+  const firebaseApiKey = String(env?.FIREBASE_API_KEY || '').trim()
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    return jsonResp({ ok: false, skipped: true }, 200)
+  }
+
+  const adminUser = await verifyFirebaseAdminToken(
+    request.headers.get('Authorization'),
+    firebaseApiKey,
+  )
+  if (!adminUser) return jsonResp({ error: 'Unauthorized' }, 401)
+
+  const body = await request.json().catch(() => ({}))
+  const publicId = String(body?.publicId || extractCloudinaryPublicId(body?.url || '')).trim()
+  if (!publicId) return jsonResp({ ok: true, skipped: true })
+
+  const timestamp = String(Math.floor(Date.now() / 1000))
+  const signature = await signCloudinaryParams({ public_id: publicId, timestamp }, apiSecret)
+
+  const form = new FormData()
+  form.append('public_id', publicId)
+  form.append('api_key', apiKey)
+  form.append('timestamp', timestamp)
+  form.append('signature', signature)
+
+  const resp = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`, {
+    method: 'POST',
+    body: form,
+  })
+  const data = await resp.json().catch(() => ({}))
+  return jsonResp({ ok: resp.ok, result: data?.result || 'done' })
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const pathname = url.pathname
+
+    // 0. Authenticated Admin Media API (Signed Cloudinary Upload & Delete)
+    if (pathname === '/api/upload-image') {
+      return handleCloudinaryUpload(request, env)
+    }
+    if (pathname === '/api/delete-image') {
+      return handleCloudinaryDelete(request, env)
+    }
 
     // 1. Static asset direct passthrough
     if (

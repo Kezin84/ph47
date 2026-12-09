@@ -3,5 +3,9 @@ dist
 .wrangler
 .tmp-seed-posts.json
 yarn.lock
+.env
+.env.local
+.env.*.local
+.dev.vars
 .DS_Store
 *.log

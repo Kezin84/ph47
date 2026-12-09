@@ -13,3 +13,9 @@ html_handling = "none"
 # Để trống sẽ tự động nhận diện origin thực tế (VD: https://ph47-design.<subdomain>.workers.dev)
 SITE_ORIGIN = ""
 FIREBASE_RTDB_URL = "https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app"
+FIREBASE_API_KEY = "AIzaSyBZSvi_zAKzUuMSvGWz9093s7_77V5HTfk"
+CLOUDINARY_CLOUD_NAME = "engdwmki"
+CLOUDINARY_API_KEY = "891225366921629"
+# Lưu ý bảo mật: KHÔNG đặt CLOUDINARY_API_SECRET trong file này!
+# Thêm CLOUDINARY_API_SECRET vào Cloudflare Dashboard -> Settings -> Variables and Secrets (type: Secret)
+# hoặc chạy: npx wrangler secret put CLOUDINARY_API_SECRET
