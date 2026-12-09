@@ -21,27 +21,12 @@
 
     <section class="section">
       <div class="container">
-        <div class="filter-bar">
-          <div class="pill-group">
-            <RouterLink :to="lp('/san-pham')" class="pill" :class="{ 'is-active': !categorySlug }">
-              {{ t('allLabel') }} ({{ allPublished.length }})
-            </RouterLink>
-            <RouterLink
-              v-for="cat in store.productCategories"
-              :key="cat.id"
-              :to="lp(`/san-pham/danh-muc/${cat.slug}`)"
-              class="pill"
-              :class="{ 'is-active': categorySlug === cat.slug }"
-            >
-              {{ field(cat, 'name') }}
-            </RouterLink>
-          </div>
-
-          <div class="search-box">
-            <Search :size="16" class="search-icon" />
-            <input v-model="query" type="search" :placeholder="t('searchProducts')" />
-          </div>
-        </div>
+        <CategoryFilterBar
+          :items="categoryItems"
+          :active-key="categorySlug || 'all'"
+          v-model:search-query="query"
+          :search-placeholder="t('searchProducts')"
+        />
 
         <div v-if="filtered.length" class="grid-3">
           <article
@@ -85,7 +70,8 @@
 <script setup>
 import { ref, computed, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Search, ArrowRight } from 'lucide-vue-next'
+import { ArrowRight } from 'lucide-vue-next'
+import CategoryFilterBar from '../components/CategoryFilterBar.vue'
 import { useSiteStore } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -105,6 +91,21 @@ const activeCategory = computed(
 const allPublished = computed(() =>
   store.products.filter((p) => p.status !== 'draft' && p.status !== 'hidden'),
 )
+
+const categoryItems = computed(() => [
+  {
+    key: 'all',
+    label: t('allLabel'),
+    count: allPublished.value.length,
+    to: lp('/san-pham'),
+  },
+  ...store.productCategories.map((cat) => ({
+    key: cat.slug,
+    label: field(cat, 'name'),
+    count: allPublished.value.filter((p) => p.categorySlug === cat.slug).length,
+    to: lp(`/san-pham/danh-muc/${cat.slug}`),
+  })),
+])
 
 const filtered = computed(() => {
   const q = normalizeVi(query.value)

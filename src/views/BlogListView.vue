@@ -21,27 +21,12 @@
 
     <section class="section">
       <div class="container">
-        <div class="filter-bar">
-          <div class="pill-group">
-            <RouterLink :to="lp('/blog')" class="pill" :class="{ 'is-active': !categorySlug }">
-              {{ t('allLabel') }} ({{ publishedPosts.length }})
-            </RouterLink>
-            <RouterLink
-              v-for="cat in store.blogCategories"
-              :key="cat.ID"
-              :to="lp(`/blog/danh-muc/${cat.Slug}`)"
-              class="pill"
-              :class="{ 'is-active': categorySlug === cat.Slug }"
-            >
-              {{ cat.Name }}
-            </RouterLink>
-          </div>
-
-          <div class="search-box">
-            <Search :size="16" class="search-icon" />
-            <input v-model="query" type="search" :placeholder="t('searchBlog')" />
-          </div>
-        </div>
+        <CategoryFilterBar
+          :items="categoryItems"
+          :active-key="categorySlug || 'all'"
+          v-model:search-query="query"
+          :search-placeholder="t('searchBlog')"
+        />
 
         <div v-if="filteredPosts.length" class="grid-3">
           <article
@@ -94,7 +79,8 @@
 <script setup>
 import { ref, computed, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Search, ArrowRight } from 'lucide-vue-next'
+import { ArrowRight } from 'lucide-vue-next'
+import CategoryFilterBar from '../components/CategoryFilterBar.vue'
 import { useSiteStore } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -119,6 +105,21 @@ const activeCategory = computed(
 const publishedPosts = computed(() =>
   store.blogPosts.filter((p) => p.Status === 'published'),
 )
+
+const categoryItems = computed(() => [
+  {
+    key: 'all',
+    label: t('allLabel'),
+    count: publishedPosts.value.length,
+    to: lp('/blog'),
+  },
+  ...store.blogCategories.map((cat) => ({
+    key: cat.Slug,
+    label: cat.Name,
+    count: publishedPosts.value.filter((p) => p.Category_Slug === cat.Slug).length,
+    to: lp(`/blog/danh-muc/${cat.Slug}`),
+  })),
+])
 
 const filteredPosts = computed(() => {
   const q = normalizeVi(query.value)

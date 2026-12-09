@@ -85,26 +85,13 @@
             </RouterLink>
           </div>
 
-          <div class="pill-group" style="margin-bottom: 30px" v-reveal="60">
-            <button
-              type="button"
-              class="pill"
-              :class="{ 'is-active': activeProjectCat === 'all' }"
-              @click="activeProjectCat = 'all'"
-            >
-              {{ t('allLabel') }}
-            </button>
-            <button
-              v-for="cat in store.projectCategories"
-              :key="cat.id"
-              type="button"
-              class="pill"
-              :class="{ 'is-active': activeProjectCat === cat.slug }"
-              @click="activeProjectCat = cat.slug"
-            >
-              {{ field(cat, 'name') }}
-            </button>
-          </div>
+          <CategoryFilterBar
+            :items="homeProjectCatItems"
+            :active-key="activeProjectCat"
+            :searchable="false"
+            v-reveal="60"
+            @select="activeProjectCat = $event"
+          />
 
           <div class="grid-2">
             <article
@@ -458,6 +445,7 @@ import { RouterLink } from 'vue-router'
 import { ArrowRight, ArrowUpRight, Phone, Check } from 'lucide-vue-next'
 import ThreeArchCanvas from '../components/ThreeArchCanvas.vue'
 import CountUpValue from '../components/CountUpValue.vue'
+import CategoryFilterBar from '../components/CategoryFilterBar.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -619,6 +607,19 @@ function openEstimatorConsult() {
 const publishedProjects = computed(() =>
   store.projects.filter((p) => p.status !== 'draft' && p.status !== 'hidden'),
 )
+
+const homeProjectCatItems = computed(() => [
+  {
+    key: 'all',
+    label: t('allLabel'),
+    count: publishedProjects.value.length,
+  },
+  ...store.projectCategories.map((cat) => ({
+    key: cat.slug,
+    label: field(cat, 'name'),
+    count: publishedProjects.value.filter((p) => p.categorySlug === cat.slug).length,
+  })),
+])
 
 const filteredProjects = computed(() => {
   const limit = Number(home.value?.projectsLimit) > 0 ? Number(home.value.projectsLimit) : 6
