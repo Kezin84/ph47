@@ -288,9 +288,17 @@
                   <label class="fs-sub-label" style="margin-bottom: 3px">
                     {{ activeYearInputLabel }}
                   </label>
-                  <select v-model.number="buildYear" class="fs-year-select">
-                    <option v-for="y in buildYearOptions" :key="`by-${y}`" :value="y">{{ y }}</option>
-                  </select>
+                  <div class="plan-pair">
+                    <select v-model.number="buildMonth" :aria-label="ui.monthLabel">
+                      <option :value="0">{{ ui.allYearOpt }}</option>
+                      <option v-for="m in 12" :key="`bm-${m}`" :value="m">
+                        {{ ui.monthPrefix }} {{ String(m).padStart(2, '0') }}
+                      </option>
+                    </select>
+                    <select v-model.number="buildYear" :aria-label="ui.yearLabel">
+                      <option v-for="y in buildYearOptions" :key="`by-${y}`" :value="y">{{ y }}</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -903,6 +911,55 @@
                 <CheckCircle2 :size="16" />
                 <span>{{ coupleYearAdvice }}</span>
               </p>
+
+              <!-- Planned Month Evaluation & Best Months in Year -->
+              <div class="fs-month-panel">
+                <div class="fs-month-head">
+                  <div class="fs-month-title">
+                    <Calendar :size="15" />
+                    <strong>{{ ui.monthEvalTitle }} ({{ safeBuildYear }})</strong>
+                  </div>
+                  <div class="fs-month-picks">
+                    <span>{{ ui.bestMonthsLabel }}:</span>
+                    <button
+                      v-for="bm in bestMonthsInYear"
+                      :key="`bestm-${bm.month}`"
+                      type="button"
+                      class="fs-year-pill"
+                      :class="{ 'is-active': buildMonth === bm.month }"
+                      @click="buildMonth = bm.month"
+                    >
+                      {{ ui.monthShortPrefix }}{{ String(bm.month).padStart(2, '0') }}
+                    </button>
+                    <select
+                      v-model.number="buildMonth"
+                      class="fs-month-mini-select"
+                      :aria-label="ui.monthLabel"
+                    >
+                      <option :value="0">{{ ui.allYearShort }}</option>
+                      <option v-for="m in 12" :key="`bm2-${m}`" :value="m">
+                        {{ ui.monthPrefix }} {{ String(m).padStart(2, '0') }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div v-if="monthEval" class="fs-month-result" :class="`is-${monthEval.tone}`">
+                  <div class="fs-month-result__top">
+                    <strong>{{ monthEval.monthHeading }}</strong>
+                    <span class="badge" :class="monthEval.good ? 'badge--ok' : 'badge--warn'">
+                      {{ monthEval.relationLabel }}
+                    </span>
+                  </div>
+                  <p class="fs-month-tip">{{ monthEval.practicalTip }}</p>
+                </div>
+                <p v-else class="fs-month-hint">
+                  {{ ui.monthEmptyHint }}
+                  <strong>
+                    {{ bestMonthsInYear.map((b) => `${ui.monthPrefix} ${String(b.month).padStart(2, '0')}`).join(', ') }}
+                  </strong>.
+                </p>
+              </div>
             </div>
 
             <!-- 3.5 High-Conversion Consultation CTA -->
@@ -1004,6 +1061,7 @@ import {
   Building2,
   Hammer,
   Armchair,
+  Calendar,
   Star,
   CheckCircle2,
   Sparkles,
@@ -1033,6 +1091,8 @@ import {
   evaluateFloorElement,
   evaluateOverallVerdict,
   evaluateBuildYear,
+  evaluateBuildMonth,
+  findBestMonthsInYear,
   findNextGoodBuildYears,
 } from '../../shared/fengShui.js'
 
@@ -1081,6 +1141,7 @@ const p1 = reactive({ day: 15, month: 6, year: 1992, gender: 'male' })
 const p2 = reactive({ day: 18, month: 9, year: 1994, gender: 'female' })
 const ownerRole = ref('p1') // 'p1' | 'p2' | 'both'
 const propertyType = ref('house') // 'house' | 'apartment'
+const buildMonth = ref(0) // 0 = All year (auto suggest best months) | 1..12
 const buildYear = ref(currentYear)
 
 // Dedicated Direction Block states (configured after lookup)
@@ -1206,6 +1267,32 @@ const buildCheck2 = computed(() =>
     : null,
 )
 
+const monthEval = computed(() =>
+  buildMonth.value >= 1 && buildMonth.value <= 12
+    ? evaluateBuildMonth(
+        buildMonth.value,
+        safeBuildYear.value,
+        profile1.value,
+        profile2.value,
+        ownerRole.value,
+        purpose.value,
+        lang.value,
+      )
+    : null,
+)
+
+const bestMonthsInYear = computed(() =>
+  findBestMonthsInYear(
+    safeBuildYear.value,
+    profile1.value,
+    profile2.value,
+    ownerRole.value,
+    purpose.value,
+    lang.value,
+    4,
+  ),
+)
+
 const suggestedGoodYears = computed(() => {
   if (mode.value !== 'couple' || !profile2.value) {
     return findNextGoodBuildYears(profile1.value.effectiveYear, currentYear, 3, lang.value)
@@ -1235,6 +1322,7 @@ const overallVerdict = computed(() =>
     floorEval: propertyType.value === 'apartment' ? floorEval.value : null,
     buildCheck1: buildCheck1.value,
     buildCheck2: buildCheck2.value,
+    monthEval: monthEval.value,
     propertyType: propertyType.value,
     purpose: purpose.value,
     suggestedGoodYears: suggestedGoodYears.value,
@@ -1377,10 +1465,16 @@ const FS_UI = {
     propApartment: 'Chung cư / Căn hộ',
     propHouseShort: 'Nhà đất',
     propApartmentShort: 'Chung cư',
-    buildYearLabel: 'Năm dự kiến xây nhà / động thổ',
-    renovateYearLabel: 'Năm dự kiến sửa nhà / cải tạo',
-    interiorYearLabel: 'Năm dự kiến làm nội thất / hoàn thiện',
-    moveInYearLabel: 'Năm dự kiến nhận nhà / làm nội thất',
+    buildYearLabel: 'Tháng / Năm dự kiến xây nhà',
+    renovateYearLabel: 'Tháng / Năm dự kiến sửa nhà',
+    interiorYearLabel: 'Tháng / Năm dự kiến làm nội thất',
+    moveInYearLabel: 'Tháng / Năm dự kiến nhận nhà / làm nội thất',
+    allYearOpt: 'Cả năm (Gợi ý tháng đẹp)',
+    allYearShort: 'Cả năm',
+    monthShortPrefix: 'T',
+    monthEvalTitle: 'Đánh giá Tháng khởi công / thi công đẹp',
+    bestMonthsLabel: 'Tháng đẹp nhất',
+    monthEmptyHint: 'Chạm vào 1 tháng bất kỳ bên trên để kiểm tra Xung – Hợp địa chi & tiến độ thi công. Các tháng thuận nhất năm nay:',
     checklistEyebrow: 'LỘ TRÌNH THỰC HIỆN ĐỀ XUẤT',
     checklistBuildTitle: '3 Bước ưu tiên khi Xây nhà mới chuẩn Phong thủy',
     checklistRenovateTitle: '3 Hạng mục ưu tiên khi Sửa nhà & Cải tạo không gian',
@@ -1522,10 +1616,16 @@ const FS_UI = {
     propApartment: 'Apartment / Condo',
     propHouseShort: 'Landed House',
     propApartmentShort: 'Apartment',
-    buildYearLabel: 'Planned Construction Year',
-    renovateYearLabel: 'Planned Major Renovation Year',
-    interiorYearLabel: 'Planned Interior Fit-out Year',
-    moveInYearLabel: 'Planned Move-in / Interior Fit-out Year',
+    buildYearLabel: 'Planned Month / Construction Year',
+    renovateYearLabel: 'Planned Month / Renovation Year',
+    interiorYearLabel: 'Planned Month / Interior Year',
+    moveInYearLabel: 'Planned Month / Move-in Year',
+    allYearOpt: 'Full Year (Suggest Best Months)',
+    allYearShort: 'Full Yr',
+    monthShortPrefix: 'M',
+    monthEvalTitle: 'Monthly Timing & Construction Harmony',
+    bestMonthsLabel: 'Best Months',
+    monthEmptyHint: 'Tap a month above to check Earthly Branch harmony & site conditions. Most favorable months this year:',
     checklistEyebrow: 'CURATED EXECUTION ROADMAP',
     checklistBuildTitle: '3 Priority Steps for Your New Build',
     checklistRenovateTitle: '3 Priority Remodeling Actions for Existing Homes',
@@ -1648,8 +1748,14 @@ const EXTRA_UI_OVERRIDES = {
     roleBoth: '双方共同户主',
     propertyTypeLabel: '物业类型',
     purposeLabel: '项目类型（独立风水指南与专属建议）',
-    renovateYearLabel: '预计翻新改造年份',
-    interiorYearLabel: '预计室内定制年份',
+    renovateYearLabel: '预计翻新改造年月',
+    interiorYearLabel: '预计室内定制年月',
+    allYearOpt: '全年（推荐吉月）',
+    allYearShort: '全年',
+    monthShortPrefix: '月',
+    monthEvalTitle: '月度动工与施工节气评估',
+    bestMonthsLabel: '推荐吉月',
+    monthEmptyHint: '点击上方月份查看地支冲合与施工建议。本年最推荐月份：',
     checklistEyebrow: '专属落地行动清单',
     checklistBuildTitle: '新建住宅三大优先步骤',
     checklistRenovateTitle: '旧房翻新三大核心改造项',
@@ -1697,8 +1803,14 @@ const EXTRA_UI_OVERRIDES = {
     roleBoth: '공동 세대주 (50/50)',
     propertyTypeLabel: '주거 형태',
     purposeLabel: '진행 목적 (목적별 맞춤 풍수 분석)',
-    renovateYearLabel: '리모델링 예정 연도',
-    interiorYearLabel: '인테리어 예정 연도',
+    renovateYearLabel: '리모델링 예정 월/년',
+    interiorYearLabel: '인테리어 예정 월/년',
+    allYearOpt: '연간 (길월 추천)',
+    allYearShort: '연간',
+    monthShortPrefix: '월 ',
+    monthEvalTitle: '월별 시공·입주 조화 분석',
+    bestMonthsLabel: '추천 길월',
+    monthEmptyHint: '위 월 버튼을 눌러 월별 지지 조화와 시공 여건을 확인하세요. 올해 추천 월:',
     checklistEyebrow: '맞춤 실행 체크리스트',
     checklistBuildTitle: '신축 시 우선 실행 3단계',
     checklistRenovateTitle: '집 수리·리모델링 핵심 3항목',
@@ -1746,8 +1858,14 @@ const EXTRA_UI_OVERRIDES = {
     roleBoth: 'お二人共同（50/50）',
     propertyTypeLabel: '住居タイプ',
     purposeLabel: '計画の目的（目的別の専門風水診断）',
-    renovateYearLabel: 'リフォーム予定年',
-    interiorYearLabel: '内装・家具予定年',
+    renovateYearLabel: 'リフォーム予定年月',
+    interiorYearLabel: '内装・家具予定年月',
+    allYearOpt: '通年（好適月を提案）',
+    allYearShort: '通年',
+    monthShortPrefix: '月',
+    monthEvalTitle: '月別の着工・施工バランス診断',
+    bestMonthsLabel: '好適な月',
+    monthEmptyHint: '上の月を選ぶと干支の調和と施工アドバイスを確認できます。今年の好適月：',
     checklistEyebrow: '優先アクションガイド',
     checklistBuildTitle: '新築で押さえるべき3ステップ',
     checklistRenovateTitle: '大規模改修で優先すべき3項目',
@@ -1795,8 +1913,14 @@ const EXTRA_UI_OVERRIDES = {
     roleBoth: 'Beide gleichberechtigt (50/50)',
     propertyTypeLabel: 'Immobilientyp',
     purposeLabel: 'Projektziel (Spezialisierte Analyse & Empfehlung)',
-    renovateYearLabel: 'Geplantes Umbaujahr',
-    interiorYearLabel: 'Geplantes Interior-Jahr',
+    renovateYearLabel: 'Geplanter Monat / Umbaujahr',
+    interiorYearLabel: 'Geplanter Monat / Interior-Jahr',
+    allYearOpt: 'Ganzes Jahr (Beste Monate)',
+    allYearShort: 'Jahr',
+    monthShortPrefix: 'M',
+    monthEvalTitle: 'Monats-Timing & Baupraxis',
+    bestMonthsLabel: 'Beste Monate',
+    monthEmptyHint: 'Wählen Sie oben einen Monat für die Detailanalyse. Besonders günstige Monate in diesem Jahr:',
     checklistEyebrow: 'PRIORITÄTEN-CHECKLISTE',
     checklistBuildTitle: '3 Prioritäten für Ihren Neubau',
     checklistRenovateTitle: '3 Kernmaßnahmen für Umbau & Sanierung',
@@ -1943,7 +2067,11 @@ function requestFengShuiConsult() {
     mode.value === 'couple' && profile2.value
       ? `Cặp đôi [${activeRoleSummary.value}]: ${profile1.value.birthDateText} (${profile1.value.trigram}) & ${profile2.value.birthDateText} (${profile2.value.trigram})`
       : `Gia chủ ${profile1.value.birthDateText} (${profile1.value.canChi} · ${profile1.value.trigram} ${profile1.value.groupLabel})`
-  openConsultation(`Tư vấn Phong thủy [${purposeName}] — ${whoText} — ${propText} · Năm ${safeBuildYear.value}`)
+  const timeText =
+    buildMonth.value >= 1 && buildMonth.value <= 12
+      ? `Tháng ${String(buildMonth.value).padStart(2, '0')}/${safeBuildYear.value}`
+      : `Năm ${safeBuildYear.value}`
+  openConsultation(`Tư vấn Phong thủy [${purposeName}] — ${whoText} — ${propText} · Dự kiến ${timeText}`)
 }
 
 watchEffect(() => {
@@ -2427,10 +2555,49 @@ watchEffect(() => {
 
 .fs-prop-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(200px, 0.7fr);
+  grid-template-columns: minmax(0, 1.32fr) minmax(260px, 0.96fr);
   gap: 16px;
   margin-top: 18px;
   align-items: end;
+}
+
+.plan-pair {
+  display: grid;
+  grid-template-columns: 1.45fr 0.85fr;
+  height: 44px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.plan-pair:hover {
+  border-color: var(--border-bronze);
+}
+
+.plan-pair:focus-within {
+  border-color: var(--bronze);
+  box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.16);
+}
+
+.plan-pair select {
+  height: 100%;
+  min-height: 0;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent;
+  padding: 0 26px 0 11px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--navy);
+  min-width: 0;
+  background-position: right 8px center;
+}
+
+.plan-pair select + select {
+  border-left: 1px solid var(--border) !important;
 }
 
 .fs-prop-tabs {
@@ -3571,6 +3738,94 @@ watchEffect(() => {
   color: var(--bronze);
   flex-shrink: 0;
   margin-top: 3px;
+}
+
+/* Monthly Evaluation Sub-Panel inside Timing Card */
+.fs-month-panel {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.fs-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.fs-month-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--navy);
+  font-size: 0.9rem;
+}
+
+.fs-month-title svg {
+  color: var(--bronze);
+  flex-shrink: 0;
+}
+
+.fs-month-picks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.fs-month-mini-select {
+  height: 32px;
+  min-height: 32px;
+  width: auto;
+  padding: 0 28px 0 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background-position: right 9px center;
+}
+
+.fs-month-result {
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--bronze);
+}
+
+.fs-month-result.is-great,
+.fs-month-result.is-good {
+  border-left-color: #1f7a4a;
+}
+
+.fs-month-result.is-caution {
+  border-left-color: #b54c3f;
+}
+
+.fs-month-result__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.fs-month-result__top strong {
+  font-size: 0.9rem;
+  color: var(--navy);
+}
+
+.fs-month-tip,
+.fs-month-hint {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.58;
+  color: var(--ink-muted);
 }
 
 /* CTA & Related */

@@ -582,6 +582,163 @@ export function findNextGoodBuildYears(effectiveBirthYear, startYear, count = 3,
   return results
 }
 
+// Gregorian month (1..12) mapped to classical Solar-Term Earthly Branch (CHI_LIST index) & Element
+const SOLAR_MONTH_META = {
+  1: { chiIdx: 5, el: 'tho', season: 'winter' }, // Sửu (cuối Đông — cận Tết)
+  2: { chiIdx: 6, el: 'moc', season: 'spring' }, // Dần (Lập Xuân)
+  3: { chiIdx: 7, el: 'moc', season: 'spring' }, // Mão
+  4: { chiIdx: 8, el: 'tho', season: 'spring' }, // Thìn
+  5: { chiIdx: 9, el: 'hoa', season: 'summer' }, // Tỵ (Lập Hạ)
+  6: { chiIdx: 10, el: 'hoa', season: 'summer' }, // Ngọ
+  7: { chiIdx: 11, el: 'tho', season: 'summer' }, // Mùi
+  8: { chiIdx: 0, el: 'kim', season: 'autumn' }, // Thân (thường trùng Tháng 7 Âm / mưa Ngâu)
+  9: { chiIdx: 1, el: 'kim', season: 'autumn' }, // Dậu
+  10: { chiIdx: 2, el: 'tho', season: 'autumn' }, // Tuất
+  11: { chiIdx: 3, el: 'thuy', season: 'winter' }, // Hợi (Lập Đông)
+  12: { chiIdx: 4, el: 'thuy', season: 'winter' }, // Tý (cao điểm cận Tết)
+}
+
+function getBranchRelation(birthChi, monthChi) {
+  if ((birthChi + 6) % 12 === monthChi) return 'clash' // Lục Xung
+  if ((birthChi + monthChi) % 12 === 9) return 'sixHarmony' // Lục Hợp
+  if (birthChi !== monthChi && (birthChi - monthChi + 12) % 4 === 0) return 'triHarmony' // Tam Hợp
+  if (birthChi === monthChi) return 'same' // Đồng Chi
+  return 'neutral'
+}
+
+/**
+ * Evaluates a specific planned Gregorian Month (1..12) & Year for Build / Renovate / Interior
+ * combining Earthly Branch Harmony (Lục Hợp / Tam Hợp / Lục Xung), Five-Element support, and real-world Vietnamese construction timing.
+ */
+export function evaluateBuildMonth(monthNum, buildYear, p1, p2 = null, ownerRole = 'p1', purpose = 'build', lang = 'vi') {
+  const m = Number(monthNum)
+  if (!Number.isFinite(m) || m < 1 || m > 12 || !p1) return null
+
+  const meta = SOLAR_MONTH_META[m]
+  const primary = p2 && ownerRole === 'p2' ? p2 : p1
+  const chiName = (CHI_INTL[lang] || CHI_LIST)[meta.chiIdx]
+  const monthEl = ELEMENTS[meta.el]
+  const monthElLabel = pickLang(monthEl.label, lang)
+  const pEl = ELEMENTS[primary.elementKey]
+
+  const rel1 = getBranchRelation(p1.chiIdx, meta.chiIdx)
+  const rel2 = p2 ? getBranchRelation(p2.chiIdx, meta.chiIdx) : null
+  const primaryRel = ownerRole === 'p2' && rel2 ? rel2 : rel1
+  const anyClash = rel1 === 'clash' || rel2 === 'clash'
+
+  let score = 74
+  if (primaryRel === 'sixHarmony' || primaryRel === 'triHarmony') score += 18
+  else if (primaryRel === 'same') score += 8
+  else if (primaryRel === 'clash') score -= 28
+
+  if (p2) {
+    if (rel2 === 'sixHarmony' || rel2 === 'triHarmony') score += 8
+    else if (rel2 === 'clash' && ownerRole !== 'p2') score -= ownerRole === 'both' ? 20 : 10
+    if (rel1 === 'clash' && ownerRole === 'p2') score -= 10
+  }
+
+  if (meta.el === pEl.generatedBy) score += 8
+  else if (meta.el === pEl.key) score += 5
+  else if (meta.el === pEl.overcomeBy) score -= 5
+
+  // Real-world construction nuance for August (Ngâu rain / 7th lunar month) on outdoor structural works
+  if (m === 8 && purpose !== 'interior') score -= 8
+
+  score = Math.min(98, Math.max(36, score))
+
+  let tone = 'good'
+  if (primaryRel === 'clash' || (ownerRole === 'both' && anyClash)) tone = 'caution'
+  else if (score >= 86) tone = 'great'
+  else if (score >= 70) tone = 'good'
+  else tone = 'neutral'
+
+  const relationLabel = {
+    sixHarmony: pickLang({ vi: 'Tháng Lục Hợp (Đại Cát)', en: 'Six-Harmony Month (Ideal)', zh: '六合吉月（大吉）', ko: '육합 길월 (대길)', ja: '六合の吉月（大吉）', de: 'Sehr günstiger Harmoniemonat' }, lang),
+    triHarmony: pickLang({ vi: 'Tháng Tam Hợp (Rất Thuận)', en: 'Three-Harmony Month (Auspicious)', zh: '三合吉月（顺遂）', ko: '삼합 길월 (순조)', ja: '三合の吉月（好適）', de: 'Günstiger Harmoniemonat' }, lang),
+    same: pickLang({ vi: 'Tháng Đồng Chi (Bình Ổn)', en: 'Aligned Branch (Steady)', zh: '同支平稳（吉）', ko: '동지 평안 (양호)', ja: '安定の月（良好）', de: 'Ausgeglichener Monat' }, lang),
+    neutral: pickLang({ vi: 'Tháng Bình Hòa (Thuận Lợi)', en: 'Balanced Month (Favorable)', zh: '平和顺吉（可用）', ko: '평화로운 달 (무난)', ja: '穏やかで良好な月', de: 'Solider Monat' }, lang),
+    clash: pickLang({ vi: 'Tháng Lục Xung (Nên Lùi Tháng)', en: 'Clashing Branch (Prefer Adjacent Month)', zh: '六冲之月（建议微调月份）', ko: '충돌 월 (인접 길월 권장)', ja: '冲の月（前後月を推奨）', de: 'Spannungsmonat (Nachbarmonat prüfen)' }, lang),
+  }[primaryRel]
+
+  let practicalTip = ''
+  if (m === 8) {
+    practicalTip = pickLang({
+      vi: 'Tháng 8 Dương lịch thường giao với Tháng 7 Âm lịch (mùa mưa Ngâu): rất hợp ký hợp đồng thiết kế, chọn vật liệu và gia công nội thất tại xưởng trước, rồi lắp đặt / nhập trạch vào tháng đẹp kế tiếp.',
+      en: 'August often overlaps with seasonal monsoon rains: ideal for finalizing architectural drawings, locking materials, and workshop fabrication ahead of smooth on-site installation.',
+      zh: '公历8月常临近传统七月雨季：非常适合定图、选材与工厂定制生产，待吉月直接进场安装入住。',
+      ko: '8월은 장마·우기 구간으로 도면 확정·자재 선정 및 공장 제작을 먼저 진행하고 다음 길월에 현장 시공·입주하면 이상적입니다.',
+      ja: '8月は天候変動が大きい時期のため、設計確定・素材選定・工場製作を先行し、好適な翌月に搬入・入居する段取りが安心です。',
+      de: 'Der August eignet sich ideal für Entwurfsfreigabe, Bemusterung und Werkstattfertigung vor dem eigentlichen Einbau.',
+    }, lang)
+  } else if (m === 12 || m === 1) {
+    practicalTip = pickLang({
+      vi: 'Giai đoạn cận Tết cao điểm đội thợ và xưởng sản xuất nội thất: nên chốt bản vẽ thiết kế trước tối thiểu 6–8 tuần để đảm bảo tiến độ hoàn thiện chỉn chu kịp đón năm mới.',
+      en: 'Peak pre-Lunar-New-Year demand for craftsmen and joinery workshops: lock drawings 6–8 weeks ahead to guarantee unhurried craftsmanship before the holidays.',
+      zh: '年末节前为施工与木作工厂高峰期：建议提前 6–8 周锁定方案，确保从容保质交付。',
+      ko: '연말·설 성수기는 시공팀과 제작 공장 일정이 빠르게 마감되므로 최소 6~8주 전 설계 확정을 권장합니다.',
+      ja: '年末年始前は施工・造作工場の繁忙期のため、6〜8週間前の設計確定が丁寧な仕上がりの鍵となります。',
+      de: 'In der Hochsaison zum Jahreswechsel empfiehlt sich die Entwurfsfreigabe 6–8 Wochen im Voraus für entspannte Umsetzung.',
+    }, lang)
+  } else if (m >= 9 && m <= 11) {
+    practicalTip = pickLang({
+      vi: 'Mùa Thu – đầu Đông thời tiết mát khô, độ ẩm ổn định: thời điểm vàng để sơn bả, lắp gỗ nội thất may đo và hoàn thiện công trình đạt độ sắc nét cao nhất.',
+      en: 'Cool, dry autumn humidity creates golden site conditions for plastering, bespoke timber installation, and crisp paint finishes.',
+      zh: '秋高气爽、湿度稳定：全年最适合油漆涂装、定制木作安装与精装交付的黄金窗口。',
+      ko: '가을~초겨울은 습도가 안정적이어서 도장·원목 가구 시공과 마감 완성도를 높이기에 연중 최적기입니다.',
+      ja: '秋から初冬は湿度が安定し、塗装や造作家具の精度が最も高まる絶好の施工シーズンです。',
+      de: 'Stabile Herbstluftfeuchtigkeit bietet optimale Bedingungen für Putz-, Maler- und Maßmöbelarbeiten.',
+    }, lang)
+  } else {
+    practicalTip = pickLang({
+      vi: 'Thời tiết thuận lợi cho cả khảo sát, thi công phần thô lẫn lắp đặt nội thất; nên bắt đầu chốt thiết kế trước 3–4 tuần để chủ động vật tư và tiến độ.',
+      en: 'Favorable seasonal conditions for both structural work and interior fit-out; lock design drawings 3–4 weeks ahead for smooth material lead times.',
+      zh: '气候温和宜施工，建议提前 3–4 周敲定深化图纸与主材，保障现场无缝衔接。',
+      ko: '시공 여건이 쾌적한 시기입니다. 착공·설치 3~4주 전 도면과 자재를 확정하면 일정이 매끄럽습니다.',
+      ja: '気候が穏やかで施工しやすい時期です。3〜4週間前に図面と素材を確定するとスムーズに進みます。',
+      de: 'Gute saisonale Bedingungen für Bau und Innenausbau — Planung 3–4 Wochen vorab abschließen.',
+    }, lang)
+  }
+
+  const mStr = String(m).padStart(2, '0')
+  const monthHeading = pickLang({
+    vi: `Tháng ${mStr}/${buildYear} (Tháng ${chiName} · Hành ${monthElLabel})`,
+    en: `Month ${mStr}/${buildYear} (${chiName} · ${monthElLabel})`,
+    zh: `${buildYear}年${m}月（${chiName}月 · ${monthElLabel}行）`,
+    ko: `${buildYear}년 ${m}월 (${chiName}월 · ${monthElLabel})`,
+    ja: `${buildYear}年${m}月（${chiName}月・${monthElLabel}）`,
+    de: `Monat ${mStr}/${buildYear} (${chiName} · ${monthElLabel})`,
+  }, lang)
+
+  return {
+    month: m,
+    year: buildYear,
+    chiName,
+    monthElKey: meta.el,
+    monthElLabel,
+    primaryRel,
+    anyClash,
+    score,
+    tone,
+    good: tone !== 'caution',
+    relationLabel,
+    monthHeading,
+    practicalTip,
+  }
+}
+
+export function findBestMonthsInYear(buildYear, p1, p2 = null, ownerRole = 'p1', purpose = 'build', lang = 'vi', count = 4) {
+  if (!p1) return []
+  const all = []
+  for (let m = 1; m <= 12; m += 1) {
+    const ev = evaluateBuildMonth(m, buildYear, p1, p2, ownerRole, purpose, lang)
+    if (ev) all.push(ev)
+  }
+  return [...all]
+    .sort((a, b) => b.score - a.score || a.month - b.month)
+    .slice(0, count)
+    .sort((a, b) => a.month - b.month)
+}
+
 /**
  * Analyzes Couple compatibility with 3 explicit ownership roles:
  *   'p1'   -> Partner 1 is Primary Homeowner
@@ -1013,6 +1170,7 @@ export function evaluateOverallVerdict({
   floorEval = null,
   buildCheck1,
   buildCheck2 = null,
+  monthEval = null,
   propertyType = 'house',
   purpose = 'build',
   suggestedGoodYears = [],
@@ -1045,10 +1203,13 @@ export function evaluateOverallVerdict({
   const yearGood = isInterior ? true : rawYearGood
 
   let yearScore = 62
-  if (isInterior) yearScore = rawYearGood ? 96 : 90
+  if (isInterior) yearScore = monthEval ? monthEval.score : rawYearGood ? 96 : 90
   else if (bothYearGood) yearScore = 98
   else if (rawYearGood) yearScore = 86
   else if ((buildCheck1?.violations ?? 2) <= 1) yearScore = 70
+  if (!isInterior && monthEval) {
+    yearScore = Math.round(yearScore * 0.7 + monthEval.score * 0.3)
+  }
 
   let score
   if (coupleAnalysis) {
@@ -1229,13 +1390,28 @@ export function evaluateOverallVerdict({
             tone: 'ok',
           },
     {
-      label: pickLang({ vi: `Năm ${safeBuildYear}`, en: `Year ${safeBuildYear}`, zh: `${safeBuildYear}年`, ko: `${safeBuildYear}년`, ja: `${safeBuildYear}年`, de: `Jahr ${safeBuildYear}` }, lang),
+      label: monthEval
+        ? pickLang({
+            vi: `T${String(monthEval.month).padStart(2, '0')}/${safeBuildYear}`,
+            en: `${String(monthEval.month).padStart(2, '0')}/${safeBuildYear}`,
+            zh: `${safeBuildYear}年${monthEval.month}月`,
+            ko: `${safeBuildYear}.${String(monthEval.month).padStart(2, '0')}`,
+            ja: `${safeBuildYear}年${monthEval.month}月`,
+            de: `${String(monthEval.month).padStart(2, '0')}/${safeBuildYear}`,
+          }, lang)
+        : pickLang({ vi: `Năm ${safeBuildYear}`, en: `Year ${safeBuildYear}`, zh: `${safeBuildYear}年`, ko: `${safeBuildYear}년`, ja: `${safeBuildYear}年`, de: `Jahr ${safeBuildYear}` }, lang),
       value: isInterior
-        ? pickLang({ vi: 'Làm nội thất ngay', en: 'Ready Anytime', zh: '随时可定制', ko: '바로 진행 가능', ja: 'いつでも実施可', de: 'Flexibel möglich' }, lang)
+        ? monthEval
+          ? monthEval.good
+            ? pickLang({ vi: 'Tháng đẹp · Làm ngay', en: 'Great Month', zh: '吉月可推进', ko: '좋은 달 · 진행 추천', ja: '好適月・実施可', de: 'Guter Monat' }, lang)
+            : pickLang({ vi: 'Nên đổi tháng hợp', en: 'Shift Month', zh: '建议微调月份', ko: '인접 길월 권장', ja: '前後月を推奨', de: 'Monat prüfen' }, lang)
+          : pickLang({ vi: 'Làm nội thất ngay', en: 'Ready Anytime', zh: '随时可定制', ko: '바로 진행 가능', ja: 'いつでも実施可', de: 'Flexibel möglich' }, lang)
         : rawYearGood
-          ? pickLang({ vi: 'Thuận tuổi', en: 'Favorable', zh: '吉年适宜', ko: '길년 적합', ja: '好適な年', de: 'Günstig' }, lang)
+          ? monthEval && !monthEval.good
+            ? pickLang({ vi: 'Năm đẹp · Đổi tháng', en: 'Good Yr · Shift Mo', zh: '年吉 · 微调月份', ko: '길년 · 월 조정', ja: '吉年・月調整', de: 'Gutes Jahr · Monat' }, lang)
+            : pickLang({ vi: 'Thuận tuổi', en: 'Favorable', zh: '吉年适宜', ko: '길년 적합', ja: '好適な年', de: 'Günstig' }, lang)
           : pickLang({ vi: 'Cần cân nhắc', en: 'Caution', zh: '需留意', ko: '신중 검토', ja: '要確認', de: 'Vorsicht' }, lang),
-      tone: yearGood ? 'ok' : 'warn',
+      tone: monthEval ? (yearGood && monthEval.good ? 'ok' : 'warn') : yearGood ? 'ok' : 'warn',
     },
   ]
 
