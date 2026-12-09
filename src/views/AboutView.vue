@@ -7,26 +7,26 @@
           <span class="sep">›</span>
           <span>{{ t('navAbout') }}</span>
         </nav>
-        <span class="eyebrow">{{ about.eyebrow }}</span>
-        <h1>{{ about.title }}</h1>
-        <p>{{ about.subtitle }}</p>
+        <span class="eyebrow" data-cms-field="about.eyebrow">{{ about.eyebrow }}</span>
+        <h1 data-cms-field="about.title">{{ about.title }}</h1>
+        <p data-cms-field="about.subtitle">{{ about.subtitle }}</p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
         <div class="about-grid">
-          <div class="about-media" v-reveal>
+          <div class="about-media" data-cms-field="about.image" v-reveal>
             <img
               :src="about.image || '/images/project-neoclassical-villa.webp'"
               :alt="about.imageAlt || about.title"
             />
           </div>
           <div class="prose" v-reveal="120">
-            <span class="eyebrow">{{ about.storyEyebrow }}</span>
-            <h2>{{ about.storyTitle }}</h2>
-            <div v-html="safeStoryHtml"></div>
-            <ul v-if="aboutValues.length">
+            <span class="eyebrow" data-cms-field="about.storyEyebrow">{{ about.storyEyebrow }}</span>
+            <h2 data-cms-field="about.storyTitle">{{ about.storyTitle }}</h2>
+            <div data-cms-field="about.storyHtml" v-html="safeStoryHtml"></div>
+            <ul v-if="aboutValues.length" data-cms-field="about.values">
               <li v-for="(val, i) in aboutValues" :key="i">{{ val }}</li>
             </ul>
             <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px">
@@ -38,7 +38,7 @@
       </div>
     </section>
 
-    <section v-if="about.showEntitySection !== false" class="section section--alt">
+    <section v-if="about.showEntitySection !== false" class="section section--alt" data-cms-field="about.entity">
       <div class="container">
         <div class="section-head">
           <div>

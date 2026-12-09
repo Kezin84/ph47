@@ -62,7 +62,7 @@
 
     <!-- Split Workspace: Form Editor (Left) + Live Preview (Right) -->
     <div class="pages-split" :class="{ 'has-preview': showPreview }">
-      <div class="pages-editor-col">
+      <div class="pages-editor-col" @focusin="onEditorInteract" @click="onEditorInteract">
     <!-- ================= HOME PAGE ================= -->
     <div v-if="activePage === 'home'" class="page-form-stack">
       <!-- Layout Order & Visibility (global across languages, edited on VI or anytime) -->
@@ -70,7 +70,7 @@
         <div class="sub-card__head">
           <div>
             <h4>Bố cục Trang Chủ — Ẩn/Hiện &amp; Đổi thứ tự các khối</h4>
-            <small class="hint-txt">Áp dụng chung cho cả 6 ngôn ngữ. Dùng mũi tên ↑ ↓ để di chuyển khối lên/xuống.</small>
+            <small class="hint-txt">Áp dụng chung cho cả 6 ngôn ngữ. Bấm vào từng dòng để xem sáng khối tương ứng bên phải.</small>
           </div>
         </div>
 
@@ -80,6 +80,9 @@
             :key="secId"
             class="layout-row"
             :class="{ 'is-hidden': viHome.visible[secId] === false }"
+            :data-hl="secId"
+            :data-hl-sec="secId"
+            :data-hl-label="HOME_SECTION_LABELS[secId] || secId"
           >
             <span class="layout-idx">{{ idx + 1 }}</span>
             <strong class="layout-name">{{ HOME_SECTION_LABELS[secId] || secId }}</strong>
@@ -102,19 +105,19 @@
         </div>
 
         <div class="form-grid-4" style="margin-top: 16px">
-          <label class="check-card">
+          <label class="check-card" data-hl="hero" data-hl-sec="hero" data-hl-label="Khối Hero & 3D">
             <input v-model="viHome.hero3dEnabled" type="checkbox" style="width: auto" />
             <span>Hiệu ứng 3D khung nhà ở Hero</span>
           </label>
-          <label class="check-card">
+          <label class="check-card" data-hl="process" data-hl-sec="process" data-hl-label="Khối Quy trình & 3D">
             <input v-model="viHome.process3dEnabled" type="checkbox" style="width: auto" />
             <span>Hiệu ứng 3D ở Quy trình</span>
           </label>
-          <div class="field" style="margin-bottom: 0">
+          <div class="field" style="margin-bottom: 0" data-hl="projects" data-hl-sec="projects" data-hl-label="Số Dự án Trang Chủ">
             <label>Số Dự án hiện ở Trang Chủ</label>
             <input v-model.number="viHome.projectsLimit" type="number" min="2" max="12" />
           </div>
-          <div class="field" style="margin-bottom: 0">
+          <div class="field" style="margin-bottom: 0" data-hl="products" data-hl-sec="products" data-hl-label="Số Sản phẩm Trang Chủ">
             <label>Số Sản phẩm hiện ở Trang Chủ</label>
             <input v-model.number="viHome.productsLimit" type="number" min="3" max="12" />
           </div>
@@ -122,58 +125,67 @@
       </div>
 
       <!-- 1. Hero Block -->
-      <div id="cms-sec-hero" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'hero' }" @focusin="previewSection('hero')">
+      <div id="cms-sec-hero" class="sub-card" data-hl="hero" data-hl-sec="hero" data-hl-label="Khối Hero">
         <h4>1. Khối Hero (Đầu trang) — [{{ editLang.toUpperCase() }}]</h4>
-        <div class="field">
+        <div class="field" data-hl="home.heroEyebrow" data-hl-sec="hero" data-hl-label="Nhãn phụ Hero">
           <label>Nhãn phụ trên tiêu đề (Eyebrow)</label>
           <input v-model="curHome.heroEyebrow" />
         </div>
-        <div class="field">
+        <div class="field" data-hl="home.heroTitle" data-hl-sec="hero" data-hl-label="Tiêu đề lớn Hero (H1)">
           <label>Tiêu đề lớn Hero (H1)</label>
           <input v-model="curHome.heroTitle" />
         </div>
-        <div class="field">
+        <div class="field" data-hl="home.heroSubtitle" data-hl-sec="hero" data-hl-label="Mô tả Hero">
           <label>Đoạn mô tả Hero</label>
           <textarea v-model="curHome.heroSubtitle" rows="2"></textarea>
         </div>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="home.heroPrimaryBtn" data-hl-sec="hero" data-hl-label="Nút chính Hero">
             <label>Chữ nút chính</label>
             <input v-model="curHome.heroPrimaryBtn" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.heroSecondaryBtn" data-hl-sec="hero" data-hl-label="Nút phụ Hero">
             <label>Chữ nút phụ</label>
             <input v-model="curHome.heroSecondaryBtn" />
           </div>
         </div>
         <div v-if="editLang === 'vi'" class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="home.heroPrimaryBtn" data-hl-sec="hero" data-hl-label="Link nút chính Hero">
             <label>Đường dẫn nút chính</label>
             <input v-model="viHome.heroPrimaryLink" placeholder="/du-an" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.heroSecondaryBtn" data-hl-sec="hero" data-hl-label="Link nút phụ Hero">
             <label>Đường dẫn nút phụ</label>
             <input v-model="viHome.heroSecondaryLink" placeholder="/san-pham" />
           </div>
         </div>
-        <MultiImageUploader
-          v-if="editLang === 'vi'"
-          :model-value="heroImgArr"
-          :multiple="false"
-          label="Ảnh nền Hero Trang Chủ (Tự nén WebP lên Cloudinary)"
-          folder="hero"
-          default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
-          @update:model-value="onHeroImgUpdate"
-        />
+        <div data-hl="hero" data-hl-sec="hero" data-hl-label="Ảnh nền Hero">
+          <MultiImageUploader
+            v-if="editLang === 'vi'"
+            :model-value="heroImgArr"
+            :multiple="false"
+            label="Ảnh nền Hero Trang Chủ (Tự nén WebP lên Cloudinary)"
+            folder="hero"
+            default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
+            @update:model-value="onHeroImgUpdate"
+          />
+        </div>
       </div>
 
       <!-- 2. Metrics Ledger -->
-      <div id="cms-sec-metrics" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'metrics' }" @focusin="previewSection('metrics')">
+      <div id="cms-sec-metrics" class="sub-card" data-hl="home.stats" data-hl-sec="metrics" data-hl-label="Thanh Chỉ số Uy tín">
         <div class="sub-card__head">
           <h4>2. Thanh Chỉ số Uy tín (Metrics) — [{{ editLang.toUpperCase() }}]</h4>
           <button type="button" class="btn btn--outline btn--sm" @click="addStatRow">+ Thêm chỉ số</button>
         </div>
-        <div v-for="(st, idx) in curHome.stats" :key="idx" class="inline-repeater">
+        <div
+          v-for="(st, idx) in curHome.stats"
+          :key="idx"
+          class="inline-repeater"
+          :data-hl="`home.stats.${idx}`"
+          data-hl-sec="metrics"
+          :data-hl-label="`Chỉ số #${idx + 1}`"
+        >
           <input v-model="st.value" placeholder="120+" style="max-width: 130px; font-weight: 700" />
           <input v-model="st.label" placeholder="Mô tả chỉ số..." />
           <button type="button" class="mini-ctrl mini-ctrl--danger" @click="curHome.stats.splice(idx, 1)">Xóa</button>
@@ -181,13 +193,13 @@
       </div>
 
       <!-- 3. Manifesto -->
-      <div id="cms-sec-manifesto" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'manifesto' }" @focusin="previewSection('manifesto')">
+      <div id="cms-sec-manifesto" class="sub-card" data-hl="manifesto" data-hl-sec="manifesto" data-hl-label="Triết lý Không gian">
         <h4>3. Khối Triết lý Không gian (Manifesto) — [{{ editLang.toUpperCase() }}]</h4>
-        <div class="field">
+        <div class="field" data-hl="home.manifestoMark" data-hl-sec="manifesto" data-hl-label="Nhãn Triết lý">
           <label>Nhãn trên trích dẫn</label>
           <input v-model="curHome.manifestoMark" />
         </div>
-        <div class="field" style="margin-bottom: 0">
+        <div class="field" style="margin-bottom: 0" data-hl="home.manifestoQuote" data-hl-sec="manifesto" data-hl-label="Trích dẫn Triết lý">
           <label>Câu trích dẫn triết lý</label>
           <textarea v-model="curHome.manifestoQuote" rows="2"></textarea>
         </div>
@@ -195,33 +207,33 @@
 
       <!-- 4. Projects & Products Headings -->
       <div id="cms-sec-projects" class="form-grid-2">
-        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'projects' }" @focusin="previewSection('projects')">
+        <div class="sub-card" data-hl="projects" data-hl-sec="projects" data-hl-label="Khối Dự án">
           <h4>4. Tiêu đề khối Dự án — [{{ editLang.toUpperCase() }}]</h4>
-          <div class="field">
+          <div class="field" data-hl="home.projectsEyebrow" data-hl-sec="projects" data-hl-label="Eyebrow Dự án">
             <label>Eyebrow</label>
             <input v-model="curHome.projectsEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.projectsTitle" data-hl-sec="projects" data-hl-label="Tiêu đề khối Dự án">
             <label>Tiêu đề H2</label>
             <input v-model="curHome.projectsTitle" />
           </div>
-          <div class="field" style="margin-bottom: 0">
+          <div class="field" style="margin-bottom: 0" data-hl="home.projectsDesc" data-hl-sec="projects" data-hl-label="Mô tả khối Dự án">
             <label>Mô tả ngắn</label>
             <textarea v-model="curHome.projectsDesc" rows="2"></textarea>
           </div>
         </div>
 
-        <div id="cms-sec-products" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'products' }" @focusin="previewSection('products')">
+        <div id="cms-sec-products" class="sub-card" data-hl="products" data-hl-sec="products" data-hl-label="Khối Sản phẩm">
           <h4>5. Tiêu đề khối Sản phẩm — [{{ editLang.toUpperCase() }}]</h4>
-          <div class="field">
+          <div class="field" data-hl="home.productsEyebrow" data-hl-sec="products" data-hl-label="Eyebrow Sản phẩm">
             <label>Eyebrow</label>
             <input v-model="curHome.productsEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.productsTitle" data-hl-sec="products" data-hl-label="Tiêu đề khối Sản phẩm">
             <label>Tiêu đề H2</label>
             <input v-model="curHome.productsTitle" />
           </div>
-          <div class="field" style="margin-bottom: 0">
+          <div class="field" style="margin-bottom: 0" data-hl="home.productsDesc" data-hl-sec="products" data-hl-label="Mô tả khối Sản phẩm">
             <label>Mô tả ngắn</label>
             <textarea v-model="curHome.productsDesc" rows="2"></textarea>
           </div>
@@ -229,32 +241,39 @@
       </div>
 
       <!-- 6. Process Block -->
-      <div id="cms-sec-process" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'process' }" @focusin="previewSection('process')">
+      <div id="cms-sec-process" class="sub-card" data-hl="process" data-hl-sec="process" data-hl-label="Khối Quy trình">
         <div class="sub-card__head">
           <h4>6. Khối Quy trình Thiết kế &amp; Thi công — [{{ editLang.toUpperCase() }}]</h4>
           <button type="button" class="btn btn--outline btn--sm" @click="addProcessStep">+ Thêm bước</button>
         </div>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="home.processEyebrow" data-hl-sec="process" data-hl-label="Eyebrow Quy trình">
             <label>Eyebrow</label>
             <input v-model="curHome.processEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.processCta" data-hl-sec="process" data-hl-label="Nút CTA Quy trình">
             <label>Chữ nút CTA</label>
             <input v-model="curHome.processCta" />
           </div>
         </div>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="home.processTitle" data-hl-sec="process" data-hl-label="Tiêu đề Quy trình">
             <label>Tiêu đề H2</label>
             <input v-model="curHome.processTitle" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.processDesc" data-hl-sec="process" data-hl-label="Mô tả Quy trình">
             <label>Mô tả</label>
             <input v-model="curHome.processDesc" />
           </div>
         </div>
-        <div v-for="(step, idx) in curHome.processSteps" :key="idx" class="step-repeater-card">
+        <div
+          v-for="(step, idx) in curHome.processSteps"
+          :key="idx"
+          class="step-repeater-card"
+          :data-hl="`home.processSteps.${idx}`"
+          data-hl-sec="process"
+          :data-hl-label="`Bước quy trình ${step.num || idx + 1}`"
+        >
           <div class="inline-repeater" style="margin-bottom: 8px">
             <input v-model="step.num" placeholder="01" style="max-width: 72px; font-weight: 700" />
             <input v-model="step.title" placeholder="Tên bước quy trình..." />
@@ -265,33 +284,33 @@
       </div>
 
       <!-- 7. Pricing & Estimator (Headings + Full Packages / Slider / Add-ons Config) -->
-      <div id="cms-sec-pricing" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'pricing' }" @focusin="previewSection('pricing')">
+      <div id="cms-sec-pricing" class="sub-card" data-hl="pricing" data-hl-sec="pricing" data-hl-label="Khối Bảng giá">
         <h4>7. Khối Bảng giá Thiết kế &amp; Khái toán m² — [{{ editLang.toUpperCase() }}]</h4>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="home.pricingEyebrow" data-hl-sec="pricing" data-hl-label="Eyebrow Bảng giá">
             <label>Eyebrow Bảng giá</label>
             <input v-model="curHome.pricingEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.pricingTitle" data-hl-sec="pricing" data-hl-label="Tiêu đề Bảng giá">
             <label>Tiêu đề Bảng giá</label>
             <input v-model="curHome.pricingTitle" />
           </div>
         </div>
-        <div class="field">
+        <div class="field" data-hl="home.pricingDesc" data-hl-sec="pricing" data-hl-label="Mô tả Bảng giá">
           <label>Mô tả khối Bảng giá</label>
           <textarea v-model="curHome.pricingDesc" rows="2"></textarea>
         </div>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="home.estimatorEyebrow" data-hl-sec="pricing" data-hl-label="Eyebrow Khái toán">
             <label>Eyebrow Khái toán</label>
             <input v-model="curHome.estimatorEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.estimatorTitle" data-hl-sec="pricing" data-hl-label="Tiêu đề Khái toán">
             <label>Tiêu đề Khái toán</label>
             <input v-model="curHome.estimatorTitle" />
           </div>
         </div>
-        <div class="field" style="margin-bottom: 0">
+        <div class="field" style="margin-bottom: 0" data-hl="home.estimatorNote" data-hl-sec="pricing" data-hl-label="Ghi chú ưu đãi Khái toán">
           <label>Ghi chú ưu đãi trong hộp Khái toán</label>
           <input v-model="curHome.estimatorNote" />
         </div>
@@ -301,37 +320,37 @@
 
       <!-- 8. Blog & Closing CTA -->
       <div id="cms-sec-blog" class="form-grid-2">
-        <div class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'blog' }" @focusin="previewSection('blog')">
+        <div class="sub-card" data-hl="blog" data-hl-sec="blog" data-hl-label="Khối Blog">
           <h4>8. Tiêu đề khối Blog — [{{ editLang.toUpperCase() }}]</h4>
-          <div class="field">
+          <div class="field" data-hl="home.blogEyebrow" data-hl-sec="blog" data-hl-label="Eyebrow Blog">
             <label>Eyebrow</label>
             <input v-model="curHome.blogEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.blogTitle" data-hl-sec="blog" data-hl-label="Tiêu đề Blog">
             <label>Tiêu đề H2</label>
             <input v-model="curHome.blogTitle" />
           </div>
-          <div class="field" style="margin-bottom: 0">
+          <div class="field" style="margin-bottom: 0" data-hl="home.blogDesc" data-hl-sec="blog" data-hl-label="Mô tả Blog">
             <label>Mô tả ngắn</label>
             <textarea v-model="curHome.blogDesc" rows="2"></textarea>
           </div>
         </div>
 
-        <div id="cms-sec-cta" class="sub-card" :class="{ 'is-highlighted': highlightedSec === 'cta' }" @focusin="previewSection('cta')">
+        <div id="cms-sec-cta" class="sub-card" data-hl="cta" data-hl-sec="cta" data-hl-label="Khối CTA cuối trang">
           <h4>9. Khối CTA cuối Trang Chủ — [{{ editLang.toUpperCase() }}]</h4>
-          <div class="field">
+          <div class="field" data-hl="home.ctaEyebrow" data-hl-sec="cta" data-hl-label="Eyebrow CTA">
             <label>Eyebrow</label>
             <input v-model="curHome.ctaEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.ctaTitle" data-hl-sec="cta" data-hl-label="Tiêu đề CTA">
             <label>Tiêu đề CTA</label>
             <input v-model="curHome.ctaTitle" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="home.ctaDesc" data-hl-sec="cta" data-hl-label="Mô tả CTA">
             <label>Mô tả CTA</label>
             <textarea v-model="curHome.ctaDesc" rows="2"></textarea>
           </div>
-          <div class="field" style="margin-bottom: 0">
+          <div class="field" style="margin-bottom: 0" data-hl="home.ctaBtn" data-hl-sec="cta" data-hl-label="Nút bấm CTA">
             <label>Chữ nút bấm</label>
             <input v-model="curHome.ctaBtn" />
           </div>
@@ -344,16 +363,16 @@
       <div class="sub-card">
         <h4>Banner Trang Giới thiệu — [{{ editLang.toUpperCase() }}]</h4>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="about.eyebrow" data-hl-label="Eyebrow Giới thiệu">
             <label>Eyebrow</label>
             <input v-model="curAbout.eyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="about.title" data-hl-label="Tiêu đề H1 Giới thiệu">
             <label>Tiêu đề H1</label>
             <input v-model="curAbout.title" />
           </div>
         </div>
-        <div class="field" style="margin-bottom: 0">
+        <div class="field" style="margin-bottom: 0" data-hl="about.subtitle" data-hl-label="Mô tả Banner Giới thiệu">
           <label>Mô tả phụ Banner</label>
           <textarea v-model="curAbout.subtitle" rows="2"></textarea>
         </div>
@@ -361,30 +380,32 @@
 
       <div class="sub-card">
         <h4>Triết lý &amp; Câu chuyện Studio — [{{ editLang.toUpperCase() }}]</h4>
-        <MultiImageUploader
-          v-if="editLang === 'vi'"
-          :model-value="aboutImgArr"
-          :multiple="false"
-          label="Ảnh đại diện Studio (Tự nén WebP lên Cloudinary)"
-          folder="about"
-          default-alt-prefix="PH_47 DESIGN Studio"
-          @update:model-value="onAboutImgUpdate"
-        />
+        <div data-hl="about.image" data-hl-label="Ảnh đại diện Studio">
+          <MultiImageUploader
+            v-if="editLang === 'vi'"
+            :model-value="aboutImgArr"
+            :multiple="false"
+            label="Ảnh đại diện Studio (Tự nén WebP lên Cloudinary)"
+            folder="about"
+            default-alt-prefix="PH_47 DESIGN Studio"
+            @update:model-value="onAboutImgUpdate"
+          />
+        </div>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" data-hl="about.storyEyebrow" data-hl-label="Nhãn câu chuyện Studio">
             <label>Nhãn phụ phần câu chuyện</label>
             <input v-model="curAbout.storyEyebrow" />
           </div>
-          <div class="field">
+          <div class="field" data-hl="about.storyTitle" data-hl-label="Tiêu đề câu chuyện Studio">
             <label>Tiêu đề câu chuyện</label>
             <input v-model="curAbout.storyTitle" />
           </div>
         </div>
-        <div class="field">
+        <div class="field" data-hl="about.storyHtml" data-hl-label="Nội dung Giới thiệu">
           <label>Nội dung giới thiệu (Hỗ trợ thẻ HTML &lt;p&gt;, &lt;strong&gt;...)</label>
           <textarea v-model="curAbout.storyHtml" rows="5"></textarea>
         </div>
-        <div class="field">
+        <div class="field" data-hl="about.values" data-hl-label="Giá trị cốt lõi">
           <label>Các giá trị cốt lõi (Mỗi dòng 1 ý)</label>
           <textarea
             :value="(curAbout.values || []).join('\n')"
@@ -392,7 +413,7 @@
             @input="curAbout.values = $event.target.value.split(/\r?\n/).filter(Boolean)"
           ></textarea>
         </div>
-        <label v-if="editLang === 'vi'" class="toggle-inline">
+        <label v-if="editLang === 'vi'" class="toggle-inline" data-hl="about.entity" data-hl-label="Khối Thông tin Trụ sở">
           <input v-model="viAbout.showEntitySection" type="checkbox" style="width: auto" />
           Hiển thị khối Thông tin Trụ sở &amp; Liên hệ chính thức cuối trang Giới thiệu
         </label>
@@ -404,30 +425,36 @@
       <div class="sub-card">
         <h4>{{ activePageLabel }} — [{{ editLang.toUpperCase() }}]</h4>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" :data-hl="`${activePage}.eyebrow`" :data-hl-label="`Eyebrow ${activePageLabel}`">
             <label>Eyebrow Banner</label>
             <input v-model="curSimplePage.eyebrow" />
           </div>
-          <div class="field">
+          <div class="field" :data-hl="`${activePage}.title`" :data-hl-label="`Tiêu đề ${activePageLabel}`">
             <label>Tiêu đề H1</label>
             <input v-model="curSimplePage.title" />
           </div>
         </div>
-        <div class="field">
+        <div class="field" :data-hl="`${activePage}.subtitle`" :data-hl-label="`Mô tả ${activePageLabel}`">
           <label>Đoạn mô tả dưới tiêu đề</label>
           <textarea v-model="curSimplePage.subtitle" rows="2"></textarea>
         </div>
         <div class="form-grid-2">
-          <div class="field">
+          <div class="field" :data-hl="`${activePage}.title`" :data-hl-label="`SEO Title ${activePageLabel}`">
             <label>SEO Title (Google Search)</label>
             <input v-model="curSimplePage.seoTitle" />
           </div>
-          <div class="field">
+          <div class="field" :data-hl="`${activePage}.subtitle`" :data-hl-label="`SEO Desc ${activePageLabel}`">
             <label>SEO Meta Description</label>
             <input v-model="curSimplePage.seoDescription" />
           </div>
         </div>
-        <div v-if="activePage === 'contactPage'" class="field" style="margin-bottom: 0">
+        <div
+          v-if="activePage === 'contactPage'"
+          class="field"
+          style="margin-bottom: 0"
+          data-hl="contactPage.serviceOptions"
+          data-hl-label="Danh sách Hạng mục Tư vấn"
+        >
           <label>Danh sách Hạng mục tư vấn trong Form Liên hệ (Mỗi dòng 1 lựa chọn)</label>
           <textarea
             :value="(curSimplePage.serviceOptions || []).join('\n')"
@@ -474,14 +501,15 @@ defineEmits(['save'])
 const editLang = ref('vi')
 const activePage = ref('home')
 const showPreview = ref(true)
-const highlightedSec = ref('')
 const previewRef = ref(null)
-let lastScrolledSec = ''
 
-function previewSection(secId) {
-  if (lastScrolledSec === secId) return
-  lastScrolledSec = secId
-  previewRef.value?.scrollToSection(secId)
+function onEditorInteract(e) {
+  const node = e.target?.closest?.('[data-hl]')
+  if (!node) return
+  const fieldKey = node.getAttribute('data-hl') || ''
+  const sectionId = node.getAttribute('data-hl-sec') || ''
+  const label = node.getAttribute('data-hl-label') || ''
+  previewRef.value?.highlightField({ fieldKey, sectionId, label })
 }
 
 const PAGE_TABS = [

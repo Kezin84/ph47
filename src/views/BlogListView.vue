@@ -13,9 +13,9 @@
           </template>
         </nav>
 
-        <span class="eyebrow">{{ pg.eyebrow }}</span>
-        <h1>{{ activeCategory ? activeCategory.Name : pg.title }}</h1>
-        <p>{{ activeCategory ? activeCategory.Description : pg.subtitle }}</p>
+        <span class="eyebrow" data-cms-field="blogPage.eyebrow">{{ pg.eyebrow }}</span>
+        <h1 data-cms-field="blogPage.title">{{ activeCategory ? activeCategory.Name : pg.title }}</h1>
+        <p data-cms-field="blogPage.subtitle">{{ activeCategory ? activeCategory.Description : pg.subtitle }}</p>
       </div>
     </section>
 

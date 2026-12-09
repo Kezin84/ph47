@@ -19,18 +19,19 @@
         <ThreeArchCanvas v-if="home.hero3dEnabled !== false" variant="hero" />
 
         <div class="container hero__content">
-          <span class="hero__eyebrow" v-reveal="40">{{ home.heroEyebrow }}</span>
-          <h1 class="hero__title" v-reveal="120">{{ home.heroTitle }}</h1>
-          <p class="hero__sub" v-reveal="200">{{ home.heroSubtitle }}</p>
+          <span class="hero__eyebrow" data-cms-field="home.heroEyebrow" v-reveal="40">{{ home.heroEyebrow }}</span>
+          <h1 class="hero__title" data-cms-field="home.heroTitle" v-reveal="120">{{ home.heroTitle }}</h1>
+          <p class="hero__sub" data-cms-field="home.heroSubtitle" v-reveal="200">{{ home.heroSubtitle }}</p>
 
           <div class="hero__actions" v-reveal="280">
-            <RouterLink :to="lp(home.heroPrimaryLink || '/du-an')" class="btn btn--bronze">
+            <RouterLink :to="lp(home.heroPrimaryLink || '/du-an')" class="btn btn--bronze" data-cms-field="home.heroPrimaryBtn">
               {{ home.heroPrimaryBtn || t('ctaExploreProjects') }} <ArrowRight :size="16" />
             </RouterLink>
             <RouterLink
               v-if="home.heroSecondaryBtn"
               :to="lp(home.heroSecondaryLink || '/san-pham')"
               class="btn btn--outline-light"
+              data-cms-field="home.heroSecondaryBtn"
             >
               {{ home.heroSecondaryBtn }}
             </RouterLink>
@@ -45,11 +46,12 @@
 
       <!-- 2. Architectural Credibility Ledger Bar -->
       <section v-else-if="secId === 'metrics' && home.visible.metrics !== false && homeStats.length" data-section-id="metrics" class="metrics-bar">
-        <div class="container metrics-grid">
+        <div class="container metrics-grid" data-cms-field="home.stats">
           <div
             v-for="(item, idx) in homeStats"
             :key="idx"
             class="metric-item"
+            :data-cms-field="`home.stats.${idx}`"
             v-reveal="idx * 80"
           >
             <strong class="metric-val">{{ item.value }}</strong>
@@ -61,8 +63,8 @@
       <!-- 2.5 Quiet Luxury Editorial Atelier Manifesto -->
       <section v-else-if="secId === 'manifesto' && home.visible.manifesto !== false" data-section-id="manifesto" class="manifesto-band">
         <div class="container manifesto-inner" v-reveal>
-          <span class="manifesto-mark">{{ home.manifestoMark }}</span>
-          <blockquote class="manifesto-quote">{{ home.manifestoQuote }}</blockquote>
+          <span class="manifesto-mark" data-cms-field="home.manifestoMark">{{ home.manifestoMark }}</span>
+          <blockquote class="manifesto-quote" data-cms-field="home.manifestoQuote">{{ home.manifestoQuote }}</blockquote>
           <span class="manifesto-rule" aria-hidden="true"></span>
         </div>
       </section>
@@ -72,9 +74,9 @@
         <div class="container">
           <div class="section-head" v-reveal>
             <div>
-              <span class="eyebrow">{{ home.projectsEyebrow }}</span>
-              <h2 class="section-title">{{ home.projectsTitle }}</h2>
-              <p class="section-desc">{{ home.projectsDesc }}</p>
+              <span class="eyebrow" data-cms-field="home.projectsEyebrow">{{ home.projectsEyebrow }}</span>
+              <h2 class="section-title" data-cms-field="home.projectsTitle">{{ home.projectsTitle }}</h2>
+              <p class="section-desc" data-cms-field="home.projectsDesc">{{ home.projectsDesc }}</p>
             </div>
             <RouterLink :to="lp('/du-an')" class="btn btn--outline">
               {{ t('ctaAllProjects') }} <ArrowUpRight :size="16" />
@@ -140,9 +142,9 @@
         <div class="container">
           <div class="section-head" v-reveal>
             <div>
-              <span class="eyebrow">{{ home.productsEyebrow }}</span>
-              <h2 class="section-title">{{ home.productsTitle }}</h2>
-              <p class="section-desc">{{ home.productsDesc }}</p>
+              <span class="eyebrow" data-cms-field="home.productsEyebrow">{{ home.productsEyebrow }}</span>
+              <h2 class="section-title" data-cms-field="home.productsTitle">{{ home.productsTitle }}</h2>
+              <p class="section-desc" data-cms-field="home.productsDesc">{{ home.productsDesc }}</p>
             </div>
             <RouterLink :to="lp('/san-pham')" class="btn btn--outline">
               {{ t('ctaAllProducts') }} <ArrowUpRight :size="16" />
@@ -186,13 +188,14 @@
         <div class="container process-inner">
           <div class="section-head" v-reveal>
             <div>
-              <span class="eyebrow">{{ home.processEyebrow }}</span>
-              <h2 class="section-title">{{ home.processTitle }}</h2>
-              <p class="section-desc">{{ home.processDesc }}</p>
+              <span class="eyebrow" data-cms-field="home.processEyebrow">{{ home.processEyebrow }}</span>
+              <h2 class="section-title" data-cms-field="home.processTitle">{{ home.processTitle }}</h2>
+              <p class="section-desc" data-cms-field="home.processDesc">{{ home.processDesc }}</p>
             </div>
             <button
               type="button"
               class="btn btn--bronze"
+              data-cms-field="home.processCta"
               @click="openConsultation(home.processCta || t('ctaConsult'))"
             >
               {{ home.processCta || t('ctaConsult') }} <ArrowRight :size="16" />
@@ -204,6 +207,7 @@
               v-for="(step, idx) in homeProcessSteps"
               :key="step.num || idx"
               class="process-card"
+              :data-cms-field="`home.processSteps.${idx}`"
               v-reveal="idx * 90"
             >
               <span class="process-num">{{ step.num }}</span>
@@ -223,9 +227,9 @@
         <div class="container">
           <div class="section-head" v-reveal>
             <div>
-              <span class="eyebrow">{{ home.pricingEyebrow }}</span>
-              <h2 class="section-title">{{ home.pricingTitle }}</h2>
-              <p class="section-desc">{{ home.pricingDesc }}</p>
+              <span class="eyebrow" data-cms-field="home.pricingEyebrow">{{ home.pricingEyebrow }}</span>
+              <h2 class="section-title" data-cms-field="home.pricingTitle">{{ home.pricingTitle }}</h2>
+              <p class="section-desc" data-cms-field="home.pricingDesc">{{ home.pricingDesc }}</p>
             </div>
             <button
               type="button"
@@ -236,12 +240,13 @@
             </button>
           </div>
 
-          <div :class="[pricingGridClass, 'pricing-grid']">
+          <div :class="[pricingGridClass, 'pricing-grid']" data-cms-field="home.pricingPackages">
             <div
               v-for="(pkg, idx) in localizedPackages"
               :key="pkg.id"
               class="pricing-card"
               :class="{ 'is-featured': pkg.recommended }"
+              :data-cms-field="`home.pricingPkg.${idx}`"
               v-reveal="idx * 90"
             >
               <div class="pricing-card__top">
@@ -272,10 +277,10 @@
           </div>
 
           <!-- Interactive Architectural Fee Estimator (100% Configurable from Admin) -->
-          <div v-if="pricingConfig.estimatorEnabled !== false" class="estimator-card" v-reveal="140">
+          <div v-if="pricingConfig.estimatorEnabled !== false" class="estimator-card" data-cms-field="home.pricingSlider" v-reveal="140">
             <div class="estimator-left">
-              <span class="eyebrow">{{ home.estimatorEyebrow }}</span>
-              <h3>{{ home.estimatorTitle }}</h3>
+              <span class="eyebrow" data-cms-field="home.estimatorEyebrow">{{ home.estimatorEyebrow }}</span>
+              <h3 data-cms-field="home.estimatorTitle">{{ home.estimatorTitle }}</h3>
 
               <div class="estimator-controls">
                 <div class="est-group">
@@ -295,7 +300,7 @@
                 </div>
 
                 <!-- Optional Add-ons (Admin-configured) -->
-                <div v-if="activeAddons.length" class="est-group">
+                <div v-if="activeAddons.length" class="est-group" data-cms-field="home.pricingAddons">
                   <label>{{ t('estAddons') }}</label>
                   <div class="est-addons">
                     <button
@@ -349,7 +354,7 @@
             <div class="estimator-result">
               <span class="est-res-kicker">{{ t('estResultKicker') }} ({{ safeArea }} {{ pricingConfig.unit }})</span>
               <div class="est-res-price">{{ estimatedRangeText }}</div>
-              <p class="est-res-note">
+              <p class="est-res-note" data-cms-field="home.estimatorNote">
                 {{ t('estAppliedRate') }}: <strong>{{ selectedPackage?.priceLabel }}</strong>
                 <template v-if="addonsRateTotal > 0">
                   (+{{ formatMoney(addonsRateTotal) }}/{{ pricingConfig.unit }})
@@ -374,9 +379,9 @@
         <div class="container">
           <div class="section-head" v-reveal>
             <div>
-              <span class="eyebrow">{{ home.blogEyebrow }}</span>
-              <h2 class="section-title">{{ home.blogTitle }}</h2>
-              <p class="section-desc">{{ home.blogDesc }}</p>
+              <span class="eyebrow" data-cms-field="home.blogEyebrow">{{ home.blogEyebrow }}</span>
+              <h2 class="section-title" data-cms-field="home.blogTitle">{{ home.blogTitle }}</h2>
+              <p class="section-desc" data-cms-field="home.blogDesc">{{ home.blogDesc }}</p>
             </div>
             <RouterLink :to="lp('/blog')" class="btn btn--outline">
               {{ t('ctaAllPosts') }} <ArrowUpRight :size="16" />
@@ -422,14 +427,15 @@
       <section v-else-if="secId === 'cta' && home.visible.cta !== false" data-section-id="cta" class="cta-band">
         <div class="container cta-band__inner" v-reveal>
           <div>
-            <span class="eyebrow">{{ home.ctaEyebrow }}</span>
-            <h2>{{ home.ctaTitle }}</h2>
-            <p>{{ home.ctaDesc }}</p>
+            <span class="eyebrow" data-cms-field="home.ctaEyebrow">{{ home.ctaEyebrow }}</span>
+            <h2 data-cms-field="home.ctaTitle">{{ home.ctaTitle }}</h2>
+            <p data-cms-field="home.ctaDesc">{{ home.ctaDesc }}</p>
           </div>
           <div class="cta-band__actions">
             <button
               type="button"
               class="btn btn--primary"
+              data-cms-field="home.ctaBtn"
               @click="openConsultation(home.ctaBtn || t('ctaConsult'))"
             >
               {{ home.ctaBtn || t('ctaConsult') }} <ArrowRight :size="16" />
@@ -660,10 +666,10 @@ watchEffect(() => {
 .hero {
   position: relative;
   z-index: 2;
-  min-height: min(94vh, 880px);
+  min-height: min(92vh, 840px);
   display: flex;
-  align-items: flex-end;
-  padding: calc(var(--header-h) + 72px) 0 116px;
+  align-items: center;
+  padding: calc(var(--header-h) + 56px) 0 82px;
   background: var(--navy-deep);
   color: var(--ink-on-dark);
   overflow: hidden;
@@ -1288,12 +1294,14 @@ watchEffect(() => {
 
 @media (max-width: 960px) {
   .hero {
-    min-height: 86vh;
-    padding: calc(var(--header-h) + 180px) 0 64px;
+    min-height: 82vh;
+    align-items: center;
+    padding: calc(var(--header-h) + 64px) 0 64px;
   }
   .hero :deep(.three-arch-canvas.is-hero) {
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 32%, transparent 56%);
-    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 32%, transparent 56%);
+    opacity: 0.42;
+    -webkit-mask-image: radial-gradient(circle at 65% 48%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 90%);
+    mask-image: radial-gradient(circle at 65% 48%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 90%);
   }
   .hero__scroll-cue {
     display: none;

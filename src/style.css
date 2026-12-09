@@ -861,3 +861,40 @@ h4 {
     padding: 0 18px;
   }
 }
+
+/* Admin Live Preview active-field highlight (only triggered via ?__preview=1 bridge) */
+.ph47-pv-highlight {
+  outline: 3px solid #e5b870 !important;
+  outline-offset: 6px !important;
+  border-radius: 6px !important;
+  box-shadow: 0 0 0 6px rgba(229, 184, 112, 0.28), 0 0 32px rgba(229, 184, 112, 0.45) !important;
+  animation: ph47PvPulse 1.6s ease-in-out infinite;
+  scroll-margin-top: 110px;
+}
+
+.ph47-pv-badge {
+  position: absolute;
+  z-index: 9999;
+  pointer-events: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #0d1622;
+  color: #f6d8a8;
+  border: 1.5px solid #e5b870;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 8px 24px rgba(8, 14, 22, 0.42);
+  white-space: nowrap;
+}
+
+@keyframes ph47PvPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 5px rgba(229, 184, 112, 0.26), 0 0 22px rgba(229, 184, 112, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(229, 184, 112, 0.4), 0 0 38px rgba(229, 184, 112, 0.65);
+  }
+}

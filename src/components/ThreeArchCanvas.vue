@@ -65,8 +65,8 @@ async function initScene() {
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(38, width / Math.max(1, height), 0.1, 120)
-  camera.position.set(0, isHero ? 1.65 : isAmbientLight ? 1.15 : 1.25, isAmbientLight ? 13.4 : 11.2)
-  camera.lookAt(0, 0, 0)
+  camera.position.set(0, isHero ? 1.05 : isAmbientLight ? 1.15 : 1.25, isAmbientLight ? 13.4 : 11.4)
+  camera.lookAt(0, isHero ? -0.15 : 0, 0)
 
   const reg = { THREE, geometries: [], materials: [] }
 
@@ -115,16 +115,18 @@ async function initScene() {
     reg.geometries.push(pGeo)
     reg.materials.push(pMat)
 
+    let heroBaseY = -0.58
     updateLayout = (w) => {
       const compact = w < 960
-      villa.position.set(compact ? 0 : 4.05, compact ? 1.85 : 0.05, compact ? -1.8 : -0.45)
-      villa.scale.setScalar(compact ? 0.52 : 0.78)
+      heroBaseY = compact ? -0.45 : -0.58
+      villa.position.set(compact ? 0.35 : 3.55, heroBaseY, compact ? -1.4 : -0.45)
+      villa.scale.setScalar(compact ? 0.56 : 0.84)
     }
 
     updateScene = (t) => {
       villa.rotation.y = -0.62 + Math.sin(t * 0.52) * 0.24 + mouse.x * 0.2
       villa.rotation.x = 0.08 + mouse.y * 0.06
-      villa.position.y = (window.innerWidth < 960 ? 1.85 : 0.05) + Math.sin(t * 0.85) * 0.06
+      villa.position.y = heroBaseY + Math.sin(t * 0.85) * 0.055
       particles.rotation.y = -t * 0.18 + mouse.x * 0.05
     }
   } else if (isAmbientLight) {

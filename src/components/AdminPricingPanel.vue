@@ -19,7 +19,7 @@
     </div>
 
     <!-- Block 1: Toggles & Slider Settings -->
-    <div class="pricing-subblock">
+    <div class="pricing-subblock" data-hl="home.pricingSlider" data-hl-sec="pricing" data-hl-label="Thanh kéo Khái toán m²">
       <h5>Cấu hình Thanh kéo Khái toán &amp; Hiển thị</h5>
       <div class="toggles-row">
         <label v-if="!embedded" class="check-card">
@@ -98,7 +98,14 @@
       </div>
 
       <div class="pkg-cards-grid">
-        <div v-for="(pkg, idx) in pc.packages" :key="pkg.id || idx" class="pkg-edit-card">
+        <div
+          v-for="(pkg, idx) in pc.packages"
+          :key="pkg.id || idx"
+          class="pkg-edit-card"
+          :data-hl="`home.pricingPkg.${idx}`"
+          data-hl-sec="pricing"
+          :data-hl-label="`Gói ${pkg.code || idx + 1}: ${pkg.name || ''}`"
+        >
           <div class="pkg-edit-head">
             <div style="display: flex; align-items: center; gap: 8px">
               <input v-model="pkg.code" style="width: 52px; padding: 4px 8px; font-weight: 700" />
@@ -176,7 +183,7 @@
     </div>
 
     <!-- Block 3: Optional Checkable Add-ons -->
-    <div class="pricing-subblock">
+    <div class="pricing-subblock" data-hl="home.pricingAddons" data-hl-sec="pricing" data-hl-label="Hạng mục cộng thêm (Add-ons)">
       <div class="sub-card__head">
         <div>
           <h5>Hạng mục cộng thêm tùy chọn (Add-ons) — [{{ activeLang.toUpperCase() }}]</h5>

@@ -7,9 +7,9 @@
           <span class="sep">›</span>
           <span>{{ t('navContact') }}</span>
         </nav>
-        <span class="eyebrow">{{ pg.eyebrow }}</span>
-        <h1>{{ pg.title }}</h1>
-        <p>{{ pg.subtitle }}</p>
+        <span class="eyebrow" data-cms-field="contactPage.eyebrow">{{ pg.eyebrow }}</span>
+        <h1 data-cms-field="contactPage.title">{{ pg.title }}</h1>
+        <p data-cms-field="contactPage.subtitle">{{ pg.subtitle }}</p>
       </div>
     </section>
 
@@ -103,7 +103,7 @@
                   </div>
                 </div>
                 <div class="two-col">
-                  <div class="field">
+                  <div class="field" data-cms-field="contactPage.serviceOptions">
                     <label>{{ t('fieldService') }}</label>
                     <select v-model="form.service">
                       <option v-for="(opt, idx) in serviceOptions" :key="idx" :value="opt">

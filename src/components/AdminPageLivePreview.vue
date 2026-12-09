@@ -204,6 +204,14 @@ function scrollToSection(sectionId) {
   postToFrame({ type: 'PH47_PREVIEW_SCROLL', sectionId })
 }
 
+function highlightField({ fieldKey = '', sectionId = '', label = '' } = {}) {
+  postToFrame({ type: 'PH47_PREVIEW_HIGHLIGHT', fieldKey, sectionId, label })
+}
+
+function clearHighlight() {
+  postToFrame({ type: 'PH47_PREVIEW_CLEAR_HIGHLIGHT' })
+}
+
 function onFrameLoad() {
   iframeReady.value = true
   syncSettingsToFrame(true)
@@ -279,7 +287,7 @@ onUnmounted(() => {
   if (resizeObs) resizeObs.disconnect()
 })
 
-defineExpose({ scrollToSection })
+defineExpose({ scrollToSection, highlightField, clearHighlight })
 </script>
 
 <style scoped>

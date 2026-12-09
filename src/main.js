@@ -20,6 +20,68 @@ loadCmsData(true)
 // 4. Live CMS Preview Bridge (only active inside Admin's ?__preview=1 iframe)
 if (typeof window !== 'undefined' && window.location.search.includes('__preview=1')) {
   window.__PH47_PREVIEW_MODE__ = true
+
+  let activeHighlightEl = null
+  let activeBadgeEl = null
+  let repositionTimer = null
+
+  function clearPreviewHighlight() {
+    if (repositionTimer) {
+      clearTimeout(repositionTimer)
+      repositionTimer = null
+    }
+    if (activeHighlightEl) {
+      activeHighlightEl.classList.remove('ph47-pv-highlight')
+      activeHighlightEl = null
+    }
+    if (activeBadgeEl) {
+      activeBadgeEl.remove()
+      activeBadgeEl = null
+    }
+  }
+
+  function positionBadge(el, label) {
+    if (!el || !label) return
+    const rect = el.getBoundingClientRect()
+    if (!activeBadgeEl) {
+      activeBadgeEl = document.createElement('div')
+      activeBadgeEl.className = 'ph47-pv-badge'
+      document.body.appendChild(activeBadgeEl)
+    }
+    activeBadgeEl.textContent = `✎ ${label}`
+    const top = Math.max(8, rect.top + window.scrollY - 30)
+    const left = Math.max(10, Math.min(window.innerWidth - 260, rect.left + window.scrollX))
+    activeBadgeEl.style.top = `${top}px`
+    activeBadgeEl.style.left = `${left}px`
+  }
+
+  function applyPreviewHighlight({ fieldKey = '', sectionId = '', label = '' }) {
+    let target = null
+    if (fieldKey) {
+      target = document.querySelector(`[data-cms-field="${CSS.escape(fieldKey)}"]`)
+    }
+    if (!target && sectionId) {
+      target = document.querySelector(`[data-section-id="${CSS.escape(sectionId)}"]`)
+    }
+    if (!target) {
+      clearPreviewHighlight()
+      return
+    }
+    if (activeHighlightEl === target) {
+      positionBadge(target, label)
+      return
+    }
+
+    clearPreviewHighlight()
+    activeHighlightEl = target
+    target.classList.add('ph47-pv-highlight')
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    positionBadge(target, label)
+    repositionTimer = setTimeout(() => {
+      if (activeHighlightEl === target) positionBadge(target, label)
+    }, 320)
+  }
+
   window.addEventListener('message', (event) => {
     if (event.origin !== window.location.origin) return
     const msg = event.data
@@ -27,15 +89,22 @@ if (typeof window !== 'undefined' && window.location.search.includes('__preview=
 
     if (msg.type === 'PH47_PREVIEW_SETTINGS' && msg.settings) {
       applyPreviewSettings(msg.settings)
+      if (activeHighlightEl && activeBadgeEl) {
+        const lbl = activeBadgeEl.textContent.replace(/^✎\s*/, '')
+        requestAnimationFrame(() => positionBadge(activeHighlightEl, lbl))
+      }
     } else if (msg.type === 'PH47_PREVIEW_NAVIGATE' && typeof msg.path === 'string') {
       if (router.currentRoute.value.path !== msg.path) {
+        clearPreviewHighlight()
         router.replace({ path: msg.path, query: { __preview: '1' } })
       }
+    } else if (msg.type === 'PH47_PREVIEW_HIGHLIGHT') {
+      applyPreviewHighlight(msg)
+    } else if (msg.type === 'PH47_PREVIEW_CLEAR_HIGHLIGHT') {
+      clearPreviewHighlight()
     } else if (msg.type === 'PH47_PREVIEW_SCROLL' && msg.sectionId) {
-      const target = document.querySelector(`[data-section-id="${msg.sectionId}"]`)
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }
+      const target = document.querySelector(`[data-section-id="${CSS.escape(msg.sectionId)}"]`)
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   })
 
