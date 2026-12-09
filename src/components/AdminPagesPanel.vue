@@ -16,7 +16,13 @@
         <button type="button" class="btn btn--outline btn--sm" @click="resetCurrentPageDefaults">
           <RotateCcw :size="14" /> Khôi phục mặc định mục này
         </button>
-        <button type="button" class="btn btn--primary" :disabled="saving" @click="$emit('save')">
+        <button
+          v-if="hasChanges || saving"
+          type="button"
+          class="btn btn--primary"
+          :disabled="saving"
+          @click="$emit('save')"
+        >
           <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu Nội dung Trang' }}
         </button>
       </div>
@@ -462,6 +468,7 @@ import {
 const props = defineProps({
   settings: { type: Object, required: true },
   saving: { type: Boolean, default: false },
+  hasChanges: { type: Boolean, default: false },
 })
 
 defineEmits(['save'])

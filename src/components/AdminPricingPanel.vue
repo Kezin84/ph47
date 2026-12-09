@@ -7,7 +7,13 @@
           Tự do bật/tắt, chỉnh mốc diện tích thanh kéo, thêm/xóa số lượng gói không giới hạn, cấu hình hạng mục cộng thêm (Add-ons) và dịch 6 ngôn ngữ.
         </p>
       </div>
-      <button type="button" class="btn btn--primary" :disabled="saving" @click="$emit('save')">
+      <button
+        v-if="hasChanges || saving"
+        type="button"
+        class="btn btn--primary"
+        :disabled="saving"
+        @click="$emit('save')"
+      >
         <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu Bảng giá & Khái toán' }}
       </button>
     </div>
@@ -231,6 +237,7 @@ import { LANG_LIST, DEFAULT_PRICING_CONFIG } from '../../shared/i18n.js'
 const props = defineProps({
   settings: { type: Object, required: true },
   saving: { type: Boolean, default: false },
+  hasChanges: { type: Boolean, default: false },
 })
 
 defineEmits(['save'])

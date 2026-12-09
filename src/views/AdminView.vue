@@ -108,12 +108,22 @@
 
       <!-- ================= TAB 0A: PAGE CONTENT CMS (6 LANGUAGES) ================= -->
       <section v-if="activeTab === 'pages'">
-        <AdminPagesPanel :settings="settingsForm" :saving="saving" @save="submitSettings" />
+        <AdminPagesPanel
+          :settings="settingsForm"
+          :saving="saving"
+          :has-changes="isSettingsDirty"
+          @save="submitSettings"
+        />
       </section>
 
       <!-- ================= TAB 0B: PRICING & AREA ESTIMATOR ================= -->
       <section v-if="activeTab === 'pricing'">
-        <AdminPricingPanel :settings="settingsForm" :saving="saving" @save="submitSettings" />
+        <AdminPricingPanel
+          :settings="settingsForm"
+          :saving="saving"
+          :has-changes="isSettingsDirty"
+          @save="submitSettings"
+        />
       </section>
 
       <!-- ================= TAB 1: PRODUCTS ================= -->
@@ -192,7 +202,13 @@
             <h2>{{ editingProduct.id ? 'Chỉnh sửa Sản phẩm' : 'Thêm Sản phẩm mới' }}</h2>
             <div class="row-actions">
               <button type="button" class="btn btn--outline btn--sm" @click="editingProduct = null">Hủy</button>
-              <button type="button" class="btn btn--primary btn--sm" :disabled="saving" @click="submitProduct">
+              <button
+                v-if="isProductDirty || saving"
+                type="button"
+                class="btn btn--primary btn--sm"
+                :disabled="saving"
+                @click="submitProduct"
+              >
                 <Save :size="14" /> {{ saving ? 'Đang lưu...' : 'Lưu sản phẩm' }}
               </button>
             </div>
@@ -390,7 +406,13 @@
             <h2>{{ editingProject.id ? 'Chỉnh sửa Dự án' : 'Thêm Dự án mới' }}</h2>
             <div class="row-actions">
               <button type="button" class="btn btn--outline btn--sm" @click="editingProject = null">Hủy</button>
-              <button type="button" class="btn btn--primary btn--sm" :disabled="saving" @click="submitProject">
+              <button
+                v-if="isProjectDirty || saving"
+                type="button"
+                class="btn btn--primary btn--sm"
+                :disabled="saving"
+                @click="submitProject"
+              >
                 <Save :size="14" /> {{ saving ? 'Đang lưu...' : 'Lưu dự án' }}
               </button>
             </div>
@@ -581,7 +603,13 @@
               <h2>{{ editingPost.ID ? 'Chỉnh sửa Bài viết SEO' : 'Soạn bài Blog SEO mới' }}</h2>
               <div class="row-actions">
                 <button type="button" class="btn btn--outline btn--sm" @click="editingPost = null">Hủy</button>
-                <button type="button" class="btn btn--primary btn--sm" :disabled="saving" @click="submitPost">
+                <button
+                  v-if="isPostDirty || saving"
+                  type="button"
+                  class="btn btn--primary btn--sm"
+                  :disabled="saving"
+                  @click="submitPost"
+                >
                   <Save :size="14" /> {{ saving ? 'Đang lưu...' : 'Xuất bản / Lưu' }}
                 </button>
               </div>
@@ -794,7 +822,13 @@
                 Tự động đồng bộ lên trang /lien-he, nút liên hệ góc phải màn hình, Footer, Schema LocalBusiness và /llms.txt.
               </p>
             </div>
-            <button type="button" class="btn btn--primary" :disabled="saving" @click="submitSettings">
+            <button
+              v-if="isSettingsDirty || saving"
+              type="button"
+              class="btn btn--primary"
+              :disabled="saving"
+              @click="submitSettings"
+            >
               <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu thông tin liên hệ' }}
             </button>
           </div>
@@ -953,7 +987,13 @@
                 Cấu hình tên thương hiệu, domain chính thức, SEO trang chủ và ảnh nền Hero.
               </p>
             </div>
-            <button type="button" class="btn btn--primary" :disabled="saving" @click="submitSettings">
+            <button
+              v-if="isSettingsDirty || saving"
+              type="button"
+              class="btn btn--primary"
+              :disabled="saving"
+              @click="submitSettings"
+            >
               <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu cài đặt' }}
             </button>
           </div>
@@ -1032,6 +1072,30 @@
         </div>
       </section>
       </div>
+
+      <!-- Floating Unsaved Changes Bar (only visible when current tab has unsaved edits) -->
+      <transition name="fade">
+        <div v-if="showFloatingSaveBar" class="unsaved-float-bar">
+          <span>Có thay đổi chưa lưu</span>
+          <button
+            v-if="isSettingsTab"
+            type="button"
+            class="btn btn--outline-light btn--sm"
+            :disabled="saving"
+            @click="discardSettingsChanges"
+          >
+            Hủy thay đổi
+          </button>
+          <button
+            type="button"
+            class="btn btn--bronze btn--sm"
+            :disabled="saving"
+            @click="triggerCurrentSave"
+          >
+            <Save :size="14" /> {{ saving ? 'Đang lưu...' : 'Lưu thay đổi' }}
+          </button>
+        </div>
+      </transition>
     </div>
   </div>
 </template>
@@ -1114,6 +1178,19 @@ const toast = reactive({ text: '', type: 'ok' })
 const editingProduct = ref(null)
 const editingProject = ref(null)
 const editingPost = ref(null)
+
+const settingsBaseline = ref('')
+const productBaseline = ref('')
+const projectBaseline = ref('')
+const postBaseline = ref('')
+
+function safeSnapshot(obj) {
+  try {
+    return JSON.stringify(obj ?? null)
+  } catch {
+    return ''
+  }
+}
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj))
 }
@@ -1180,6 +1257,37 @@ const settingsForm = reactive({
   pricingConfig: buildPricingClone(store.settings),
   pageContent: buildPageContentClone(store.settings),
 })
+settingsBaseline.value = safeSnapshot(settingsForm)
+
+const isSettingsDirty = computed(() => safeSnapshot(settingsForm) !== settingsBaseline.value)
+const isProductDirty = computed(
+  () => Boolean(editingProduct.value) && safeSnapshot(editingProduct.value) !== productBaseline.value,
+)
+const isProjectDirty = computed(
+  () => Boolean(editingProject.value) && safeSnapshot(editingProject.value) !== projectBaseline.value,
+)
+const isPostDirty = computed(
+  () => Boolean(editingPost.value) && safeSnapshot(editingPost.value) !== postBaseline.value,
+)
+const isSettingsTab = computed(() => ['pages', 'pricing', 'contact', 'settings'].includes(activeTab.value))
+const showFloatingSaveBar = computed(() => {
+  if (isSettingsTab.value) return isSettingsDirty.value
+  if (activeTab.value === 'products') return isProductDirty.value
+  if (activeTab.value === 'projects') return isProjectDirty.value
+  if (activeTab.value === 'blog') return isPostDirty.value
+  return false
+})
+
+function discardSettingsChanges() {
+  syncSettingsForm(store.settings)
+}
+
+function triggerCurrentSave() {
+  if (isSettingsTab.value) return submitSettings()
+  if (activeTab.value === 'products' && editingProduct.value) return submitProduct()
+  if (activeTab.value === 'projects' && editingProject.value) return submitProject()
+  if (activeTab.value === 'blog' && editingPost.value) return submitPost()
+}
 
 const newProdCat = reactive({ name: '', description: '' })
 const newProjCat = reactive({ name: '', description: '' })
@@ -1214,6 +1322,7 @@ function syncSettingsForm(val) {
     pricingConfig: buildPricingClone(val),
     pageContent: buildPageContentClone(val),
   })
+  settingsBaseline.value = safeSnapshot(settingsForm)
 }
 
 const effectiveOrigin = computed(() => getEffectiveOrigin(store.settings))
@@ -1272,7 +1381,7 @@ async function handleSeed() {
   seeding.value = true
   try {
     await seedInitialDatabase()
-    Object.assign(settingsForm, store.settings)
+    syncSettingsForm(store.settings)
     notify('Đã nạp dữ liệu mẫu thành công vào Firebase!')
   } catch (err) {
     notify('Lỗi nạp dữ liệu: ' + (err?.message || 'Kiểm tra Firebase Rules'), 'err')
@@ -1316,6 +1425,7 @@ function openNewProduct() {
     seoDescription: '',
     translations: {},
   }
+  productBaseline.value = safeSnapshot(editingProduct.value)
 }
 
 function editProduct(prd) {
@@ -1329,6 +1439,7 @@ function editProduct(prd) {
     images: imgs,
     translations: prd.translations ? deepClone(prd.translations) : {},
   }
+  productBaseline.value = safeSnapshot(editingProduct.value)
 }
 
 function autoSlugProduct() {
@@ -1412,6 +1523,7 @@ function openNewProject() {
     seoDescription: '',
     translations: {},
   }
+  projectBaseline.value = safeSnapshot(editingProject.value)
 }
 
 function editProject(prj) {
@@ -1425,6 +1537,7 @@ function editProject(prj) {
     images: imgs,
     translations: prj.translations ? deepClone(prj.translations) : {},
   }
+  projectBaseline.value = safeSnapshot(editingProject.value)
 }
 
 function autoSlugProject() {
@@ -1522,6 +1635,7 @@ function openNewPost() {
     SEO_Score: 0,
     translations: {},
   }
+  postBaseline.value = safeSnapshot(editingPost.value)
 }
 
 function editPost(post) {
@@ -1530,6 +1644,7 @@ function editPost(post) {
     FAQ_Items: Array.isArray(post.FAQ_Items) ? post.FAQ_Items.map((x) => ({ ...x })) : [],
     translations: post.translations ? deepClone(post.translations) : {},
   }
+  postBaseline.value = safeSnapshot(editingPost.value)
 }
 
 function autoSlugPost() {
@@ -2463,6 +2578,35 @@ async function submitSettings() {
   margin: 4px 0 0;
   font-size: 0.84rem;
   color: var(--ink-muted);
+}
+
+.unsaved-float-bar {
+  position: fixed;
+  right: 26px;
+  bottom: 24px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 16px;
+  background: var(--navy-deep);
+  color: var(--ink-on-dark);
+  border: 1px solid rgba(212, 176, 130, 0.5);
+  border-radius: 999px;
+  box-shadow: 0 14px 36px rgba(13, 22, 34, 0.34);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.unsaved-float-bar span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bronze-bright);
+  margin-right: 8px;
+  vertical-align: middle;
 }
 
 @media (max-width: 1180px) {
