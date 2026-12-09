@@ -100,6 +100,8 @@ const year = new Date().getFullYear()
 
 <style scoped>
 .site-footer {
+  position: relative;
+  z-index: 2;
   background: var(--navy-deep);
   color: var(--ink-on-dark-muted);
   padding: 72px 0 32px;

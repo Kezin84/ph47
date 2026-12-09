@@ -1,5 +1,8 @@
 <template>
   <div class="home-page">
+    <!-- Continuous Scroll-Driven Three.js Architectural Layer behind all Cream sections -->
+    <ThreeArchCanvas variant="ambient-light" />
+
     <!-- 1. Editorial Dark Architectural Hero + Three.js 3D Spatial Wireframe -->
     <section class="hero">
       <div class="hero__bg">
@@ -45,8 +48,8 @@
       </div>
     </section>
 
-    <!-- 3. Featured Architectural Projects (Light Cream Surface) -->
-    <section class="section">
+    <!-- 3. Featured Architectural Projects (Light Cream Surface with Ambient 3D Blueprint) -->
+    <section class="section home-sec-cream">
       <div class="container">
         <div class="section-head" v-reveal>
           <div>
@@ -115,8 +118,8 @@
       </div>
     </section>
 
-    <!-- 4. Featured Bespoke Interior Products (Soft Warm Greige-Cream Surface) -->
-    <section class="section section--alt">
+    <!-- 4. Featured Bespoke Interior Products (Soft Warm Greige-Cream Surface with Ambient 3D) -->
+    <section class="section home-sec-greige">
       <div class="container">
         <div class="section-head" v-reveal>
           <div>
@@ -199,7 +202,7 @@
     </section>
 
     <!-- 6. Latest Blog Articles (Internal Link Bridge from Home -> Blog Silo) -->
-    <section class="section">
+    <section class="section home-sec-cream">
       <div class="container">
         <div class="section-head" v-reveal>
           <div>
@@ -356,8 +359,14 @@ watchEffect(() => {
 </script>
 
 <style scoped>
+.home-page {
+  position: relative;
+  background: var(--bg-cream);
+}
+
 .hero {
   position: relative;
+  z-index: 2;
   min-height: min(90vh, 820px);
   display: flex;
   align-items: flex-end;
@@ -441,9 +450,32 @@ watchEffect(() => {
 
 /* Metrics */
 .metrics-bar {
-  background: var(--bg-surface);
+  position: relative;
+  z-index: 1;
+  background: rgba(251, 249, 245, 0.86);
+  backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--border);
   padding: 34px 0;
+}
+
+.home-sec-cream {
+  position: relative;
+  z-index: 1;
+  background: rgba(245, 242, 236, 0.56);
+}
+
+.home-sec-greige {
+  position: relative;
+  z-index: 1;
+  background: rgba(236, 231, 223, 0.64);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.home-sec-cream :deep(.arch-card),
+.home-sec-greige :deep(.arch-card) {
+  background: rgba(251, 249, 245, 0.92);
+  backdrop-filter: blur(8px);
 }
 
 .metrics-grid {
@@ -476,6 +508,7 @@ watchEffect(() => {
 /* Process dark section with Three.js backdrop */
 .process-section {
   position: relative;
+  z-index: 2;
   overflow: hidden;
 }
 
@@ -521,7 +554,10 @@ watchEffect(() => {
 
 /* Closing CTA */
 .cta-band {
-  background: var(--bg-cream-alt);
+  position: relative;
+  z-index: 1;
+  background: rgba(236, 231, 223, 0.72);
+  backdrop-filter: blur(6px);
   border-top: 1px solid var(--border);
   padding: 68px 0;
 }
