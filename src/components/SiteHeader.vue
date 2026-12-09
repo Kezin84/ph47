@@ -257,7 +257,7 @@ onUnmounted(() => {
   min-width: 176px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   box-shadow: 0 16px 38px rgba(13, 22, 34, 0.16);
   padding: 6px;
   display: grid;
@@ -272,7 +272,7 @@ onUnmounted(() => {
   width: 100%;
   padding: 8px 10px;
   border: none;
-  border-radius: 3px;
+  border-radius: 6px;
   background: transparent;
   color: var(--navy);
   font-size: 0.84rem;

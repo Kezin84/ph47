@@ -340,7 +340,7 @@ watchEffect(() => {
   text-transform: uppercase;
   background: var(--band-dark);
   color: var(--ink-on-dark);
-  border-radius: 3px;
+  border-radius: 6px;
   margin-bottom: 14px;
 }
 

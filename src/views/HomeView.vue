@@ -904,7 +904,8 @@ watchEffect(() => {
   background: var(--process-card-bg);
   border: 1px solid var(--border-dark);
   border-top: 2px solid var(--border-bronze);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  overflow: hidden;
   transition: border-color 0.35s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.35s;
 }
 
@@ -948,7 +949,8 @@ watchEffect(() => {
   padding: 32px 26px;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
@@ -1066,7 +1068,7 @@ watchEffect(() => {
   padding: 34px 32px;
   background: var(--bg-surface);
   border: 1px solid var(--border-bronze);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.85fr);
@@ -1234,8 +1236,9 @@ watchEffect(() => {
   padding: 28px 24px;
   background: var(--band-dark);
   color: var(--ink-on-dark);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   border-top: 2px solid var(--bronze-light);
+  overflow: hidden;
 }
 
 .est-res-kicker {
