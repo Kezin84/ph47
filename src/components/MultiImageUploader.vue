@@ -5,110 +5,233 @@
       <span class="uploader-hint">Tự động nén WebP &amp; lưu lên Cloudinary CDN siêu nhanh</span>
     </div>
 
-    <!-- Dropzone -->
-    <div
-      class="dropzone"
-      :class="{ 'is-dragging': dragging, 'is-busy': uploading }"
-      @dragover.prevent="dragging = true"
-      @dragleave.prevent="dragging = false"
-      @drop.prevent="onDrop"
-      @click="fileInput?.click()"
-    >
-      <input
-        ref="fileInput"
-        type="file"
-        accept="image/*"
-        :multiple="multiple"
-        hidden
-        @change="onFileSelect"
-      />
-      <UploadCloud :size="26" class="drop-icon" />
-      <p v-if="!uploading">
-        <strong>Kéo thả ảnh vào đây</strong> hoặc bấm để chọn từ máy tính
-      </p>
-      <p v-else>
-        <strong>Đang nén WebP &amp; tải lên ({{ progressText }})...</strong>
-      </p>
-      <small>Hỗ trợ JPG, PNG, WebP · {{ multiple ? 'Chọn được nhiều ảnh cùng lúc' : 'Chọn 1 ảnh' }}</small>
-    </div>
+    <!-- Hidden file inputs -->
+    <input
+      ref="fileInput"
+      type="file"
+      accept="image/*"
+      :multiple="multiple"
+      hidden
+      @change="onFileSelect"
+    />
+    <input
+      ref="replaceFileInput"
+      type="file"
+      accept="image/*"
+      hidden
+      @change="onReplaceFileSelect"
+    />
 
-    <!-- Manual URL Add -->
-    <div class="url-add-row">
-      <input
-        v-model="manualUrl"
-        type="text"
-        placeholder="Hoặc dán link ảnh có sẵn (/images/... hoặc https://...)"
-        @keydown.enter.prevent="addManualUrl"
-      />
-      <button type="button" class="btn btn--outline btn--sm" @click="addManualUrl">Thêm URL</button>
-    </div>
-
-    <p v-if="errorMsg" class="uploader-error">{{ errorMsg }}</p>
-
-    <!-- Uploaded Images List -->
-    <div v-if="items.length" class="img-grid">
-      <div v-for="(img, idx) in items" :key="img.url + idx" class="img-card">
-        <div class="img-thumb">
-          <img :src="img.url" :alt="img.alt || ''" />
-          <span v-if="idx === 0 && multiple" class="cover-tag">Ảnh bìa</span>
-          <span v-if="img.sizeBytes" class="size-tag">
-            WebP {{ Math.round(img.sizeBytes / 1024) }}KB
+    <!-- ================= SINGLE IMAGE MODE (Hero / Cover / Studio) ================= -->
+    <template v-if="!multiple && items.length > 0">
+      <div
+        class="single-card"
+        :class="{ 'is-dragging': dragging, 'is-busy': uploading }"
+        @dragover.prevent="dragging = true"
+        @dragleave.prevent="dragging = false"
+        @drop.prevent="onSingleReplaceDrop"
+      >
+        <div class="single-preview">
+          <img :src="items[0].url" :alt="items[0].alt || ''" />
+          <span v-if="items[0].sizeBytes" class="size-tag">
+            WebP {{ Math.round(items[0].sizeBytes / 1024) }}KB
           </span>
+
+          <div v-if="uploading" class="single-overlay is-visible">
+            <UploadCloud :size="24" />
+            <span>Đang nén WebP &amp; tải ảnh thay thế...</span>
+          </div>
+          <div v-else-if="dragging" class="single-overlay is-visible">
+            <RefreshCw :size="24" />
+            <span>Thả ảnh vào đây để thay thế ngay</span>
+          </div>
+          <button
+            v-else
+            type="button"
+            class="single-hover-btn"
+            @click="triggerReplace(0)"
+          >
+            <RefreshCw :size="15" /> {{ replaceLabel }}
+          </button>
         </div>
 
-        <div class="img-meta">
-          <input
-            :value="img.alt"
-            type="text"
-            placeholder="Nhập mô tả Alt chuẩn SEO cho ảnh..."
-            @input="updateAlt(idx, $event.target.value)"
-          />
-          <div class="img-actions">
+        <div class="single-body">
+          <div class="single-toolbar">
             <button
-              v-if="multiple && idx > 0"
               type="button"
-              class="mini-btn"
-              title="Đặt làm ảnh bìa"
-              @click="makeCover(idx)"
+              class="btn btn--primary btn--sm"
+              :disabled="uploading"
+              @click="triggerReplace(0)"
             >
-              <Star :size="13" /> Làm bìa
+              <RefreshCw :size="14" /> {{ uploading ? 'Đang tải...' : replaceLabel }}
             </button>
             <button
-              v-if="multiple && idx > 0"
               type="button"
-              class="mini-btn"
-              title="Di chuyển lên"
-              @click="move(idx, -1)"
+              class="btn btn--outline btn--sm"
+              :disabled="uploading"
+              @click="showUrlBox = !showUrlBox"
             >
-              <ArrowLeft :size="13" />
+              <Link2 :size="14" /> {{ showUrlBox ? 'Ẩn nhập URL' : 'Thay bằng URL' }}
             </button>
             <button
-              v-if="multiple && idx < items.length - 1"
+              v-if="defaultImage && items[0].url !== defaultImage"
               type="button"
-              class="mini-btn"
-              title="Di chuyển xuống"
-              @click="move(idx, 1)"
+              class="btn btn--outline btn--sm"
+              :disabled="uploading"
+              @click="restoreDefaultImage"
             >
-              <ArrowRight :size="13" />
+              <RotateCcw :size="14" /> Ảnh mặc định
             </button>
             <button
               type="button"
               class="mini-btn mini-btn--danger"
+              :disabled="uploading"
               title="Xóa ảnh"
-              @click="removeAt(idx)"
+              @click="removeAt(0)"
             >
-              <Trash2 :size="13" /> Xóa
+              <Trash2 :size="13" /> Xóa ảnh
             </button>
+          </div>
+
+          <div v-if="showUrlBox" class="url-add-row" style="margin-top: 0">
+            <input
+              v-model="manualUrl"
+              type="text"
+              placeholder="Dán link ảnh mới (/images/... hoặc https://...)"
+              @keydown.enter.prevent="addManualUrl"
+            />
+            <button type="button" class="btn btn--outline btn--sm" @click="addManualUrl">Áp dụng</button>
+          </div>
+
+          <input
+            :value="items[0].alt"
+            type="text"
+            class="single-alt-input"
+            placeholder="Nhập mô tả Alt chuẩn SEO cho ảnh..."
+            @input="updateAlt(0, $event.target.value)"
+          />
+        </div>
+      </div>
+
+      <p v-if="errorMsg" class="uploader-error">{{ errorMsg }}</p>
+    </template>
+
+    <!-- ================= MULTI IMAGE MODE OR EMPTY SINGLE MODE ================= -->
+    <template v-else>
+      <!-- Dropzone -->
+      <div
+        class="dropzone"
+        :class="{ 'is-dragging': dragging, 'is-busy': uploading }"
+        @dragover.prevent="dragging = true"
+        @dragleave.prevent="dragging = false"
+        @drop.prevent="onDrop"
+        @click="fileInput?.click()"
+      >
+        <UploadCloud :size="26" class="drop-icon" />
+        <p v-if="!uploading">
+          <strong>Kéo thả ảnh vào đây</strong> hoặc bấm để chọn từ máy tính
+        </p>
+        <p v-else>
+          <strong>Đang nén WebP &amp; tải lên ({{ progressText }})...</strong>
+        </p>
+        <small>Hỗ trợ JPG, PNG, WebP · {{ multiple ? 'Chọn được nhiều ảnh cùng lúc' : 'Chọn 1 ảnh' }}</small>
+      </div>
+
+      <!-- Manual URL Add -->
+      <div class="url-add-row">
+        <input
+          v-model="manualUrl"
+          type="text"
+          placeholder="Hoặc dán link ảnh có sẵn (/images/... hoặc https://...)"
+          @keydown.enter.prevent="addManualUrl"
+        />
+        <button type="button" class="btn btn--outline btn--sm" @click="addManualUrl">Thêm URL</button>
+        <button
+          v-if="!multiple && defaultImage"
+          type="button"
+          class="btn btn--outline btn--sm"
+          @click="restoreDefaultImage"
+        >
+          <RotateCcw :size="13" /> Dùng ảnh mặc định
+        </button>
+      </div>
+
+      <p v-if="errorMsg" class="uploader-error">{{ errorMsg }}</p>
+
+      <!-- Uploaded Images List -->
+      <div v-if="items.length" class="img-grid">
+        <div v-for="(img, idx) in items" :key="img.url + idx" class="img-card">
+          <div class="img-thumb">
+            <img :src="img.url" :alt="img.alt || ''" />
+            <span v-if="idx === 0 && multiple" class="cover-tag">Ảnh bìa</span>
+            <span v-if="img.sizeBytes" class="size-tag">
+              WebP {{ Math.round(img.sizeBytes / 1024) }}KB
+            </span>
+          </div>
+
+          <div class="img-meta">
+            <input
+              :value="img.alt"
+              type="text"
+              placeholder="Nhập mô tả Alt chuẩn SEO cho ảnh..."
+              @input="updateAlt(idx, $event.target.value)"
+            />
+            <div class="img-actions">
+              <button
+                type="button"
+                class="mini-btn"
+                title="Thay thế ảnh này"
+                :disabled="uploading"
+                @click="triggerReplace(idx)"
+              >
+                <RefreshCw :size="12" /> Thay ảnh
+              </button>
+              <button
+                v-if="multiple && idx > 0"
+                type="button"
+                class="mini-btn"
+                title="Đặt làm ảnh bìa"
+                @click="makeCover(idx)"
+              >
+                <Star :size="13" /> Làm bìa
+              </button>
+              <button
+                v-if="multiple && idx > 0"
+                type="button"
+                class="mini-btn"
+                title="Di chuyển lên"
+                @click="move(idx, -1)"
+              >
+                <ArrowLeft :size="13" />
+              </button>
+              <button
+                v-if="multiple && idx < items.length - 1"
+                type="button"
+                class="mini-btn"
+                title="Di chuyển xuống"
+                @click="move(idx, 1)"
+              >
+                <ArrowRight :size="13" />
+              </button>
+              <button
+                type="button"
+                class="mini-btn mini-btn--danger"
+                title="Xóa ảnh"
+                @click="removeAt(idx)"
+              >
+                <Trash2 :size="13" /> Xóa
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import { UploadCloud, Star, ArrowLeft, ArrowRight, Trash2 } from 'lucide-vue-next'
+import { UploadCloud, Star, ArrowLeft, ArrowRight, Trash2, RefreshCw, Link2, RotateCcw } from 'lucide-vue-next'
 import { uploadWebPImage, deleteUploadedMedia } from '../services/mediaService.js'
 
 const props = defineProps({
@@ -117,16 +240,21 @@ const props = defineProps({
   folder: { type: String, default: 'uploads' },
   defaultAltPrefix: { type: String, default: '' },
   multiple: { type: Boolean, default: true },
+  defaultImage: { type: String, default: '' },
+  replaceLabel: { type: String, default: 'Thay thế ảnh' },
 })
 
 const emit = defineEmits(['update:modelValue'])
 
 const fileInput = ref(null)
+const replaceFileInput = ref(null)
+const replaceTargetIdx = ref(0)
 const dragging = ref(false)
 const uploading = ref(false)
 const progressText = ref('')
 const errorMsg = ref('')
 const manualUrl = ref('')
+const showUrlBox = ref(false)
 
 const items = computed(() =>
   Array.isArray(props.modelValue)
@@ -172,8 +300,49 @@ async function processFiles(fileList) {
   }
 }
 
+async function replaceAt(idx, fileList) {
+  const file = Array.from(fileList || []).find((f) => f.type.startsWith('image/'))
+  if (!file) return
+  uploading.value = true
+  errorMsg.value = ''
+  progressText.value = '1/1'
+  try {
+    const existingAlt = items.value[idx]?.alt
+    const defaultAlt = existingAlt || props.defaultAltPrefix || file.name.replace(/\.[^.]+$/, '')
+    const uploaded = await uploadWebPImage(file, {
+      folder: props.folder,
+      alt: defaultAlt,
+    })
+    const next = [...items.value]
+    if (idx >= 0 && idx < next.length) {
+      next[idx] = uploaded
+    } else {
+      next.push(uploaded)
+    }
+    emitList(next)
+    showUrlBox.value = false
+  } catch (err) {
+    errorMsg.value =
+      'Lỗi tải ảnh thay thế lên Cloudinary: ' +
+      (err?.message || 'Kiểm tra CLOUDINARY_API_SECRET trên Cloudflare & đăng nhập Admin.')
+  } finally {
+    uploading.value = false
+    progressText.value = ''
+    if (replaceFileInput.value) replaceFileInput.value.value = ''
+  }
+}
+
+function triggerReplace(idx) {
+  replaceTargetIdx.value = idx
+  replaceFileInput.value?.click()
+}
+
 function onFileSelect(e) {
   processFiles(e.target.files)
+}
+
+function onReplaceFileSelect(e) {
+  replaceAt(replaceTargetIdx.value, e.target.files)
 }
 
 function onDrop(e) {
@@ -181,12 +350,25 @@ function onDrop(e) {
   processFiles(e.dataTransfer.files)
 }
 
+function onSingleReplaceDrop(e) {
+  dragging.value = false
+  replaceAt(0, e.dataTransfer.files)
+}
+
 function addManualUrl() {
   const url = manualUrl.value.trim()
   if (!url) return
-  const item = { url, alt: props.defaultAltPrefix || '' }
+  const existingAlt = !props.multiple ? items.value[0]?.alt : ''
+  const item = { url, alt: existingAlt || props.defaultAltPrefix || '' }
   emitList(props.multiple ? [...items.value, item] : [item])
   manualUrl.value = ''
+  showUrlBox.value = false
+}
+
+function restoreDefaultImage() {
+  if (!props.defaultImage) return
+  emitList([{ url: props.defaultImage, alt: items.value[0]?.alt || props.defaultAltPrefix || '' }])
+  showUrlBox.value = false
 }
 
 function updateAlt(idx, val) {
@@ -245,6 +427,104 @@ async function removeAt(idx) {
   color: var(--taupe);
 }
 
+/* Single Image Replace Card */
+.single-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.single-card.is-dragging {
+  border-color: var(--bronze);
+  box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.2);
+}
+
+.single-card.is-busy {
+  opacity: 0.85;
+}
+
+.single-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 8.5;
+  max-height: 270px;
+  background: var(--bg-greige);
+  overflow: hidden;
+}
+
+.single-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.single-hover-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(17, 27, 42, 0.82);
+  backdrop-filter: blur(8px);
+  color: #f5f2ec;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.single-hover-btn:hover {
+  background: var(--bronze);
+  border-color: var(--bronze-light);
+  transform: translateY(-1px);
+}
+
+.single-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(15, 23, 35, 0.72);
+  backdrop-filter: blur(4px);
+  color: #f5f2ec;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.single-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.single-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.single-alt-input {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+}
+
 .dropzone {
   border: 1.5px dashed var(--bronze);
   border-radius: var(--radius-md);
@@ -286,10 +566,12 @@ async function removeAt(idx) {
   display: flex;
   gap: 8px;
   margin-top: 10px;
+  flex-wrap: wrap;
 }
 
 .url-add-row input {
   flex: 1;
+  min-width: 180px;
   padding: 8px 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);

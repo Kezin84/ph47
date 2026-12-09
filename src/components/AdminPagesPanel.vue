@@ -164,12 +164,13 @@
         </div>
         <div data-hl="hero" data-hl-sec="hero" data-hl-label="Ảnh nền Hero">
           <MultiImageUploader
-            v-if="editLang === 'vi'"
             :model-value="heroImgArr"
             :multiple="false"
-            label="Ảnh nền Hero Trang Chủ (Tự nén WebP lên Cloudinary)"
+            label="Ảnh nền Hero Trang Chủ (Dùng chung 6 ngôn ngữ · tự nén WebP)"
             folder="hero"
             default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
+            :default-image="DEFAULT_HERO_IMAGE"
+            replace-label="Thay thế ảnh nền Hero"
             @update:model-value="onHeroImgUpdate"
           />
         </div>
@@ -385,12 +386,12 @@
         <h4>Triết lý &amp; Câu chuyện Studio — [{{ editLang.toUpperCase() }}]</h4>
         <div data-hl="about.image" data-hl-label="Ảnh đại diện Studio">
           <MultiImageUploader
-            v-if="editLang === 'vi'"
             :model-value="aboutImgArr"
             :multiple="false"
-            label="Ảnh đại diện Studio (Tự nén WebP lên Cloudinary)"
+            label="Ảnh đại diện Studio (Dùng chung 6 ngôn ngữ · tự nén WebP)"
             folder="about"
             default-alt-prefix="PH_47 DESIGN Studio"
+            replace-label="Thay thế ảnh Studio"
             @update:model-value="onAboutImgUpdate"
           />
         </div>
@@ -494,6 +495,9 @@ import {
   DEFAULT_PAGE_CONTENT_BY_LANG,
 } from '../../shared/i18n.js'
 import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from '../../shared/themes.js'
+import { DEFAULT_SITE_SETTINGS } from '../../shared/siteDefaults.js'
+
+const DEFAULT_HERO_IMAGE = DEFAULT_SITE_SETTINGS.heroImage || '/images/project-modern-kitchen-living.webp'
 
 const props = defineProps({
   settings: { type: Object, required: true },

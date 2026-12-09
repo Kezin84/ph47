@@ -49,8 +49,14 @@
           @click="open = false"
         >
           <span class="fab-item__label">{{ item.label }}</span>
-          <span class="fab-item__icon fab-item__short" :style="{ background: platformMeta(item.platform).color }">
-            {{ platformMeta(item.platform).short }}
+          <span
+            class="fab-item__icon"
+            :style="{
+              background: platformMeta(item.platform).bg,
+              color: platformMeta(item.platform).iconColor,
+            }"
+          >
+            <SocialPlatformIcon :platform="item.platform" :size="21" />
           </span>
         </a>
 
@@ -92,9 +98,10 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { PhoneCall, Phone, MessageSquareText, MapPin, X, ArrowUp } from 'lucide-vue-next'
+import SocialPlatformIcon from './SocialPlatformIcon.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
-import { SOCIAL_PLATFORM_OPTIONS, getActiveSocialLinks } from '../../shared/siteDefaults.js'
+import { getSocialPlatformMeta, getActiveSocialLinks } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
 const { t } = useI18n()
@@ -102,16 +109,10 @@ const open = ref(false)
 const showTop = ref(false)
 const rootRef = ref(null)
 
-const socialLinks = computed(() => getActiveSocialLinks(store.settings).slice(0, 6))
+const socialLinks = computed(() => getActiveSocialLinks(store.settings).slice(0, 12))
 
 function platformMeta(key) {
-  return (
-    SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === key) || {
-      label: 'Link',
-      color: '#6E5846',
-      short: 'LK',
-    }
-  )
+  return getSocialPlatformMeta(key)
 }
 
 function scrollToTop() {
@@ -179,6 +180,14 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: flex-end;
   gap: 10px;
+  max-height: 68vh;
+  overflow-y: auto;
+  padding: 4px 2px 4px 8px;
+  scrollbar-width: none;
+}
+
+.fab-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .fab-item {

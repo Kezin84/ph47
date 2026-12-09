@@ -71,8 +71,14 @@
                   rel="noopener noreferrer"
                   class="channel-card"
                 >
-                  <span class="channel-badge" :style="{ background: platformMeta(item.platform).color }">
-                    {{ platformMeta(item.platform).short }}
+                  <span
+                    class="channel-badge"
+                    :style="{
+                      background: platformMeta(item.platform).bg,
+                      color: platformMeta(item.platform).iconColor,
+                    }"
+                  >
+                    <SocialPlatformIcon :platform="item.platform" :size="20" />
                   </span>
                   <div class="channel-text">
                     <strong>{{ item.label || platformMeta(item.platform).label }}</strong>
@@ -176,12 +182,13 @@
 import { reactive, ref, computed, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Phone, Mail, MapPin, Clock, CheckCircle2, ExternalLink, ArrowUpRight } from 'lucide-vue-next'
+import SocialPlatformIcon from '../components/SocialPlatformIcon.vue'
 import { useSiteStore, submitLead } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildHomeJsonLd } from '../../shared/blogSeo.js'
 import {
-  SOCIAL_PLATFORM_OPTIONS,
+  getSocialPlatformMeta,
   getActiveSocialLinks,
   resolveGoogleMapEmbedUrl,
 } from '../../shared/siteDefaults.js'
@@ -222,13 +229,7 @@ const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
 
 function platformMeta(key) {
-  return (
-    SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === key) || {
-      label: 'Link',
-      color: '#6E5846',
-      short: 'LK',
-    }
-  )
+  return getSocialPlatformMeta(key)
 }
 
 async function handleSubmit() {
@@ -363,16 +364,14 @@ watchEffect(() => {
 }
 
 .channel-badge {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   color: #fff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(17, 27, 42, 0.14);
 }
 
 .channel-text {

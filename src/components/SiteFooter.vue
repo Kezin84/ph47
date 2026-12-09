@@ -33,7 +33,16 @@
               class="footer-social-pill"
               :title="item.label"
             >
-              {{ item.label }}
+              <span
+                class="footer-social-icon"
+                :style="{
+                  background: getSocialPlatformMeta(item.platform).bg,
+                  color: getSocialPlatformMeta(item.platform).iconColor,
+                }"
+              >
+                <SocialPlatformIcon :platform="item.platform" :size="12" />
+              </span>
+              <span>{{ item.label }}</span>
             </a>
           </div>
         </div>
@@ -118,9 +127,14 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { MapPin, Phone, Mail, Clock, ExternalLink } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
+import SocialPlatformIcon from './SocialPlatformIcon.vue'
 import { useSiteStore } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
-import { getActiveSocialLinks, resolveGoogleMapEmbedUrl } from '../../shared/siteDefaults.js'
+import {
+  getActiveSocialLinks,
+  getSocialPlatformMeta,
+  resolveGoogleMapEmbedUrl,
+} from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
 const { pageContent, t, lp, field } = useI18n()
@@ -226,12 +240,24 @@ onUnmounted(() => {
 }
 
 .footer-social-pill {
-  padding: 5px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px 4px 5px;
   font-size: 0.74rem;
   border: 1px solid rgba(245, 242, 236, 0.22);
   border-radius: 999px;
   color: var(--ink-on-dark);
   transition: all 0.2s;
+}
+
+.footer-social-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
 
 .footer-social-pill:hover {

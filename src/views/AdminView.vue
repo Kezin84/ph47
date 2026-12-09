@@ -895,8 +895,12 @@
           <div class="sub-card" style="margin-top: 22px">
             <div class="sub-card__head">
               <div>
-                <h4>Danh sách nhiều Link &amp; Nền tảng liên hệ (Zalo, Facebook, TikTok, Instagram...)</h4>
-                <small style="color: var(--ink-subtle)">Thêm bao nhiêu nền tảng tùy ý — hiển thị trên trang Liên hệ, Footer &amp; Nút liên hệ nổi góc phải.</small>
+                <h4>
+                  Danh sách nhiều Link &amp; Nền tảng liên hệ (Zalo, Telegram, WhatsApp, Viber, Signal, KakaoTalk, WeChat, LINE, X, Facebook...)
+                </h4>
+                <small style="color: var(--ink-subtle)">
+                  Hiển thị đúng biểu tượng SVG gốc của từng nền tảng trên trang Liên hệ, Footer &amp; Nút liên hệ nổi góc phải.
+                </small>
               </div>
               <button type="button" class="btn btn--primary btn--sm" @click="addSocialLink">
                 <Plus :size="14" /> Thêm nền tảng
@@ -912,11 +916,23 @@
                 <div class="social-row-grid">
                   <div class="field" style="margin-bottom: 0">
                     <label>Nền tảng</label>
-                    <select v-model="item.platform" @change="onPlatformChange(item)">
-                      <option v-for="opt in SOCIAL_PLATFORM_OPTIONS" :key="opt.value" :value="opt.value">
-                        {{ opt.label }}
-                      </option>
-                    </select>
+                    <div class="platform-select-wrap">
+                      <span
+                        class="platform-icon-preview"
+                        :style="{
+                          background: getSocialPlatformMeta(item.platform).bg,
+                          color: getSocialPlatformMeta(item.platform).iconColor,
+                        }"
+                        :title="getSocialPlatformMeta(item.platform).label"
+                      >
+                        <SocialPlatformIcon :platform="item.platform" :size="18" />
+                      </span>
+                      <select v-model="item.platform" @change="onPlatformChange(item)">
+                        <option v-for="opt in SOCIAL_PLATFORM_OPTIONS" :key="opt.value" :value="opt.value">
+                          {{ opt.label }}
+                        </option>
+                      </select>
+                    </div>
                   </div>
                   <div class="field" style="margin-bottom: 0">
                     <label>Tên hiển thị</label>
@@ -928,7 +944,10 @@
                   </div>
                   <div class="field" style="margin-bottom: 0">
                     <label>Đường dẫn URL *</label>
-                    <input v-model="item.url" placeholder="https://..." />
+                    <input
+                      v-model="item.url"
+                      :placeholder="getSocialPlatformMeta(item.platform).placeholder || 'https://...'"
+                    />
                   </div>
                 </div>
 
@@ -1046,6 +1065,8 @@
             label="Ảnh nền Hero Trang chủ (WebP)"
             folder="hero"
             default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
+            :default-image="DEFAULT_SITE_SETTINGS.heroImage"
+            replace-label="Thay thế ảnh nền Hero"
             @update:model-value="onHeroImgUpdate"
           />
 
@@ -1112,6 +1133,7 @@ import {
 import { auth } from '../firebase.js'
 import AdminLoginView from './AdminLoginView.vue'
 import BrandLogo from '../components/BrandLogo.vue'
+import SocialPlatformIcon from '../components/SocialPlatformIcon.vue'
 import MultiImageUploader from '../components/MultiImageUploader.vue'
 import VideoUploader from '../components/VideoUploader.vue'
 import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
@@ -1145,6 +1167,7 @@ import { slugifyVi, formatPriceVnd, formatDateVi, auditSeoPost } from '../../sha
 import {
   DEFAULT_SITE_SETTINGS,
   SOCIAL_PLATFORM_OPTIONS,
+  getSocialPlatformMeta,
   getActiveSocialLinks,
   resolveGoogleMapEmbedUrl,
   extractEmbedSrc,
@@ -1241,6 +1264,7 @@ const BLOG_TR_FIELDS = [
 
 const settingsForm = reactive({
   ...store.settings,
+  heroImage: store.settings.heroImage || DEFAULT_SITE_SETTINGS.heroImage,
   themeId: store.settings.themeId || DEFAULT_THEME_ID,
   fontPreset: store.settings.fontPreset || DEFAULT_FONT_PRESET_ID,
   customAccent: store.settings.customAccent || '',
@@ -1309,6 +1333,7 @@ function syncSettingsForm(val) {
     ? val.socialLinks.map((x) => ({ ...x }))
     : getActiveSocialLinks(val || {}).map((x) => ({ ...x }))
   Object.assign(settingsForm, val || {}, {
+    heroImage: val?.heroImage || DEFAULT_SITE_SETTINGS.heroImage,
     themeId: val?.themeId || DEFAULT_THEME_ID,
     fontPreset: val?.fontPreset || DEFAULT_FONT_PRESET_ID,
     customAccent: val?.customAccent || '',
@@ -2159,8 +2184,29 @@ async function submitSettings() {
 
 .social-row-grid {
   display: grid;
-  grid-template-columns: 150px 1fr 1fr 1.3fr;
+  grid-template-columns: 185px 1fr 1fr 1.3fr;
   gap: 10px;
+}
+
+.platform-select-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.platform-select-wrap select {
+  flex: 1;
+  min-width: 0;
+}
+
+.platform-icon-preview {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(17, 27, 42, 0.14);
 }
 
 .social-row-controls {

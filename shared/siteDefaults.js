@@ -5,19 +5,41 @@ export const FIREBASE_RTDB_URL =
   'https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app'
 
 export const SOCIAL_PLATFORM_OPTIONS = [
-  { value: 'zalo', label: 'Zalo', color: '#0068FF', short: 'ZL' },
-  { value: 'facebook', label: 'Facebook', color: '#1877F2', short: 'FB' },
-  { value: 'messenger', label: 'Messenger', color: '#0084FF', short: 'MS' },
-  { value: 'instagram', label: 'Instagram', color: '#C13584', short: 'IG' },
-  { value: 'tiktok', label: 'TikTok', color: '#111111', short: 'TT' },
-  { value: 'youtube', label: 'YouTube', color: '#E02F2F', short: 'YT' },
-  { value: 'pinterest', label: 'Pinterest', color: '#BD081C', short: 'PI' },
-  { value: 'behance', label: 'Behance', color: '#1769FF', short: 'BE' },
-  { value: 'threads', label: 'Threads', color: '#182538', short: 'TH' },
-  { value: 'linkedin', label: 'LinkedIn', color: '#0A66C2', short: 'IN' },
-  { value: 'website', label: 'Website / Portfolio', color: '#7A5C43', short: 'WB' },
-  { value: 'other', label: 'Nền tảng khác', color: '#6E5846', short: 'LK' },
+  { value: 'zalo', label: 'Zalo', color: '#0068FF', bg: '#0068FF', iconColor: '#FFFFFF', short: 'ZL', placeholder: 'https://zalo.me/0702777857' },
+  { value: 'telegram', label: 'Telegram', color: '#26A5E4', bg: '#26A5E4', iconColor: '#FFFFFF', short: 'TG', placeholder: 'https://t.me/username' },
+  { value: 'whatsapp', label: 'WhatsApp', color: '#25D366', bg: '#25D366', iconColor: '#FFFFFF', short: 'WA', placeholder: 'https://wa.me/84702777857' },
+  { value: 'viber', label: 'Viber', color: '#7360F2', bg: '#7360F2', iconColor: '#FFFFFF', short: 'VB', placeholder: 'viber://chat?number=%2B84702777857' },
+  { value: 'signal', label: 'Signal', color: '#3A76F0', bg: '#3A76F0', iconColor: '#FFFFFF', short: 'SG', placeholder: 'https://signal.me/#p/+84702777857' },
+  { value: 'kakaotalk', label: 'KakaoTalk', color: '#FEE500', bg: '#FEE500', iconColor: '#3C1E1E', short: 'KT', placeholder: 'https://open.kakao.com/o/...' },
+  { value: 'wechat', label: 'WeChat', color: '#07C160', bg: '#07C160', iconColor: '#FFFFFF', short: 'WC', placeholder: 'https://u.wechat.com/...' },
+  { value: 'line', label: 'LINE', color: '#06C755', bg: '#06C755', iconColor: '#FFFFFF', short: 'LN', placeholder: 'https://line.me/ti/p/...' },
+  { value: 'facebook', label: 'Facebook', color: '#1877F2', bg: '#1877F2', iconColor: '#FFFFFF', short: 'FB', placeholder: 'https://facebook.com/...' },
+  { value: 'messenger', label: 'Messenger', color: '#0084FF', bg: 'linear-gradient(135deg, #00B2FF 0%, #006AFF 55%, #A033FF 100%)', iconColor: '#FFFFFF', short: 'MS', placeholder: 'https://m.me/...' },
+  { value: 'instagram', label: 'Instagram', color: '#E4405F', bg: 'linear-gradient(135deg, #F58529 0%, #DD2A7B 52%, #8134AF 100%)', iconColor: '#FFFFFF', short: 'IG', placeholder: 'https://instagram.com/...' },
+  { value: 'x', label: 'X (Twitter)', color: '#0F1419', bg: '#0F1419', iconColor: '#FFFFFF', short: 'X', placeholder: 'https://x.com/...' },
+  { value: 'tiktok', label: 'TikTok', color: '#010101', bg: '#010101', iconColor: '#FFFFFF', short: 'TT', placeholder: 'https://tiktok.com/@...' },
+  { value: 'youtube', label: 'YouTube', color: '#FF0000', bg: '#FF0000', iconColor: '#FFFFFF', short: 'YT', placeholder: 'https://youtube.com/@...' },
+  { value: 'pinterest', label: 'Pinterest', color: '#E60023', bg: '#E60023', iconColor: '#FFFFFF', short: 'PI', placeholder: 'https://pinterest.com/...' },
+  { value: 'behance', label: 'Behance', color: '#1769FF', bg: '#1769FF', iconColor: '#FFFFFF', short: 'BE', placeholder: 'https://behance.net/...' },
+  { value: 'threads', label: 'Threads', color: '#101010', bg: '#101010', iconColor: '#FFFFFF', short: 'TH', placeholder: 'https://threads.net/@...' },
+  { value: 'linkedin', label: 'LinkedIn', color: '#0A66C2', bg: '#0A66C2', iconColor: '#FFFFFF', short: 'IN', placeholder: 'https://linkedin.com/company/...' },
+  { value: 'website', label: 'Website / Portfolio', color: '#7A5C43', bg: '#7A5C43', iconColor: '#FFFFFF', short: 'WB', placeholder: 'https://...' },
+  { value: 'other', label: 'Nền tảng khác', color: '#6E5846', bg: '#6E5846', iconColor: '#FFFFFF', short: 'LK', placeholder: 'https://...' },
 ]
+
+export function getSocialPlatformMeta(key) {
+  return (
+    SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === key) || {
+      value: 'other',
+      label: 'Nền tảng khác',
+      color: '#6E5846',
+      bg: '#6E5846',
+      iconColor: '#FFFFFF',
+      short: 'LK',
+      placeholder: 'https://...',
+    }
+  )
+}
 
 export function getActiveSocialLinks(settings = {}) {
   const list = Array.isArray(settings.socialLinks) ? settings.socialLinks : []
