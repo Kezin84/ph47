@@ -3,59 +3,96 @@
     <span>Đang kiểm tra phiên quản trị PH_47 DESIGN...</span>
   </div>
   <AdminLoginView v-else-if="!currentUser" />
-  <div v-else class="admin-shell">
-    <!-- Top Bar -->
-    <header class="admin-topbar">
-      <div class="admin-topbar__left">
+  <div v-else class="admin-layout">
+    <!-- Mobile Sidebar Backdrop -->
+    <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false"></div>
+
+    <!-- Fixed Left Sidebar -->
+    <aside class="admin-sidebar" :class="{ 'is-open': sidebarOpen }">
+      <div class="sidebar-brand">
         <RouterLink to="/" class="admin-logo">
-          <BrandLogo :light="true" :height="34" />
+          <BrandLogo :light="true" :height="36" />
         </RouterLink>
         <span class="admin-badge">CMS QUẢN TRỊ</span>
+        <button type="button" class="sidebar-close-btn" aria-label="Đóng menu" @click="sidebarOpen = false">
+          <X :size="18" />
+        </button>
       </div>
 
-      <div class="admin-topbar__right">
+      <nav class="sidebar-nav" aria-label="Danh mục quản trị">
+        <span class="sidebar-group-lbl">NỘI DUNG WEBSITE</span>
+        <button
+          v-for="tab in contentTabs"
+          :key="tab.id"
+          type="button"
+          class="sidebar-item"
+          :class="{ 'is-active': activeTab === tab.id }"
+          @click="switchTab(tab.id)"
+        >
+          <component :is="tab.icon" :size="17" />
+          <span class="sidebar-item__label">{{ tab.label }}</span>
+          <span v-if="tab.count !== undefined" class="sidebar-count">{{ tab.count }}</span>
+        </button>
+
+        <span class="sidebar-group-lbl" style="margin-top: 18px">KHÁCH HÀNG &amp; CẤU HÌNH</span>
+        <button
+          v-for="tab in configTabs"
+          :key="tab.id"
+          type="button"
+          class="sidebar-item"
+          :class="{ 'is-active': activeTab === tab.id }"
+          @click="switchTab(tab.id)"
+        >
+          <component :is="tab.icon" :size="17" />
+          <span class="sidebar-item__label">{{ tab.label }}</span>
+          <span v-if="tab.count !== undefined" class="sidebar-count">{{ tab.count }}</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
         <button
           v-if="store.usingSeedFallback"
           type="button"
           class="btn btn--bronze btn--sm"
+          style="width: 100%"
           :disabled="seeding"
           @click="handleSeed"
         >
-          <Database :size="14" /> {{ seeding ? 'Đang nạp...' : 'Nạp dữ liệu mẫu vào Firebase' }}
+          <Database :size="14" /> {{ seeding ? 'Đang nạp...' : 'Nạp dữ liệu mẫu' }}
         </button>
-        <RouterLink to="/" class="btn btn--outline-light btn--sm" target="_blank">
+        <RouterLink to="/" class="btn btn--outline-light btn--sm" style="width: 100%" target="_blank">
           <ExternalLink :size="14" /> Xem Website
         </RouterLink>
-        <button type="button" class="btn btn--outline-light btn--sm" @click="handleLogout">
-          <LogOut :size="14" /> Đăng xuất
+        <button type="button" class="sidebar-logout" @click="handleLogout">
+          <LogOut :size="15" /> Đăng xuất Admin
         </button>
       </div>
-    </header>
+    </aside>
 
-    <!-- Navigation Tabs -->
-    <nav class="admin-tabs">
-      <div class="admin-container admin-tabs__inner">
-        <button
-          v-for="tab in tabs"
-          :key="tab.id"
-          type="button"
-          class="tab-btn"
-          :class="{ 'is-active': activeTab === tab.id }"
-          @click="switchTab(tab.id)"
-        >
-          <component :is="tab.icon" :size="16" />
-          <span>{{ tab.label }}</span>
-          <span v-if="tab.count !== undefined" class="tab-count">{{ tab.count }}</span>
-        </button>
+    <!-- Main Workspace -->
+    <div class="admin-main">
+      <!-- Compact Workspace Header -->
+      <header class="admin-workspace-bar">
+        <div class="workspace-bar__left">
+          <button type="button" class="sidebar-toggle-btn" aria-label="Mở menu quản trị" @click="sidebarOpen = true">
+            <Menu :size="20" />
+          </button>
+          <span class="workspace-crumb">{{ activeTabLabel }}</span>
+        </div>
+        <div class="workspace-bar__right">
+          <span class="workspace-user">{{ currentUser?.email }}</span>
+          <RouterLink to="/" target="_blank" class="btn btn--outline btn--sm">
+            <ExternalLink :size="14" /> Xem trang chủ
+          </RouterLink>
+        </div>
+      </header>
+
+      <!-- Toast Notification -->
+      <div v-if="toast.text" class="admin-toast" :class="`is-${toast.type}`">
+        {{ toast.text }}
       </div>
-    </nav>
 
-    <!-- Toast Notification -->
-    <div v-if="toast.text" class="admin-toast" :class="`is-${toast.type}`">
-      {{ toast.text }}
-    </div>
-
-    <div class="admin-container admin-body">
+      <div class="admin-body">
       <!-- Seed Notice -->
       <div v-if="store.usingSeedFallback" class="seed-alert">
         <div>
@@ -725,51 +762,33 @@
         <div v-else class="empty-admin">Chưa có yêu cầu tư vấn nào gửi lên hệ thống.</div>
       </section>
 
-      <!-- ================= TAB 5: SETTINGS & ENTITY ================= -->
-      <section v-if="activeTab === 'settings'">
+      <!-- ================= TAB 5: CONTACT, MAP & MULTI-PLATFORM LINKS ================= -->
+      <section v-if="activeTab === 'contact'">
         <div class="editor-card">
           <div class="editor-head">
             <div>
-              <h2>Cài đặt Thương hiệu, Entity NAP &amp; Trang chủ</h2>
+              <h2>Liên hệ, Bản đồ Google Maps &amp; Các nền tảng</h2>
               <p style="margin: 4px 0 0; font-size: 0.86rem; color: var(--ink-muted)">
-                Cập nhật 1 lần sẽ đồng bộ toàn bộ Header, Footer, Schema LocalBusiness, Sitemap &amp; /llms.txt.
+                Tự động đồng bộ lên trang /lien-he, nút liên hệ góc phải màn hình, Footer, Schema LocalBusiness và /llms.txt.
               </p>
             </div>
             <button type="button" class="btn btn--primary" :disabled="saving" @click="submitSettings">
-              <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu cài đặt' }}
+              <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu thông tin liên hệ' }}
             </button>
           </div>
 
-          <div class="form-grid-2">
-            <div class="field">
-              <label>Tên thương hiệu (Brand Name)</label>
-              <input v-model="settingsForm.brandName" />
-            </div>
-            <div class="field">
-              <label>Domain chính thức (để trống khi chạy *.workers.dev)</label>
-              <input v-model="settingsForm.siteOrigin" placeholder="https://ph47design.vn" />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
+          <div class="form-grid-3">
             <div class="field">
               <label>Hotline hiển thị</label>
-              <input v-model="settingsForm.hotline" />
+              <input v-model="settingsForm.hotline" placeholder="0702 777 857" />
             </div>
             <div class="field">
-              <label>Hotline số liền (cho tel: &amp; Zalo)</label>
-              <input v-model="settingsForm.hotlineRaw" />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="field">
-              <label>Link Zalo</label>
-              <input v-model="settingsForm.zaloUrl" />
+              <label>Hotline số liền (cho tel:)</label>
+              <input v-model="settingsForm.hotlineRaw" placeholder="0702777857" />
             </div>
             <div class="field">
               <label>Email liên hệ</label>
-              <input v-model="settingsForm.email" />
+              <input v-model="settingsForm.email" placeholder="contact@ph47design.vn" />
             </div>
           </div>
 
@@ -789,7 +808,144 @@
             <input v-model="settingsForm.workingHours" />
           </div>
 
-          <hr style="border: none; border-top: 1px solid var(--border); margin: 24px 0" />
+          <!-- Google Maps Section -->
+          <div class="sub-card" style="margin-top: 22px">
+            <div class="sub-card__head">
+              <h4>Bản đồ Google Maps (Trang Liên hệ &amp; Nút Chỉ đường)</h4>
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label>Link Google Maps (khi khách bấm mở chỉ đường)</label>
+                <input
+                  v-model="settingsForm.mapLink"
+                  placeholder="https://maps.google.com/?q=... hoặc link chia sẻ Google Maps"
+                />
+                <small>VD: Dán link copy từ Google Maps (hỗ trợ cả link chứa tọa độ @lat,lng).</small>
+              </div>
+              <div class="field">
+                <label>Link nhúng Google Maps Embed (Tùy chọn — dán link hoặc thẻ &lt;iframe&gt;)</label>
+                <input
+                  v-model="settingsForm.mapEmbedUrl"
+                  placeholder="https://www.google.com/maps/embed?pb=... hoặc dán nguyên mã iframe"
+                />
+                <small>Để trống sẽ tự động tạo bản đồ từ Link Google Maps hoặc Địa chỉ Studio.</small>
+              </div>
+            </div>
+
+            <div v-if="previewMapEmbedUrl" class="admin-map-preview">
+              <iframe
+                :src="previewMapEmbedUrl"
+                title="Xem trước bản đồ Google Maps"
+                loading="lazy"
+              ></iframe>
+            </div>
+          </div>
+
+          <!-- Multi-platform Links Manager -->
+          <div class="sub-card" style="margin-top: 22px">
+            <div class="sub-card__head">
+              <div>
+                <h4>Danh sách nhiều Link &amp; Nền tảng liên hệ (Zalo, Facebook, TikTok, Instagram...)</h4>
+                <small style="color: var(--ink-subtle)">Thêm bao nhiêu nền tảng tùy ý — hiển thị trên trang Liên hệ, Footer &amp; Nút liên hệ nổi góc phải.</small>
+              </div>
+              <button type="button" class="btn btn--primary btn--sm" @click="addSocialLink">
+                <Plus :size="14" /> Thêm nền tảng
+              </button>
+            </div>
+
+            <div v-if="settingsForm.socialLinks?.length" class="social-edit-list">
+              <div
+                v-for="(item, idx) in settingsForm.socialLinks"
+                :key="item.id || idx"
+                class="social-edit-row"
+              >
+                <div class="social-row-grid">
+                  <div class="field" style="margin-bottom: 0">
+                    <label>Nền tảng</label>
+                    <select v-model="item.platform" @change="onPlatformChange(item)">
+                      <option v-for="opt in SOCIAL_PLATFORM_OPTIONS" :key="opt.value" :value="opt.value">
+                        {{ opt.label }}
+                      </option>
+                    </select>
+                  </div>
+                  <div class="field" style="margin-bottom: 0">
+                    <label>Tên hiển thị</label>
+                    <input v-model="item.label" placeholder="VD: Zalo Tư vấn nhanh" />
+                  </div>
+                  <div class="field" style="margin-bottom: 0">
+                    <label>Tên tài khoản / Mô tả phụ</label>
+                    <input v-model="item.handle" placeholder="VD: @ph47design / 0702 777 857" />
+                  </div>
+                  <div class="field" style="margin-bottom: 0">
+                    <label>Đường dẫn URL *</label>
+                    <input v-model="item.url" placeholder="https://..." />
+                  </div>
+                </div>
+
+                <div class="social-row-controls">
+                  <label class="toggle-inline">
+                    <input v-model="item.enabled" type="checkbox" style="width: auto" /> Hiển thị
+                  </label>
+                  <button
+                    v-if="idx > 0"
+                    type="button"
+                    class="mini-ctrl"
+                    title="Lên trên"
+                    @click="moveSocialLink(idx, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    v-if="idx < settingsForm.socialLinks.length - 1"
+                    type="button"
+                    class="mini-ctrl"
+                    title="Xuống dưới"
+                    @click="moveSocialLink(idx, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    class="mini-ctrl mini-ctrl--danger"
+                    @click="settingsForm.socialLinks.splice(idx, 1)"
+                  >
+                    Xóa
+                  </button>
+                </div>
+              </div>
+            </div>
+            <p v-else style="font-size: 0.85rem; color: var(--ink-subtle); margin: 8px 0 0">
+              Chưa có nền tảng nào — bấm "+ Thêm nền tảng" để thêm Zalo, Facebook, TikTok, Instagram, Behance...
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 6: SETTINGS & BRAND ================= -->
+      <section v-if="activeTab === 'settings'">
+        <div class="editor-card">
+          <div class="editor-head">
+            <div>
+              <h2>Cài đặt Thương hiệu, SEO Trang chủ &amp; Hero</h2>
+              <p style="margin: 4px 0 0; font-size: 0.86rem; color: var(--ink-muted)">
+                Cấu hình tên thương hiệu, domain chính thức, SEO trang chủ và ảnh nền Hero.
+              </p>
+            </div>
+            <button type="button" class="btn btn--primary" :disabled="saving" @click="submitSettings">
+              <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu cài đặt' }}
+            </button>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Tên thương hiệu (Brand Name)</label>
+              <input v-model="settingsForm.brandName" />
+            </div>
+            <div class="field">
+              <label>Domain chính thức (để trống khi chạy *.workers.dev)</label>
+              <input v-model="settingsForm.siteOrigin" placeholder="https://ph47design.vn" />
+            </div>
+          </div>
 
           <div class="field">
             <label>SEO Title Trang chủ</label>
@@ -828,6 +984,7 @@
           </div>
         </div>
       </section>
+      </div>
     </div>
   </div>
 </template>
@@ -841,12 +998,15 @@ import {
   Building2,
   FileText,
   Inbox,
+  MapPin,
   Settings,
   Plus,
   Save,
   LogOut,
   ExternalLink,
   Database,
+  Menu,
+  X,
 } from 'lucide-vue-next'
 import { auth } from '../firebase.js'
 import AdminLoginView from './AdminLoginView.vue'
@@ -873,6 +1033,12 @@ import {
 import { uploadWebPImage } from '../services/mediaService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { slugifyVi, formatPriceVnd, formatDateVi, auditSeoPost } from '../../shared/blogSeo.js'
+import {
+  SOCIAL_PLATFORM_OPTIONS,
+  getActiveSocialLinks,
+  resolveGoogleMapEmbedUrl,
+  extractEmbedSrc,
+} from '../../shared/siteDefaults.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -880,6 +1046,7 @@ const store = useSiteStore()
 
 const authReady = ref(false)
 const currentUser = ref(auth.currentUser)
+const sidebarOpen = ref(false)
 const activeTab = ref(String(route.params.tab || 'products'))
 const saving = ref(false)
 const seeding = ref(false)
@@ -889,19 +1056,38 @@ const toast = reactive({ text: '', type: 'ok' })
 const editingProduct = ref(null)
 const editingProject = ref(null)
 const editingPost = ref(null)
-const settingsForm = reactive({ ...store.settings })
+const settingsForm = reactive({
+  ...store.settings,
+  socialLinks: getActiveSocialLinks(store.settings).map((x) => ({ ...x })),
+})
 
 const newProdCat = reactive({ name: '', description: '' })
 const newProjCat = reactive({ name: '', description: '' })
 const newBlogCat = reactive({ Name: '', Description: '' })
 
-const tabs = computed(() => [
+const contentTabs = computed(() => [
   { id: 'products', label: 'Sản phẩm', icon: Package, count: store.products.length },
   { id: 'projects', label: 'Dự án', icon: Building2, count: store.projects.length },
   { id: 'blog', label: 'Blog SEO', icon: FileText, count: store.blogPosts.length },
-  { id: 'leads', label: 'Khách tư vấn', icon: Inbox, count: store.leads.length },
-  { id: 'settings', label: 'Cài đặt', icon: Settings },
 ])
+
+const configTabs = computed(() => [
+  { id: 'leads', label: 'Khách tư vấn', icon: Inbox, count: store.leads.length },
+  { id: 'contact', label: 'Liên hệ & Bản đồ', icon: MapPin },
+  { id: 'settings', label: 'Cài đặt Thương hiệu', icon: Settings },
+])
+
+const activeTabLabel = computed(() => {
+  const all = [...contentTabs.value, ...configTabs.value]
+  return all.find((t) => t.id === activeTab.value)?.label || 'Quản trị'
+})
+
+function syncSettingsForm(val) {
+  const socialList = Array.isArray(val?.socialLinks)
+    ? val.socialLinks.map((x) => ({ ...x }))
+    : getActiveSocialLinks(val || {}).map((x) => ({ ...x }))
+  Object.assign(settingsForm, val || {}, { socialLinks: socialList })
+}
 
 const effectiveOrigin = computed(() => getEffectiveOrigin(store.settings))
 
@@ -915,17 +1101,18 @@ function notify(text, type = 'ok') {
 
 function switchTab(id) {
   activeTab.value = id
+  sidebarOpen.value = false
   editingProduct.value = null
   editingProject.value = null
   editingPost.value = null
   router.replace(`/admin/${id}`)
   if (id === 'leads') refreshLeads()
-  if (id === 'settings') Object.assign(settingsForm, store.settings)
+  if (id === 'settings' || id === 'contact') syncSettingsForm(store.settings)
 }
 
 watch(
   () => store.settings,
-  (val) => Object.assign(settingsForm, val),
+  (val) => syncSettingsForm(val),
   { deep: true },
 )
 
@@ -943,7 +1130,7 @@ onMounted(() => {
     authReady.value = true
     if (user) {
       await loadCmsData(true)
-      Object.assign(settingsForm, store.settings)
+      syncSettingsForm(store.settings)
       refreshLeads()
     }
   })
@@ -1328,7 +1515,9 @@ async function removeLead(id) {
   notify('Đã xóa yêu cầu.')
 }
 
-// ---------- SETTINGS ----------
+// ---------- SETTINGS & CONTACT LINKS ----------
+const previewMapEmbedUrl = computed(() => resolveGoogleMapEmbedUrl(settingsForm))
+
 const settingsHeroArr = computed(() =>
   settingsForm.heroImage
     ? [{ url: settingsForm.heroImage, alt: settingsForm.heroImageAlt || '' }]
@@ -1340,11 +1529,56 @@ function onHeroImgUpdate(arr) {
   settingsForm.heroImageAlt = arr[0]?.alt || ''
 }
 
+function addSocialLink() {
+  if (!Array.isArray(settingsForm.socialLinks)) settingsForm.socialLinks = []
+  settingsForm.socialLinks.push({
+    id: `soc-${Date.now().toString(36)}`,
+    platform: 'facebook',
+    label: 'Facebook',
+    handle: '',
+    url: '',
+    enabled: true,
+  })
+}
+
+function onPlatformChange(item) {
+  const opt = SOCIAL_PLATFORM_OPTIONS.find((o) => o.value === item.platform)
+  if (opt && (!item.label || SOCIAL_PLATFORM_OPTIONS.some((o) => o.label === item.label))) {
+    item.label = opt.label
+  }
+}
+
+function moveSocialLink(idx, delta) {
+  const target = idx + delta
+  if (target < 0 || target >= settingsForm.socialLinks.length) return
+  const [row] = settingsForm.socialLinks.splice(idx, 1)
+  settingsForm.socialLinks.splice(target, 0, row)
+}
+
 async function submitSettings() {
   saving.value = true
   try {
-    await saveSettings({ ...settingsForm })
-    notify('Đã lưu cấu hình thương hiệu & Entity!')
+    const cleanedLinks = (settingsForm.socialLinks || [])
+      .map((x) => ({
+        id: x.id || `soc-${Math.random().toString(36).slice(2, 7)}`,
+        platform: x.platform || 'other',
+        label: String(x.label || '').trim() || 'Liên kết',
+        handle: String(x.handle || '').trim(),
+        url: String(x.url || '').trim(),
+        enabled: x.enabled !== false,
+      }))
+      .filter((x) => x.url)
+
+    const zaloEntry = cleanedLinks.find((x) => x.platform === 'zalo' && x.enabled)
+    const payload = {
+      ...settingsForm,
+      mapEmbedUrl: extractEmbedSrc(settingsForm.mapEmbedUrl || ''),
+      zaloUrl: zaloEntry?.url || settingsForm.zaloUrl || '',
+      socialLinks: cleanedLinks,
+    }
+    await saveSettings(payload)
+    syncSettingsForm(store.settings)
+    notify('Đã lưu cấu hình liên hệ, bản đồ & thương hiệu!')
   } catch (err) {
     notify('Lỗi lưu cài đặt: ' + err?.message, 'err')
   } finally {
@@ -1363,38 +1597,53 @@ async function submitSettings() {
   font-size: 0.92rem;
 }
 
-.admin-shell {
+.admin-layout {
   min-height: 100vh;
   background: var(--bg-cream);
+  display: flex;
 }
 
-.admin-container {
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-.admin-topbar {
+.admin-sidebar {
+  width: 262px;
+  flex-shrink: 0;
   background: var(--navy-deep);
   color: var(--ink-on-dark);
-  padding: 14px 24px;
+  border-right: 1px solid rgba(200, 157, 110, 0.22);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.admin-topbar__left,
-.admin-topbar__right {
+.sidebar-brand {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border-dark);
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  position: relative;
+}
+
+.sidebar-close-btn {
+  display: none;
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  background: transparent;
+  border: 1px solid var(--border-dark);
+  color: var(--ink-on-dark);
+  border-radius: 4px;
+  padding: 5px;
+  cursor: pointer;
 }
 
 .admin-badge {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   padding: 4px 10px;
@@ -1403,52 +1652,265 @@ async function submitSettings() {
   color: var(--bronze-light);
 }
 
-.admin-tabs {
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 30;
-}
-
-.admin-tabs__inner {
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 12px;
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.tab-btn {
-  display: inline-flex;
+.sidebar-group-lbl {
+  display: block;
+  padding: 0 12px 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(201, 194, 184, 0.58);
+}
+
+.sidebar-item {
+  width: 100%;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 15px 18px;
+  gap: 11px;
+  padding: 11px 13px;
   background: transparent;
-  border: none;
-  border-bottom: 2.5px solid transparent;
-  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--ink-on-dark-muted);
   font-size: 0.88rem;
   font-weight: 500;
-  color: var(--ink-muted);
-  white-space: nowrap;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
 }
 
-.tab-btn.is-active {
-  color: var(--navy);
-  border-bottom-color: var(--bronze);
+.sidebar-item:hover {
+  background: rgba(245, 242, 236, 0.06);
+  color: var(--ink-on-dark);
+}
+
+.sidebar-item.is-active {
+  background: rgba(180, 136, 91, 0.18);
+  border-color: rgba(200, 157, 110, 0.42);
+  color: #fff;
   font-weight: 600;
 }
 
-.tab-count {
-  padding: 1px 7px;
+.sidebar-item.is-active svg {
+  color: var(--bronze-light);
+}
+
+.sidebar-item__label {
+  flex: 1;
+}
+
+.sidebar-count {
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--bg-cream-alt);
+  background: rgba(245, 242, 236, 0.12);
   font-size: 0.72rem;
-  color: var(--taupe);
+  color: var(--bronze-light);
+}
+
+.sidebar-footer {
+  padding: 16px 14px 18px;
+  border-top: 1px solid var(--border-dark);
+  display: grid;
+  gap: 8px;
+}
+
+.sidebar-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 132, 132, 0.28);
+  background: transparent;
+  color: #f4b7b7;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sidebar-logout:hover {
+  background: rgba(185, 48, 48, 0.28);
+  color: #fff;
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 262px;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-workspace-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 62px;
+  padding: 0 28px;
+  background: rgba(251, 249, 245, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.workspace-bar__left,
+.workspace-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-toggle-btn {
+  display: none;
+  background: var(--bg-cream-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 7px;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.workspace-crumb {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.workspace-user {
+  font-size: 0.8rem;
+  color: var(--ink-subtle);
+}
+
+.sidebar-backdrop {
+  display: none;
 }
 
 .admin-body {
-  padding-top: 28px;
-  padding-bottom: 64px;
+  padding: 26px 28px 64px;
+  max-width: 1220px;
+  width: 100%;
+}
+
+.admin-map-preview {
+  width: 100%;
+  height: 260px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  margin-top: 10px;
+}
+
+.admin-map-preview iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.social-edit-list {
+  display: grid;
+  gap: 12px;
+}
+
+.social-edit-row {
+  padding: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+}
+
+.social-row-grid {
+  display: grid;
+  grid-template-columns: 150px 1fr 1fr 1.3fr;
+  gap: 10px;
+}
+
+.social-row-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.toggle-inline {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--navy);
+}
+
+.mini-ctrl {
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-cream);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mini-ctrl--danger {
+  color: #9f2d2d;
+  border-color: rgba(159, 45, 45, 0.3);
+}
+
+@media (max-width: 960px) {
+  .admin-sidebar {
+    transform: translateX(-100%);
+  }
+  .admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+  .sidebar-close-btn,
+  .sidebar-toggle-btn {
+    display: inline-flex;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(17, 27, 42, 0.55);
+  }
+  .admin-main {
+    margin-left: 0;
+  }
+  .admin-workspace-bar {
+    padding: 0 16px;
+  }
+  .admin-body {
+    padding: 20px 16px 56px;
+  }
+  .workspace-user {
+    display: none;
+  }
+  .social-row-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 580px) {
+  .social-row-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .admin-toast {

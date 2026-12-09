@@ -5,6 +5,7 @@
       <RouterView />
     </main>
     <SiteFooter v-if="!route.meta.hideChrome" />
+    <FloatingContact v-if="!route.meta.hideChrome" />
     <ConsultationModal />
   </div>
 </template>
@@ -13,6 +14,7 @@
 import { useRoute, RouterView } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
+import FloatingContact from './components/FloatingContact.vue'
 import ConsultationModal from './components/ConsultationModal.vue'
 
 const route = useRoute()

@@ -18,7 +18,7 @@
     <section class="section">
       <div class="container">
         <div class="contact-grid">
-          <div class="contact-info">
+          <div class="contact-info" v-reveal>
             <span class="eyebrow">THÔNG TIN TRỰC TIẾP</span>
             <h2>Trao đổi ngay với {{ store.settings.brandName }}</h2>
             <ul class="contact-list">
@@ -42,6 +42,15 @@
                   <strong>Địa chỉ &amp; Khu vực</strong>
                   <span>{{ store.settings.address }}</span>
                   <small>{{ store.settings.serviceArea }}</small>
+                  <a
+                    v-if="store.settings.mapLink"
+                    :href="store.settings.mapLink"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="map-inline-link"
+                  >
+                    Mở chỉ đường Google Maps <ExternalLink :size="13" />
+                  </a>
                 </div>
               </li>
               <li>
@@ -53,23 +62,32 @@
               </li>
             </ul>
 
-            <div class="contact-quick-btns">
-              <a
-                v-if="store.settings.zaloUrl"
-                :href="store.settings.zaloUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn--bronze"
-              >
-                Nhắn Zalo trực tiếp
-              </a>
-              <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`" class="btn btn--outline">
-                Gọi ngay {{ store.settings.hotline }}
-              </a>
+            <!-- Multi-platform Channels -->
+            <div v-if="socialLinks.length" class="channels-block">
+              <span class="channels-title">Kênh kết nối &amp; Nền tảng chính thức</span>
+              <div class="channels-grid">
+                <a
+                  v-for="(item, idx) in socialLinks"
+                  :key="item.id || idx"
+                  :href="item.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="channel-card"
+                >
+                  <span class="channel-badge" :style="{ background: platformMeta(item.platform).color }">
+                    {{ platformMeta(item.platform).short }}
+                  </span>
+                  <div class="channel-text">
+                    <strong>{{ item.label || platformMeta(item.platform).label }}</strong>
+                    <small>{{ item.handle || platformMeta(item.platform).label }}</small>
+                  </div>
+                  <ArrowUpRight :size="15" class="channel-arrow" />
+                </a>
+              </div>
             </div>
           </div>
 
-          <div class="contact-form-card">
+          <div class="contact-form-card" v-reveal="120">
             <template v-if="!sent">
               <h3>Gửi thông tin dự án / sản phẩm</h3>
               <form @submit.prevent="handleSubmit">
@@ -130,18 +148,52 @@
             </div>
           </div>
         </div>
+
+        <!-- Google Map Section -->
+        <div v-if="mapEmbedSrc || store.settings.mapLink" class="map-section" v-reveal="160">
+          <div class="map-section__head">
+            <div>
+              <span class="eyebrow">BẢN ĐỒ CHỈ ĐƯỜNG</span>
+              <h2>Vị trí Studio {{ store.settings.brandName }}</h2>
+            </div>
+            <a
+              v-if="store.settings.mapLink"
+              :href="store.settings.mapLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--outline btn--sm"
+            >
+              <MapPin :size="15" /> Mở trên Google Maps
+            </a>
+          </div>
+
+          <div v-if="mapEmbedSrc" class="map-frame-wrap">
+            <iframe
+              :src="mapEmbedSrc"
+              title="Bản đồ vị trí PH_47 DESIGN"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </div>
       </div>
     </section>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, watchEffect } from 'vue'
+import { reactive, ref, computed, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Phone, Mail, MapPin, Clock, CheckCircle2 } from 'lucide-vue-next'
+import { Phone, Mail, MapPin, Clock, CheckCircle2, ExternalLink, ArrowUpRight } from 'lucide-vue-next'
 import { useSiteStore, submitLead } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { buildHomeJsonLd } from '../../shared/blogSeo.js'
+import {
+  SOCIAL_PLATFORM_OPTIONS,
+  getActiveSocialLinks,
+  resolveGoogleMapEmbedUrl,
+} from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
 const sending = ref(false)
@@ -156,6 +208,19 @@ const form = reactive({
   area: '',
   message: '',
 })
+
+const socialLinks = computed(() => getActiveSocialLinks(store.settings))
+const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
+
+function platformMeta(key) {
+  return (
+    SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === key) || {
+      label: 'Liên kết',
+      color: '#6E5846',
+      short: 'LK',
+    }
+  )
+}
 
 async function handleSubmit() {
   sending.value = true
@@ -174,7 +239,7 @@ watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)
   applyPageHead({
     title: `Liên hệ Tư vấn Kiến trúc & Nội thất — ${store.settings.brandName}`,
-    description: `Liên hệ ${store.settings.brandName} qua hotline ${store.settings.hotline} hoặc đăng ký đặt lịch tư vấn thiết kế kiến trúc, thi công nội thất và đặt đóng sản phẩm may đo.`,
+    description: `Liên hệ ${store.settings.brandName} qua hotline ${store.settings.hotline} hoặc các nền tảng chính thức để đặt lịch tư vấn thiết kế kiến trúc, thi công nội thất may đo.`,
     canonicalPath: '/lien-he',
     settings: store.settings,
     jsonLd: buildHomeJsonLd(store.settings, origin),
@@ -185,7 +250,7 @@ watchEffect(() => {
 <style scoped>
 .contact-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
   gap: 48px;
   align-items: start;
 }
@@ -200,7 +265,7 @@ watchEffect(() => {
   padding: 0;
   margin: 0 0 28px;
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 
 .contact-list li {
@@ -219,7 +284,7 @@ watchEffect(() => {
 
 .contact-list strong {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--ink-subtle);
@@ -239,10 +304,93 @@ watchEffect(() => {
   margin-top: 3px;
 }
 
-.contact-quick-btns {
+.map-inline-link {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 0.84rem;
+  color: var(--taupe) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.channels-block {
+  margin-top: 24px;
+}
+
+.channels-title {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--taupe);
+  margin-bottom: 12px;
+}
+
+.channels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.channel-card {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition);
+}
+
+.channel-card:hover {
+  border-color: var(--bronze);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.channel-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.channel-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.channel-text strong {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.channel-text small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.channel-arrow {
+  color: var(--ink-subtle);
+  flex-shrink: 0;
 }
 
 .contact-form-card {
@@ -278,6 +426,43 @@ watchEffect(() => {
   margin: 0 0 22px;
 }
 
+/* Google Map Block */
+.map-section {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1px solid var(--border);
+}
+
+.map-section__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.map-section__head h2 {
+  font-size: 1.95rem;
+}
+
+.map-frame-wrap {
+  width: 100%;
+  height: 410px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  background: var(--bg-greige-soft);
+}
+
+.map-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
 @media (max-width: 900px) {
   .contact-grid {
     grid-template-columns: 1fr;
@@ -285,12 +470,15 @@ watchEffect(() => {
 }
 
 @media (max-width: 560px) {
-  .two-col {
+  .two-col,
+  .channels-grid {
     grid-template-columns: 1fr;
-    gap: 0;
   }
   .contact-form-card {
     padding: 24px 18px;
+  }
+  .map-frame-wrap {
+    height: 310px;
   }
 }
 </style>

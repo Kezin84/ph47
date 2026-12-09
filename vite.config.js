@@ -47,6 +47,7 @@ export default defineConfig({
         manualChunks: {
           firebase: ['firebase/app', 'firebase/database', 'firebase/auth', 'firebase/analytics'],
           vue: ['vue', 'vue-router'],
+          three: ['three'],
         },
       },
     },

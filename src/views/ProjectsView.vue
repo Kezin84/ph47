@@ -50,7 +50,12 @@
         </div>
 
         <div v-if="filtered.length" class="grid-2">
-          <article v-for="prj in filtered" :key="prj.id" class="arch-card">
+          <article
+            v-for="(prj, idx) in filtered"
+            :key="prj.id"
+            class="arch-card"
+            v-reveal="(idx % 2) * 90"
+          >
             <RouterLink :to="`/du-an/${prj.slug}`" class="arch-card__media">
               <img :src="prj.coverImage" :alt="prj.coverAlt || prj.title" loading="lazy" />
               <span class="arch-card__badge">{{ prj.categoryName }}</span>

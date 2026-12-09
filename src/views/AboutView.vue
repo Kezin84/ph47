@@ -18,13 +18,13 @@
     <section class="section">
       <div class="container">
         <div class="about-grid">
-          <div class="about-media">
+          <div class="about-media" v-reveal>
             <img
               src="/images/project-neoclassical-villa.webp"
               alt="Công trình biệt thự kiến trúc thiết kế bởi PH_47 DESIGN"
             />
           </div>
-          <div class="prose">
+          <div class="prose" v-reveal="120">
             <span class="eyebrow">TRIẾT LÝ THIẾT KẾ</span>
             <h2>Tôn trọng ánh sáng, vật liệu thật và trải nghiệm người ở</h2>
             <p>

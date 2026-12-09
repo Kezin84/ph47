@@ -1,6 +1,6 @@
 <template>
   <div class="home-page">
-    <!-- 1. Editorial Dark Architectural Hero -->
+    <!-- 1. Editorial Dark Architectural Hero + Three.js 3D Spatial Wireframe -->
     <section class="hero">
       <div class="hero__bg">
         <img
@@ -12,12 +12,14 @@
         <div class="hero__scrim"></div>
       </div>
 
-      <div class="container hero__content">
-        <span class="hero__eyebrow">{{ store.settings.heroEyebrow }}</span>
-        <h1 class="hero__title">{{ store.settings.heroTitle }}</h1>
-        <p class="hero__sub">{{ store.settings.heroSubtitle }}</p>
+      <ThreeArchCanvas variant="hero" />
 
-        <div class="hero__actions">
+      <div class="container hero__content">
+        <span class="hero__eyebrow" v-reveal="40">{{ store.settings.heroEyebrow }}</span>
+        <h1 class="hero__title" v-reveal="120">{{ store.settings.heroTitle }}</h1>
+        <p class="hero__sub" v-reveal="200">{{ store.settings.heroSubtitle }}</p>
+
+        <div class="hero__actions" v-reveal="280">
           <RouterLink to="/du-an" class="btn btn--bronze">
             Khám phá Dự án <ArrowRight :size="16" />
           </RouterLink>
@@ -25,24 +27,18 @@
             Sản phẩm Nội thất May đo
           </RouterLink>
         </div>
-
-        <div class="hero__swatches" aria-label="Bảng vật liệu đặc trưng PH_47 DESIGN">
-          <span class="swatch-label">Ngôn ngữ vật liệu</span>
-          <div class="swatch-dots">
-            <span class="dot" style="background: #f5f2ec" title="Kem Đá Alabaster"></span>
-            <span class="dot" style="background: #ddd6cc" title="Xám Đá Greige"></span>
-            <span class="dot" style="background: #b4885b" title="Đồng / Nâu Đà"></span>
-            <span class="dot" style="background: #182538" title="Navy Than PH_47"></span>
-          </div>
-          <span class="swatch-names">Kem Đá · Xám Greige · Nâu Đà · Navy Than</span>
-        </div>
       </div>
     </section>
 
     <!-- 2. Architectural Credibility Metrics Bar -->
     <section class="metrics-bar">
       <div class="container metrics-grid">
-        <div v-for="(item, idx) in store.settings.stats" :key="idx" class="metric-item">
+        <div
+          v-for="(item, idx) in store.settings.stats"
+          :key="idx"
+          class="metric-item"
+          v-reveal="idx * 80"
+        >
           <strong class="metric-val">{{ item.value }}</strong>
           <span class="metric-lbl">{{ item.label }}</span>
         </div>
@@ -52,7 +48,7 @@
     <!-- 3. Featured Architectural Projects (Light Cream Surface) -->
     <section class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head" v-reveal>
           <div>
             <span class="eyebrow">CÔNG TRÌNH TIÊU BIỂU</span>
             <h2 class="section-title">Dự án Kiến trúc &amp; Nội thất</h2>
@@ -65,7 +61,7 @@
           </RouterLink>
         </div>
 
-        <div class="pill-group" style="margin-bottom: 30px">
+        <div class="pill-group" style="margin-bottom: 30px" v-reveal="60">
           <button
             type="button"
             class="pill"
@@ -87,7 +83,12 @@
         </div>
 
         <div class="grid-2">
-          <article v-for="prj in filteredProjects" :key="prj.id" class="arch-card">
+          <article
+            v-for="(prj, idx) in filteredProjects"
+            :key="prj.id"
+            class="arch-card"
+            v-reveal="(idx % 2) * 110"
+          >
             <RouterLink :to="`/du-an/${prj.slug}`" class="arch-card__media">
               <img :src="prj.coverImage" :alt="prj.coverAlt || prj.title" loading="lazy" />
               <span class="arch-card__badge">{{ prj.categoryName }}</span>
@@ -117,7 +118,7 @@
     <!-- 4. Featured Bespoke Interior Products (Soft Warm Greige-Cream Surface) -->
     <section class="section section--alt">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head" v-reveal>
           <div>
             <span class="eyebrow">SẢN PHẨM MAY ĐO</span>
             <h2 class="section-title">Nội thất &amp; Hạng mục Kiến trúc</h2>
@@ -131,7 +132,12 @@
         </div>
 
         <div class="grid-3">
-          <article v-for="prd in featuredProducts" :key="prd.id" class="arch-card">
+          <article
+            v-for="(prd, idx) in featuredProducts"
+            :key="prd.id"
+            class="arch-card"
+            v-reveal="(idx % 3) * 90"
+          >
             <RouterLink :to="`/san-pham/${prd.slug}`" class="arch-card__media arch-card__media--square">
               <img :src="prd.coverImage" :alt="prd.coverAlt || prjFallbackAlt(prd)" loading="lazy" />
               <span class="arch-card__badge">{{ prd.categoryName }}</span>
@@ -156,10 +162,11 @@
       </div>
     </section>
 
-    <!-- 5. Dark Luxury Contrast Block: Architectural Process -->
+    <!-- 5. Dark Luxury Contrast Block: Architectural Process + Subtle Three.js Spatial Backdrop -->
     <section class="section section--dark process-section">
-      <div class="container">
-        <div class="section-head">
+      <ThreeArchCanvas variant="dark" />
+      <div class="container process-inner">
+        <div class="section-head" v-reveal>
           <div>
             <span class="eyebrow">QUY TRÌNH CHUẨN MỰC</span>
             <h2 class="section-title">Từ ý niệm kiến trúc đến công trình thực tế</h2>
@@ -177,7 +184,12 @@
         </div>
 
         <div class="grid-4 process-grid">
-          <div v-for="step in processSteps" :key="step.num" class="process-card">
+          <div
+            v-for="(step, idx) in processSteps"
+            :key="step.num"
+            class="process-card"
+            v-reveal="idx * 90"
+          >
             <span class="process-num">{{ step.num }}</span>
             <h3>{{ step.title }}</h3>
             <p>{{ step.desc }}</p>
@@ -189,7 +201,7 @@
     <!-- 6. Latest Blog Articles (Internal Link Bridge from Home -> Blog Silo) -->
     <section class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head" v-reveal>
           <div>
             <span class="eyebrow">CẨM NANG &amp; GÓC NHÌN KIẾN TRÚC</span>
             <h2 class="section-title">Bài viết chuyên sâu mới nhất</h2>
@@ -203,7 +215,12 @@
         </div>
 
         <div class="grid-3">
-          <article v-for="post in latestPosts" :key="post.ID" class="arch-card">
+          <article
+            v-for="(post, idx) in latestPosts"
+            :key="post.ID"
+            class="arch-card"
+            v-reveal="idx * 95"
+          >
             <RouterLink :to="`/blog/${post.Slug}`" class="arch-card__media">
               <img :src="post.Featured_Image" :alt="post.Featured_Alt || post.Title" loading="lazy" />
               <span class="arch-card__badge">{{ post.Category_Name }}</span>
@@ -234,7 +251,7 @@
 
     <!-- 7. Closing Architectural CTA Band -->
     <section class="cta-band">
-      <div class="container cta-band__inner">
+      <div class="container cta-band__inner" v-reveal>
         <div>
           <span class="eyebrow">BẮT ĐẦU CÔNG TRÌNH CỦA BẠN</span>
           <h2>Bạn đang lên kế hoạch thiết kế kiến trúc hoặc nội thất?</h2>
@@ -263,6 +280,7 @@
 import { ref, computed, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowRight, ArrowUpRight, Phone } from 'lucide-vue-next'
+import ThreeArchCanvas from '../components/ThreeArchCanvas.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import {
@@ -340,10 +358,10 @@ watchEffect(() => {
 <style scoped>
 .hero {
   position: relative;
-  min-height: min(92vh, 840px);
+  min-height: min(90vh, 820px);
   display: flex;
   align-items: flex-end;
-  padding: calc(var(--header-h) + 56px) 0 68px;
+  padding: calc(var(--header-h) + 56px) 0 76px;
   background: var(--navy-deep);
   color: var(--ink-on-dark);
   overflow: hidden;
@@ -352,6 +370,7 @@ watchEffect(() => {
 .hero__bg {
   position: absolute;
   inset: 0;
+  z-index: 0;
 }
 
 .hero__bg img {
@@ -368,7 +387,7 @@ watchEffect(() => {
     105deg,
     rgba(17, 27, 42, 0.88) 0%,
     rgba(24, 37, 56, 0.72) 48%,
-    rgba(24, 37, 56, 0.34) 100%
+    rgba(24, 37, 56, 0.36) 100%
   );
 }
 
@@ -399,66 +418,32 @@ watchEffect(() => {
 
 .hero__title {
   color: var(--ink-on-dark);
-  font-size: clamp(2.5rem, 5.4vw, 4.4rem);
+  font-size: clamp(2.4rem, 5vw, 4.1rem);
   font-weight: 600;
   max-width: 780px;
-  line-height: 1.09;
+  line-height: 1.12;
   margin-bottom: 20px;
 }
 
 .hero__sub {
   max-width: 600px;
-  font-size: 1.02rem;
+  font-size: 1rem;
   color: rgba(245, 242, 236, 0.86);
-  margin: 0 0 32px;
-  line-height: 1.7;
+  margin: 0 0 34px;
+  line-height: 1.75;
 }
 
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin-bottom: 44px;
-}
-
-.hero__swatches {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 16px;
-  background: rgba(17, 27, 42, 0.56);
-  border: 1px solid rgba(245, 242, 236, 0.16);
-  backdrop-filter: blur(10px);
-  border-radius: 999px;
-  font-size: 0.78rem;
-  color: var(--ink-on-dark-muted);
-}
-
-.swatch-label {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-weight: 600;
-  color: var(--bronze-light);
-}
-
-.swatch-dots {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.swatch-dots .dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.45);
 }
 
 /* Metrics */
 .metrics-bar {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
-  padding: 32px 0;
+  padding: 34px 0;
 }
 
 .metrics-grid {
@@ -488,10 +473,21 @@ watchEffect(() => {
   color: var(--ink-muted);
 }
 
-/* Process dark section */
+/* Process dark section with Three.js backdrop */
+.process-section {
+  position: relative;
+  overflow: hidden;
+}
+
+.process-inner {
+  position: relative;
+  z-index: 2;
+}
+
 .process-card {
   padding: 28px 24px;
-  background: rgba(245, 242, 236, 0.04);
+  background: rgba(17, 27, 42, 0.56);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border-dark);
   border-radius: var(--radius-md);
   transition: border-color 0.25s, transform 0.25s;
@@ -499,20 +495,20 @@ watchEffect(() => {
 
 .process-card:hover {
   border-color: var(--bronze-light);
-  transform: translateY(-3px);
+  transform: translateY(-4px);
 }
 
 .process-num {
   display: inline-block;
   font-family: var(--font-display);
-  font-size: 2.2rem;
+  font-size: 2.15rem;
   font-weight: 600;
   color: var(--bronze-light);
   margin-bottom: 14px;
 }
 
 .process-card h3 {
-  font-size: 1.32rem;
+  font-size: 1.3rem;
   margin-bottom: 10px;
 }
 
@@ -539,7 +535,7 @@ watchEffect(() => {
 }
 
 .cta-band h2 {
-  font-size: clamp(1.85rem, 3vw, 2.55rem);
+  font-size: clamp(1.85rem, 3vw, 2.45rem);
   max-width: 620px;
   margin-bottom: 10px;
 }
@@ -565,10 +561,7 @@ watchEffect(() => {
 @media (max-width: 600px) {
   .hero {
     min-height: 82vh;
-    padding-bottom: 48px;
-  }
-  .swatch-names {
-    display: none;
+    padding-bottom: 52px;
   }
 }
 </style>

@@ -1,0 +1,385 @@
+<template>
+  <div ref="rootRef" class="floating-contact" :class="{ 'is-open': open }">
+    <!-- Quick Back-to-top -->
+    <transition name="fab-fade">
+      <button
+        v-if="showTop && !open"
+        type="button"
+        class="fab-top"
+        aria-label="Lên đầu trang"
+        title="Lên đầu trang"
+        @click="scrollToTop"
+      >
+        <ArrowUp :size="18" />
+      </button>
+    </transition>
+
+    <!-- Animated Channel Menu -->
+    <transition name="fab-stack">
+      <div v-if="open" class="fab-menu" role="menu">
+        <button
+          type="button"
+          class="fab-item"
+          style="--idx: 0"
+          @click="open = false; openConsultation('Tư vấn nhanh từ nút Liên hệ')"
+        >
+          <span class="fab-item__label">Đăng ký tư vấn nhanh</span>
+          <span class="fab-item__icon" style="background: var(--bronze)">
+            <MessageSquareText :size="17" />
+          </span>
+        </button>
+
+        <a
+          :href="`tel:${store.settings.hotlineRaw || '0702777857'}`"
+          class="fab-item"
+          style="--idx: 1"
+          @click="open = false"
+        >
+          <span class="fab-item__label">Gọi {{ store.settings.hotline }}</span>
+          <span class="fab-item__icon" style="background: var(--navy)">
+            <Phone :size="17" />
+          </span>
+        </a>
+
+        <a
+          v-for="(item, i) in socialLinks"
+          :key="item.id || i"
+          :href="item.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="fab-item"
+          :style="{ '--idx': i + 2 }"
+          @click="open = false"
+        >
+          <span class="fab-item__label">{{ item.label }}</span>
+          <span class="fab-item__icon fab-item__short" :style="{ background: platformMeta(item.platform).color }">
+            {{ platformMeta(item.platform).short }}
+          </span>
+        </a>
+
+        <a
+          v-if="store.settings.mapLink"
+          :href="store.settings.mapLink"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="fab-item"
+          :style="{ '--idx': socialLinks.length + 2 }"
+          @click="open = false"
+        >
+          <span class="fab-item__label">Chỉ đường Google Maps</span>
+          <span class="fab-item__icon" style="background: #5f4632">
+            <MapPin :size="17" />
+          </span>
+        </a>
+      </div>
+    </transition>
+
+    <!-- Animated Main Contact Trigger -->
+    <button
+      type="button"
+      class="fab-main"
+      :aria-expanded="open"
+      :aria-label="open ? 'Đóng kênh liên hệ' : 'Mở kênh liên hệ nhanh'"
+      @click="open = !open"
+    >
+      <span v-if="!open" class="fab-pulse fab-pulse--1" aria-hidden="true"></span>
+      <span v-if="!open" class="fab-pulse fab-pulse--2" aria-hidden="true"></span>
+      <span class="fab-main__core">
+        <X v-if="open" :size="22" />
+        <PhoneCall v-else :size="21" class="fab-ring-icon" />
+      </span>
+      <span v-if="!open" class="fab-pill-label">Liên hệ</span>
+    </button>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { PhoneCall, Phone, MessageSquareText, MapPin, X, ArrowUp } from 'lucide-vue-next'
+import { useSiteStore, openConsultation } from '../services/cmsService.js'
+import { SOCIAL_PLATFORM_OPTIONS, getActiveSocialLinks } from '../../shared/siteDefaults.js'
+
+const store = useSiteStore()
+const open = ref(false)
+const showTop = ref(false)
+const rootRef = ref(null)
+
+const socialLinks = computed(() => getActiveSocialLinks(store.settings).slice(0, 6))
+
+function platformMeta(key) {
+  return (
+    SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === key) || {
+      label: 'Liên kết',
+      color: '#6E5846',
+      short: 'LK',
+    }
+  )
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function onScroll() {
+  showTop.value = (window.scrollY || 0) > 420
+}
+
+function onDocClick(e) {
+  if (open.value && rootRef.value && !rootRef.value.contains(e.target)) {
+    open.value = false
+  }
+}
+
+onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('click', onDocClick)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('click', onDocClick)
+})
+</script>
+
+<style scoped>
+.floating-contact {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.fab-top {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: rgba(245, 242, 236, 0.94);
+  backdrop-filter: blur(8px);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.25s ease;
+}
+
+.fab-top:hover {
+  background: var(--navy);
+  color: var(--ink-on-dark);
+  transform: translateY(-2px);
+}
+
+.fab-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.fab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+  animation: fabPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--idx, 0) * 42ms);
+}
+
+.fab-item__label {
+  padding: 7px 13px;
+  background: var(--bg-surface);
+  color: var(--navy);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.fab-item:hover .fab-item__label {
+  transform: translateX(-3px);
+  border-color: var(--bronze);
+}
+
+.fab-item__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 22px rgba(17, 27, 42, 0.24);
+  transition: transform 0.22s ease;
+}
+
+.fab-item__short {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.fab-item:hover .fab-item__icon {
+  transform: scale(1.08);
+}
+
+.fab-main {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.fab-main__core {
+  position: relative;
+  z-index: 2;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--navy) 0%, #243750 100%);
+  color: var(--ink-on-dark);
+  border: 2px solid var(--bronze-light);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 30px rgba(17, 27, 42, 0.34);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s;
+}
+
+.fab-main:hover .fab-main__core {
+  transform: scale(1.06);
+  background: linear-gradient(135deg, var(--taupe) 0%, var(--bronze) 100%);
+}
+
+.fab-pill-label {
+  position: absolute;
+  right: 70px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--ink-on-dark);
+  border: 1px solid rgba(200, 157, 110, 0.45);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  animation: fabFloat 3.4s ease-in-out infinite;
+}
+
+.fab-pulse {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bronze-light);
+  pointer-events: none;
+  animation: fabRipple 2.8s cubic-bezier(0.2, 0.7, 0.4, 1) infinite;
+}
+
+.fab-pulse--2 {
+  animation-delay: 1.4s;
+}
+
+.fab-ring-icon {
+  animation: fabRing 3.6s ease-in-out infinite;
+}
+
+@keyframes fabRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+@keyframes fabRing {
+  0%,
+  72%,
+  100% {
+    transform: rotate(0deg);
+  }
+  78% {
+    transform: rotate(-14deg);
+  }
+  84% {
+    transform: rotate(14deg);
+  }
+  90% {
+    transform: rotate(-9deg);
+  }
+  95% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes fabFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes fabPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fab-fade-enter-active,
+.fab-fade-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.fab-fade-enter-from,
+.fab-fade-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.fab-stack-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.fab-stack-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+@media (max-width: 600px) {
+  .floating-contact {
+    right: 14px;
+    bottom: 16px;
+  }
+  .fab-pill-label {
+    display: none;
+  }
+}
+</style>

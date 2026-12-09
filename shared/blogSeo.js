@@ -378,9 +378,16 @@ export function auditSeoPost(post = {}) {
 export function buildHomeJsonLd(settings, origin) {
   const base = String(origin || '').replace(/\/+$/, '')
   const logoUrl = normalizeImageUrl(settings.logoUrl || '/images/ph47-logo.svg', base)
-  const sameAs = [settings.facebookUrl, settings.instagramUrl, settings.youtubeUrl].filter((u) =>
-    /^https?:\/\//i.test(String(u || '')),
-  )
+  const socialUrls = Array.isArray(settings.socialLinks)
+    ? settings.socialLinks.filter((x) => x && x.enabled !== false).map((x) => x.url)
+    : []
+  const sameAs = [
+    ...new Set(
+      [...socialUrls, settings.facebookUrl, settings.instagramUrl, settings.youtubeUrl].filter((u) =>
+        /^https?:\/\//i.test(String(u || '')),
+      ),
+    ),
+  ]
 
   return {
     '@context': 'https://schema.org',
@@ -414,6 +421,7 @@ export function buildHomeJsonLd(settings, origin) {
           streetAddress: settings.address,
           addressCountry: 'VN',
         },
+        ...(settings.mapLink && /^https?:\/\//i.test(settings.mapLink) ? { hasMap: settings.mapLink } : {}),
         areaServed: settings.serviceArea,
         openingHours: 'Mo-Sa 08:00-18:00',
         priceRange: '$$$',

@@ -20,7 +20,24 @@
               <a :href="`mailto:${store.settings.email}`">{{ store.settings.email }}</a>
             </li>
             <li><Clock :size="15" /> <span>{{ store.settings.workingHours }}</span></li>
+            <li v-if="store.settings.mapLink">
+              <ExternalLink :size="15" />
+              <a :href="store.settings.mapLink" target="_blank" rel="noopener noreferrer">Xem bản đồ Google Maps</a>
+            </li>
           </ul>
+          <div v-if="socialLinks.length" class="footer-socials">
+            <a
+              v-for="(item, idx) in socialLinks"
+              :key="item.id || idx"
+              :href="item.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-social-pill"
+              :title="item.label"
+            >
+              {{ item.label }}
+            </a>
+          </div>
         </div>
 
         <div>
@@ -69,12 +86,15 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { MapPin, Phone, Mail, Clock } from 'lucide-vue-next'
+import { MapPin, Phone, Mail, Clock, ExternalLink } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import { useSiteStore } from '../services/cmsService.js'
+import { getActiveSocialLinks } from '../../shared/siteDefaults.js'
 
 const store = useSiteStore()
+const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 const year = new Date().getFullYear()
 </script>
 
@@ -119,6 +139,27 @@ const year = new Date().getFullYear()
 .footer-nap svg {
   flex-shrink: 0;
   margin-top: 3px;
+  color: var(--bronze-light);
+}
+
+.footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.footer-social-pill {
+  padding: 5px 11px;
+  font-size: 0.76rem;
+  border: 1px solid rgba(245, 242, 236, 0.22);
+  border-radius: 999px;
+  color: var(--ink-on-dark);
+  transition: all 0.2s;
+}
+
+.footer-social-pill:hover {
+  border-color: var(--bronze-light);
   color: var(--bronze-light);
 }
 

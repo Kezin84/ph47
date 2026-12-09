@@ -230,6 +230,12 @@ function buildLlmsTxt(data, origin, full = false) {
     `- **Khu vực phục vụ:** ${settings.serviceArea}`,
     `- **Hotline / Zalo:** ${settings.hotline} (${settings.zaloUrl || ''})`,
     `- **Email:** ${settings.email}`,
+    ...(settings.mapLink ? [`- **Bản đồ Google Maps:** ${settings.mapLink}`] : []),
+    ...(Array.isArray(settings.socialLinks)
+      ? settings.socialLinks
+          .filter((s) => s && s.enabled !== false && s.url)
+          .map((s) => `- **${s.label || s.platform}:** ${s.url}`)
+      : []),
     '',
     '## Trang cốt lõi (Core Pages)',
     `- [Trang chủ](${origin}/): ${settings.tagline}`,

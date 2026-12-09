@@ -57,10 +57,11 @@
 
         <div v-if="filteredPosts.length" class="grid-3">
           <article
-            v-for="post in filteredPosts"
+            v-for="(post, idx) in filteredPosts"
             :key="post.ID"
             class="arch-card"
             :class="{ 'is-pinned': post.Pinned }"
+            v-reveal="(idx % 3) * 80"
           >
             <RouterLink :to="`/blog/${post.Slug}`" class="arch-card__media">
               <img :src="post.Featured_Image" :alt="post.Featured_Alt || post.Title" loading="lazy" />

@@ -1,6 +1,110 @@
 export const FIREBASE_RTDB_URL =
   'https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app'
 
+export const SOCIAL_PLATFORM_OPTIONS = [
+  { value: 'zalo', label: 'Zalo', color: '#0068FF', short: 'ZL' },
+  { value: 'facebook', label: 'Facebook', color: '#1877F2', short: 'FB' },
+  { value: 'messenger', label: 'Messenger', color: '#0084FF', short: 'MS' },
+  { value: 'instagram', label: 'Instagram', color: '#C13584', short: 'IG' },
+  { value: 'tiktok', label: 'TikTok', color: '#111111', short: 'TT' },
+  { value: 'youtube', label: 'YouTube', color: '#E02F2F', short: 'YT' },
+  { value: 'pinterest', label: 'Pinterest', color: '#BD081C', short: 'PI' },
+  { value: 'behance', label: 'Behance', color: '#1769FF', short: 'BE' },
+  { value: 'threads', label: 'Threads', color: '#182538', short: 'TH' },
+  { value: 'linkedin', label: 'LinkedIn', color: '#0A66C2', short: 'IN' },
+  { value: 'website', label: 'Website / Portfolio', color: '#7A5C43', short: 'WB' },
+  { value: 'other', label: 'Nền tảng khác', color: '#6E5846', short: 'LK' },
+]
+
+export function getActiveSocialLinks(settings = {}) {
+  const list = Array.isArray(settings.socialLinks) ? settings.socialLinks : []
+  const cleaned = list.filter((x) => x && x.enabled !== false && String(x.url || '').trim())
+  if (cleaned.length) return cleaned
+
+  // Legacy fallback if older RTDB settings only saved individual fields
+  const fallback = []
+  if (settings.zaloUrl) {
+    fallback.push({
+      id: 'legacy-zalo',
+      platform: 'zalo',
+      label: 'Zalo',
+      handle: settings.hotline || '',
+      url: settings.zaloUrl,
+      enabled: true,
+    })
+  }
+  if (settings.facebookUrl) {
+    fallback.push({
+      id: 'legacy-fb',
+      platform: 'facebook',
+      label: 'Facebook',
+      handle: settings.brandName || '',
+      url: settings.facebookUrl,
+      enabled: true,
+    })
+  }
+  if (settings.instagramUrl) {
+    fallback.push({
+      id: 'legacy-ig',
+      platform: 'instagram',
+      label: 'Instagram',
+      handle: '',
+      url: settings.instagramUrl,
+      enabled: true,
+    })
+  }
+  if (settings.youtubeUrl) {
+    fallback.push({
+      id: 'legacy-yt',
+      platform: 'youtube',
+      label: 'YouTube',
+      handle: '',
+      url: settings.youtubeUrl,
+      enabled: true,
+    })
+  }
+  return fallback
+}
+
+export function extractEmbedSrc(raw = '') {
+  const val = String(raw || '').trim()
+  if (!val) return ''
+  const iframeMatch = val.match(/src\s*=\s*["']([^"']+)["']/i)
+  if (iframeMatch?.[1]) return iframeMatch[1].trim()
+  return val
+}
+
+export function resolveGoogleMapEmbedUrl(settings = {}) {
+  const explicit = extractEmbedSrc(settings.mapEmbedUrl)
+  if (/^https?:\/\//i.test(explicit)) return explicit
+
+  const mapLink = String(settings.mapLink || '').trim()
+  if (/google\.[^/]+\/maps\/embed/i.test(mapLink)) return mapLink
+
+  // Extract @lat,lng from a normal Google Maps URL
+  const coordMatch = mapLink.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+  if (coordMatch) {
+    return `https://maps.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}&z=16&output=embed`
+  }
+
+  // Extract ?q=... from Google Maps link
+  const qMatch = mapLink.match(/[?&]q=([^&]+)/i)
+  if (qMatch?.[1]) {
+    return `https://maps.google.com/maps?q=${qMatch[1]}&z=15&output=embed`
+  }
+
+  // Extract /place/Name/ from Google Maps link
+  const placeMatch = mapLink.match(/\/maps\/place\/([^/@?]+)/i)
+  if (placeMatch?.[1]) {
+    return `https://maps.google.com/maps?q=${placeMatch[1]}&z=15&output=embed`
+  }
+
+  if (settings.address) {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(settings.address)}&z=14&output=embed`
+  }
+  return ''
+}
+
 export const DEFAULT_SITE_SETTINGS = {
   brandName: 'PH_47 DESIGN',
   brandShort: 'PH_47',
@@ -16,9 +120,45 @@ export const DEFAULT_SITE_SETTINGS = {
   address: 'Studio PH_47 DESIGN — Tư vấn & Thi công Kiến trúc Toàn quốc',
   serviceArea: 'TP.HCM, Phú Yên, Đà Nẵng, Hà Nội & các tỉnh thành toàn quốc',
   workingHours: 'Thứ 2 – Thứ 7: 08:00 – 18:00',
+  mapLink: 'https://maps.google.com/?q=Tuy+Hoa+Phu+Yen+Vietnam',
+  mapEmbedUrl: '',
   facebookUrl: 'https://facebook.com',
   instagramUrl: 'https://instagram.com',
   youtubeUrl: '',
+  socialLinks: [
+    {
+      id: 'soc-zalo',
+      platform: 'zalo',
+      label: 'Zalo Tư vấn nhanh',
+      handle: '0702 777 857',
+      url: 'https://zalo.me/0702777857',
+      enabled: true,
+    },
+    {
+      id: 'soc-facebook',
+      platform: 'facebook',
+      label: 'Facebook Fanpage',
+      handle: 'PH_47 DESIGN',
+      url: 'https://facebook.com',
+      enabled: true,
+    },
+    {
+      id: 'soc-instagram',
+      platform: 'instagram',
+      label: 'Instagram Portfolio',
+      handle: '@ph47design',
+      url: 'https://instagram.com',
+      enabled: true,
+    },
+    {
+      id: 'soc-pinterest',
+      platform: 'pinterest',
+      label: 'Pinterest Moodboard',
+      handle: 'PH_47 DESIGN',
+      url: 'https://pinterest.com',
+      enabled: true,
+    },
+  ],
   heroEyebrow: 'STUDIO KIẾN TRÚC & NỘI THẤT MAY ĐO',
   heroTitle: 'Kiến tạo không gian sống chuẩn mực, tĩnh tại và trường tồn.',
   heroSubtitle:
