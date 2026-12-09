@@ -46,14 +46,6 @@
           </transition>
         </div>
 
-        <a
-          v-if="store.settings.hotline"
-          :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`"
-          class="header-phone"
-        >
-          <Phone :size="15" />
-          <span>{{ store.settings.hotline }}</span>
-        </a>
         <button
           type="button"
           class="btn btn--sm header-cta-btn"
@@ -70,14 +62,13 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Phone, Globe, ChevronDown } from 'lucide-vue-next'
+import { Globe, ChevronDown } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
-import { useSiteStore, openConsultation } from '../services/cmsService.js'
+import { openConsultation } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
 import { useSiteTheme } from '../composables/useTheme.js'
 
 const route = useRoute()
-const store = useSiteStore()
 const { lang, langMeta, t, lp, switchLang, LANG_LIST } = useI18n()
 const { isDarkTheme } = useSiteTheme()
 
@@ -306,23 +297,8 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-.header-phone {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--taupe);
-  white-space: nowrap;
-}
-
-.site-header.is-transparent .header-phone {
-  color: var(--ink-on-dark);
-}
-
 @media (max-width: 1120px) {
-  .header-nav,
-  .header-phone {
+  .header-nav {
     display: none;
   }
 }

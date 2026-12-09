@@ -54,7 +54,9 @@
             :data-cms-field="`home.stats.${idx}`"
             v-reveal="idx * 80"
           >
-            <strong class="metric-val">{{ item.value }}</strong>
+            <strong class="metric-val">
+              <CountUpValue :value="item.value" :delay="idx * 100" />
+            </strong>
             <span class="metric-lbl">{{ item.label }}</span>
           </div>
         </div>
@@ -455,6 +457,7 @@ import { ref, computed, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowRight, ArrowUpRight, Phone, Check } from 'lucide-vue-next'
 import ThreeArchCanvas from '../components/ThreeArchCanvas.vue'
+import CountUpValue from '../components/CountUpValue.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'

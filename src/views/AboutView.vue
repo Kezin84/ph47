@@ -53,13 +53,13 @@
             <p>{{ store.settings.address }}</p>
             <p style="color: var(--taupe); margin-top: 6px">{{ store.settings.serviceArea }}</p>
           </div>
-          <div class="info-box">
+          <div v-if="store.settings.hotline || store.settings.email" class="info-box">
             <h3>Hotline &amp; Email</h3>
-            <p>
-              <strong>Hotline / Zalo:</strong>
-              <a :href="`tel:${store.settings.hotlineRaw || '0702777857'}`">{{ store.settings.hotline }}</a>
+            <p v-if="store.settings.hotline">
+              <strong>Hotline:</strong>
+              <a :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`">{{ store.settings.hotline }}</a>
             </p>
-            <p>
+            <p v-if="store.settings.email">
               <strong>Email:</strong>
               <a :href="`mailto:${store.settings.email}`">{{ store.settings.email }}</a>
             </p>
