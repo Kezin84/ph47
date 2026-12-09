@@ -467,17 +467,20 @@
                     </div>
 
                     <h4 class="fs-bad-heading">{{ ui.badDirsTitle }}</h4>
-                    <div class="fs-bad-row">
+                    <div class="fs-dirs-grid fs-bad-grid">
                       <button
                         v-for="d in activeDisplayBadDirs"
                         :key="`b-${d.key}`"
                         type="button"
-                        class="fs-bad-pill"
+                        class="fs-dir-chip is-bad"
                         :class="{ 'is-selected': effectiveDirKey === d.key }"
                         @click="onSelectCompassDir(d.key)"
                       >
-                        <strong>{{ d.dirLabel }}</strong>
-                        <span>{{ d.starShort }}</span>
+                        <div class="fs-dir-chip__top">
+                          <strong>{{ d.dirLabel }}</strong>
+                          <span class="fs-star-badge fs-star-badge--bad">{{ d.starShort }}</span>
+                        </div>
+                        <small>{{ d.starDesc }}</small>
                       </button>
                     </div>
                   </div>
@@ -2298,42 +2301,25 @@ watchEffect(() => {
 }
 
 .fs-bad-heading {
-  margin: 16px 0 10px;
-  color: var(--ink-muted);
-}
-
-.fs-bad-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.fs-bad-pill {
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.fs-bad-pill:hover,
-.fs-bad-pill.is-selected {
-  border-color: #b45247;
-  background: rgba(180, 82, 71, 0.08);
-}
-
-.fs-bad-pill strong {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--navy);
-}
-
-.fs-bad-pill span {
-  font-size: 0.7rem;
+  margin: 18px 0 10px;
   color: #9f3e34;
-  font-weight: 600;
+}
+
+.fs-dir-chip.is-bad {
+  border-color: rgba(180, 82, 71, 0.24);
+  background: rgba(180, 82, 71, 0.04);
+}
+
+.fs-dir-chip.is-bad:hover,
+.fs-dir-chip.is-bad.is-selected {
+  border-color: #b45247;
+  background: var(--bg-surface);
+  box-shadow: 0 6px 18px rgba(180, 82, 71, 0.14);
+}
+
+.fs-star-badge--bad {
+  background: rgba(180, 82, 71, 0.14);
+  color: #9f3e34;
 }
 
 /* Apartment Floor Numerology Card */

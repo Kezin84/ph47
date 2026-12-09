@@ -741,6 +741,25 @@ h4 {
   font-size: 0.82rem;
 }
 
+.arch-card__foot > span:not(.price-tag),
+.arch-card__foot > .arch-card__cat-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.arch-card__foot .price-tag {
+  flex-shrink: 0;
+}
+
+.arch-card__foot .btn--ghost {
+  flex-shrink: 0;
+  overflow: visible;
+  gap: 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
 .price-tag {
   font-family: var(--font-sans);
   font-variant-numeric: lining-nums tabular-nums;
