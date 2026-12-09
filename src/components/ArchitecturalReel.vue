@@ -1,6 +1,6 @@
 <template>
   <section
-    v-if="projectCards.length || productCards.length"
+    v-if="loopItems.length"
     data-section-id="showcase"
     class="showcase-reel-sec"
   >
@@ -24,31 +24,33 @@
     </div>
 
     <div class="reel-stage">
-      <!-- Row 1: Architectural Projects — Smooth Left Drift -->
-      <div v-if="projectLoopItems.length" class="reel-row reel-row--left">
-        <div class="reel-track" :style="{ '--reel-dur': `${projectDuration}s` }">
+      <div class="reel-row">
+        <div class="reel-track" :style="{ '--reel-dur': `${trackDuration}s` }">
           <div class="reel-group">
             <RouterLink
-              v-for="(prj, idx) in projectLoopItems"
-              :key="`prj-a-${prj.id}-${idx}`"
-              :to="lp(`/du-an/${prj.slug}`)"
+              v-for="(item, idx) in loopItems"
+              :key="`a-${item.kind}-${item.id}-${idx}`"
+              :to="lp(item.to)"
               target="_blank"
               rel="noopener noreferrer"
               class="reel-card card-trace card-trace--sm"
             >
               <div class="reel-card__media">
                 <img
-                  :src="toCardThumbUrl(prj.coverImage, 540)"
-                  :alt="prj.coverAlt || field(prj, 'title')"
+                  :src="item.thumb"
+                  :alt="item.alt"
                   loading="lazy"
                   decoding="async"
                 />
-                <span class="reel-card__badge">{{ prj.categoryName || projectsBadge }}</span>
+                <span class="reel-card__badge" :class="{ 'is-product': item.kind === 'product' }">
+                  {{ item.badge }}
+                </span>
               </div>
               <div class="reel-card__body">
-                <h3>{{ field(prj, 'title') }}</h3>
+                <h3>{{ item.title }}</h3>
                 <div class="reel-card__meta">
-                  <span>{{ [prj.location, prj.area, prj.style].filter(Boolean).slice(0, 2).join(' · ') || prj.scale }}</span>
+                  <strong v-if="item.kind === 'product'" class="reel-card__price">{{ item.meta }}</strong>
+                  <span v-else>{{ item.meta }}</span>
                   <ArrowUpRight :size="15" class="reel-card__arrow" />
                 </div>
               </div>
@@ -57,9 +59,9 @@
 
           <div class="reel-group" aria-hidden="true">
             <RouterLink
-              v-for="(prj, idx) in projectLoopItems"
-              :key="`prj-b-${prj.id}-${idx}`"
-              :to="lp(`/du-an/${prj.slug}`)"
+              v-for="(item, idx) in loopItems"
+              :key="`b-${item.kind}-${item.id}-${idx}`"
+              :to="lp(item.to)"
               target="_blank"
               rel="noopener noreferrer"
               tabindex="-1"
@@ -67,79 +69,20 @@
             >
               <div class="reel-card__media">
                 <img
-                  :src="toCardThumbUrl(prj.coverImage, 540)"
+                  :src="item.thumb"
                   alt=""
                   loading="lazy"
                   decoding="async"
                 />
-                <span class="reel-card__badge">{{ prj.categoryName || projectsBadge }}</span>
+                <span class="reel-card__badge" :class="{ 'is-product': item.kind === 'product' }">
+                  {{ item.badge }}
+                </span>
               </div>
               <div class="reel-card__body">
-                <h3>{{ field(prj, 'title') }}</h3>
+                <h3>{{ item.title }}</h3>
                 <div class="reel-card__meta">
-                  <span>{{ [prj.location, prj.area, prj.style].filter(Boolean).slice(0, 2).join(' · ') || prj.scale }}</span>
-                  <ArrowUpRight :size="15" class="reel-card__arrow" />
-                </div>
-              </div>
-            </RouterLink>
-          </div>
-        </div>
-      </div>
-
-      <!-- Row 2: Bespoke Interior Products — Smooth Opposite Right Drift -->
-      <div v-if="productLoopItems.length" class="reel-row reel-row--right">
-        <div class="reel-track" :style="{ '--reel-dur': `${productDuration}s` }">
-          <div class="reel-group">
-            <RouterLink
-              v-for="(prd, idx) in productLoopItems"
-              :key="`prd-a-${prd.id}-${idx}`"
-              :to="lp(`/san-pham/${prd.slug}`)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="reel-card reel-card--product card-trace card-trace--sm"
-            >
-              <div class="reel-card__media reel-card__media--product">
-                <img
-                  :src="toCardThumbUrl(prd.coverImage, 480)"
-                  :alt="prd.coverAlt || field(prd, 'name')"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span class="reel-card__badge">{{ prd.categoryName || productsBadge }}</span>
-              </div>
-              <div class="reel-card__body">
-                <h3>{{ field(prd, 'name') }}</h3>
-                <div class="reel-card__meta">
-                  <strong class="reel-card__price">{{ formatPriceVnd(prd.price, prd.priceText, lang) }}</strong>
-                  <ArrowUpRight :size="15" class="reel-card__arrow" />
-                </div>
-              </div>
-            </RouterLink>
-          </div>
-
-          <div class="reel-group" aria-hidden="true">
-            <RouterLink
-              v-for="(prd, idx) in productLoopItems"
-              :key="`prd-b-${prd.id}-${idx}`"
-              :to="lp(`/san-pham/${prd.slug}`)"
-              target="_blank"
-              rel="noopener noreferrer"
-              tabindex="-1"
-              class="reel-card reel-card--product card-trace card-trace--sm"
-            >
-              <div class="reel-card__media reel-card__media--product">
-                <img
-                  :src="toCardThumbUrl(prd.coverImage, 480)"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span class="reel-card__badge">{{ prd.categoryName || productsBadge }}</span>
-              </div>
-              <div class="reel-card__body">
-                <h3>{{ field(prd, 'name') }}</h3>
-                <div class="reel-card__meta">
-                  <strong class="reel-card__price">{{ formatPriceVnd(prd.price, prd.priceText, lang) }}</strong>
+                  <strong v-if="item.kind === 'product'" class="reel-card__price">{{ item.meta }}</strong>
+                  <span v-else>{{ item.meta }}</span>
                   <ArrowUpRight :size="15" class="reel-card__arrow" />
                 </div>
               </div>
@@ -173,34 +116,68 @@ const props = defineProps({
 const { lang, lp, field } = useI18n()
 
 const projectCards = computed(() =>
-  (props.projects || []).filter((p) => p && p.slug && p.coverImage).slice(0, 14),
+  (props.projects || [])
+    .filter((p) => p && p.slug && p.coverImage)
+    .slice(0, 10)
+    .map((prj) => ({
+      kind: 'project',
+      id: prj.id,
+      to: `/du-an/${prj.slug}`,
+      thumb: toCardThumbUrl(prj.coverImage, 540),
+      alt: prj.coverAlt || field(prj, 'title'),
+      badge: prj.categoryName || props.projectsBadge,
+      title: field(prj, 'title'),
+      meta: [prj.location, prj.area, prj.style].filter(Boolean).slice(0, 2).join(' · ') || prj.scale || props.projectsBadge,
+    })),
 )
 
 const productCards = computed(() =>
-  (props.products || []).filter((p) => p && p.slug && p.coverImage).slice(0, 14),
+  (props.products || [])
+    .filter((p) => p && p.slug && p.coverImage)
+    .slice(0, 10)
+    .map((prd) => ({
+      kind: 'product',
+      id: prd.id,
+      to: `/san-pham/${prd.slug}`,
+      thumb: toCardThumbUrl(prd.coverImage, 500),
+      alt: prd.coverAlt || field(prd, 'name'),
+      badge: prd.categoryName || props.productsBadge,
+      title: field(prd, 'name'),
+      meta: formatPriceVnd(prd.price, prd.priceText, lang.value),
+    })),
 )
 
-function buildLoopTrack(items, minCount = 6) {
+// Interleave projects & products cleanly into 1 harmonious architectural reel
+const combinedCards = computed(() => {
+  const prjs = projectCards.value
+  const prds = productCards.value
+  const maxLen = Math.max(prjs.length, prds.length)
+  const mixed = []
+  for (let i = 0; i < maxLen; i++) {
+    if (i < prjs.length) mixed.push(prjs[i])
+    if (i < prds.length) mixed.push(prds[i])
+  }
+  return mixed
+})
+
+const loopItems = computed(() => {
+  const items = combinedCards.value
   if (!items.length) return []
   const out = [...items]
-  while (out.length < minCount) {
+  while (out.length < 8) {
     out.push(...items)
   }
   return out
-}
+})
 
-const projectLoopItems = computed(() => buildLoopTrack(projectCards.value, 6))
-const productLoopItems = computed(() => buildLoopTrack(productCards.value, 7))
-
-const projectDuration = computed(() => Math.max(30, projectLoopItems.value.length * 5.2))
-const productDuration = computed(() => Math.max(32, productLoopItems.value.length * 4.8))
+const trackDuration = computed(() => Math.max(36, loopItems.value.length * 4.4))
 </script>
 
 <style scoped>
 .showcase-reel-sec {
   position: relative;
   z-index: 1;
-  padding: 40px 0 42px;
+  padding: 32px 0 34px;
   background: var(--sec-greige-bg);
   border-bottom: 1px solid var(--border);
   overflow: hidden;
@@ -212,15 +189,15 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .reel-head .eyebrow {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .reel-title {
-  font-size: clamp(1.55rem, 2.6vw, 2.25rem);
+  font-size: clamp(1.48rem, 2.4vw, 2.1rem);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -256,9 +233,6 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
 }
 
 .reel-stage {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
 }
@@ -273,11 +247,7 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
   display: flex;
   width: max-content;
   will-change: transform;
-  animation: ph47ReelLeft var(--reel-dur, 42s) linear infinite;
-}
-
-.reel-row--right .reel-track {
-  animation-name: ph47ReelRight;
+  animation: ph47ReelLeft var(--reel-dur, 48s) linear infinite;
 }
 
 .reel-row:hover .reel-track,
@@ -295,7 +265,7 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
 .reel-card {
   display: flex;
   flex-direction: column;
-  width: 326px;
+  width: 316px;
   flex-shrink: 0;
   background: var(--card-bg);
   border: 1px solid var(--border);
@@ -305,19 +275,11 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
   text-decoration: none;
 }
 
-.reel-card--product {
-  width: 286px;
-}
-
 .reel-card__media {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: var(--bg-greige);
-}
-
-.reel-card__media--product {
-  aspect-ratio: 4 / 3;
 }
 
 .reel-card__media img {
@@ -350,6 +312,10 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.reel-card__badge.is-product {
+  border-color: rgba(229, 201, 159, 0.56);
 }
 
 .reel-card__body {
@@ -419,21 +385,12 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
   }
 }
 
-@keyframes ph47ReelRight {
-  from {
-    transform: translate3d(-50%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 @media (max-width: 720px) {
   .showcase-reel-sec {
-    padding: 28px 0 30px;
+    padding: 22px 0 24px;
   }
   .reel-head {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     gap: 10px;
   }
   .reel-stage {
@@ -448,16 +405,13 @@ const productDuration = computed(() => Math.max(32, productLoopItems.value.lengt
     padding-right: 12px;
   }
   .reel-card {
-    width: 256px;
-  }
-  .reel-card--product {
-    width: 224px;
+    width: 248px;
   }
   .reel-card__body {
     padding: 10px 12px 11px;
   }
   .reel-card__body h3 {
-    font-size: 0.96rem;
+    font-size: 0.95rem;
   }
 }
 
