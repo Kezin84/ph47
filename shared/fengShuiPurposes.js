@@ -27,6 +27,14 @@ export const FENG_SHUI_PURPOSES = [
       ja: '新築・物件購入',
       de: 'Neubau / Immobilienkauf',
     },
+    mobileLabel: {
+      vi: 'Xây nhà mới',
+      en: 'New Build',
+      zh: '新建住宅',
+      ko: '신축·매매',
+      ja: '新築・購入',
+      de: 'Neubau',
+    },
     shortDesc: {
       vi: 'Chọn hướng đất/cửa từ đầu & xem kỹ tuổi động thổ (Tam Tai · Kim Lâu · Hoang Ốc)',
       en: 'Optimal orientation from scratch & strict groundbreaking year audit',
@@ -139,6 +147,14 @@ export const FENG_SHUI_PURPOSES = [
       ja: 'リフォーム・大規模改修',
       de: 'Umbau & Kernsanierung',
     },
+    mobileLabel: {
+      vi: 'Sửa & Cải tạo',
+      en: 'Renovation',
+      zh: '旧房改造',
+      ko: '리모델링',
+      ja: 'リフォーム',
+      de: 'Umbau',
+    },
     shortDesc: {
       vi: 'Đập tường, nâng tầng, sửa mặt tiền — xem tuổi sửa nhà & giải pháp hóa giải hiện trạng',
       en: 'Structural remodeling, facade & zoning fixes — age check & existing-home remedies',
@@ -250,6 +266,14 @@ export const FENG_SHUI_PURPOSES = [
       ko: '인테리어 / 맞춤 가구',
       ja: '内装・オーダー家具',
       de: 'Interior & Möbel-Design',
+    },
+    mobileLabel: {
+      vi: 'Làm Nội thất',
+      en: 'Interior',
+      zh: '室内软装',
+      ko: '인테리어',
+      ja: '内装・家具',
+      de: 'Interior',
     },
     shortDesc: {
       vi: 'Đóng đồ may đo, thay bếp, sơn sửa không động kết cấu — không cần kiêng nặng Kim Lâu/Hoang Ốc',

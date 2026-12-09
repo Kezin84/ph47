@@ -41,11 +41,13 @@
             :to="lp(p.basePath)"
             class="fs-silo-link"
             :class="{ 'is-active': purpose === p.key }"
+            @click="onBannerPurposeClick(p)"
           >
             <Hammer v-if="p.key === 'renovate'" :size="15" />
             <Armchair v-else-if="p.key === 'interior'" :size="15" />
             <HomeIcon v-else :size="15" />
-            <span>{{ pickLang(p.shortLabel, lang) }}</span>
+            <span class="fs-silo-lbl-desktop">{{ pickLang(p.shortLabel, lang) }}</span>
+            <span class="fs-silo-lbl-mobile">{{ pickLang(p.mobileLabel || p.shortLabel, lang) }}</span>
           </RouterLink>
         </nav>
       </div>
@@ -1137,6 +1139,12 @@ function selectPurpose(target) {
   }
 }
 
+async function onBannerPurposeClick(target) {
+  if (target) purpose.value = target.key
+  await nextTick()
+  formTopRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 const p1 = reactive({ day: 15, month: 6, year: 1992, gender: 'male' })
 const p2 = reactive({ day: 18, month: 9, year: 1994, gender: 'female' })
 const ownerRole = ref('p1') // 'p1' | 'p2' | 'both'
@@ -2136,6 +2144,10 @@ watchEffect(() => {
   box-shadow: 0 8px 20px rgba(184, 142, 92, 0.28);
 }
 
+.fs-silo-lbl-mobile {
+  display: none;
+}
+
 .fs-purpose-btn-title {
   display: inline-flex !important;
   align-items: center;
@@ -2253,6 +2265,7 @@ watchEffect(() => {
 }
 
 .fs-wizard-card {
+  scroll-margin-top: calc(var(--header-h) + 16px);
   background: var(--bg-surface);
   border: 1px solid var(--border-bronze);
   border-radius: var(--radius-md);
@@ -3925,6 +3938,59 @@ watchEffect(() => {
   }
   .fs-dirs-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .fs-page .page-banner {
+    padding: calc(var(--header-h) + 16px) 0 20px;
+  }
+  .fs-page .page-banner .breadcrumb {
+    margin-bottom: 8px;
+    font-size: 0.72rem;
+  }
+  .fs-page .page-banner .eyebrow {
+    margin-bottom: 6px;
+    font-size: 0.66rem;
+  }
+  .fs-page .page-banner h1 {
+    font-size: 1.52rem;
+    line-height: 1.22;
+    margin-bottom: 8px;
+  }
+  .fs-page .page-banner p {
+    font-size: 0.84rem;
+    line-height: 1.48;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .fs-page > .section {
+    padding-top: 22px;
+  }
+  .fs-banner-silo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 14px;
+  }
+  .fs-silo-link {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    padding: 9px 6px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+  }
+  .fs-silo-lbl-desktop {
+    display: none;
+  }
+  .fs-silo-lbl-mobile {
+    display: block;
   }
 }
 
