@@ -71,6 +71,17 @@ if (isPreviewIframe) {
     activeBadgeEl.style.left = `${left}px`
   }
 
+  function scrollIframeOnly(el, align = 'center') {
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const elTop = rect.top + window.scrollY
+    const targetTop =
+      align === 'start'
+        ? Math.max(0, elTop - 84)
+        : Math.max(0, elTop - Math.max(84, (window.innerHeight - rect.height) / 2))
+    window.scrollTo({ top: targetTop, behavior: 'smooth' })
+  }
+
   function applyPreviewHighlight({ fieldKey = '', sectionId = '', label = '' }) {
     let target = null
     if (fieldKey) {
@@ -84,6 +95,7 @@ if (isPreviewIframe) {
       return
     }
     if (activeHighlightEl === target) {
+      scrollIframeOnly(target, 'center')
       positionBadge(target, label)
       return
     }
@@ -91,7 +103,7 @@ if (isPreviewIframe) {
     clearPreviewHighlight()
     activeHighlightEl = target
     target.classList.add('ph47-pv-highlight')
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    scrollIframeOnly(target, 'center')
     positionBadge(target, label)
     repositionTimer = setTimeout(() => {
       if (activeHighlightEl === target) positionBadge(target, label)
@@ -121,7 +133,7 @@ if (isPreviewIframe) {
       clearPreviewHighlight()
     } else if (msg.type === 'PH47_PREVIEW_SCROLL' && msg.sectionId) {
       const target = document.querySelector(`[data-section-id="${CSS.escape(msg.sectionId)}"]`)
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (target) scrollIframeOnly(target, 'start')
     }
   })
 
@@ -129,8 +141,16 @@ if (isPreviewIframe) {
     document.addEventListener('click', (e) => {
       const target = e.target
       if (!target || typeof target.closest !== 'function') return
-      if (target.closest('a, button, input, select, textarea, label')) return
       const fieldEl = target.closest('[data-cms-field]')
+      const interactiveEl = target.closest('a, button, input, select, textarea, label')
+      if (interactiveEl) {
+        // If clicking an editable CTA button/link itself inside live preview, jump to its editor instead of navigating away
+        if (fieldEl && fieldEl === interactiveEl) {
+          e.preventDefault()
+        } else {
+          return
+        }
+      }
       const sectionEl = target.closest('[data-section-id]')
       let area = ''
       if (target.closest('.footer-bottom') || target.closest('.header-logo')) {

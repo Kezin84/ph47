@@ -62,7 +62,7 @@
 
     <!-- Split Workspace: Form Editor (Left) + Live Preview (Right) -->
     <div class="pages-split" :class="{ 'has-preview': showPreview }">
-      <div class="pages-editor-col" @focusin="onEditorInteract" @click="onEditorInteract">
+      <div ref="editorColRef" class="pages-editor-col" @focusin="onEditorInteract" @click="onEditorInteract">
     <!-- ================= THEME & TYPOGRAPHY ================= -->
     <AdminThemePanel v-if="activePage === 'theme'" :settings="settings" />
 
@@ -73,39 +73,73 @@
         <div class="sub-card__head">
           <div>
             <h4>Bố cục Trang Chủ — Ẩn/Hiện &amp; Đổi thứ tự các khối</h4>
-            <small class="hint-txt">Áp dụng chung cho cả 6 ngôn ngữ. Bấm vào từng dòng để xem sáng khối tương ứng bên phải.</small>
+            <small class="hint-txt">
+              Áp dụng chung cho cả 6 ngôn ngữ. Kéo thả từng dòng (hoặc bấm ↑ ↓) để đổi thứ tự; bấm vào từng dòng để xem sáng khối tương ứng bên phải.
+            </small>
           </div>
         </div>
 
-        <div class="layout-order-list">
+        <TransitionGroup name="layout-flip" tag="div" class="layout-order-list">
           <div
             v-for="(secId, idx) in viHome.sectionOrder"
             :key="secId"
             class="layout-row"
-            :class="{ 'is-hidden': viHome.visible[secId] === false }"
+            :class="{
+              'is-hidden': viHome.visible[secId] === false,
+              'is-dragging': draggingSecId === secId,
+            }"
+            draggable="true"
+            :data-drag-sec="secId"
             :data-hl="secId"
             :data-hl-sec="secId"
             :data-hl-label="HOME_SECTION_LABELS[secId] || secId"
+            @dragstart="onSectionDragStart(secId, $event)"
+            @dragover.prevent="onSectionDragOver(idx, secId, $event)"
+            @dragenter.prevent
+            @drop.prevent="onSectionDragEnd"
+            @dragend="onSectionDragEnd"
           >
+            <span
+              class="layout-drag-handle"
+              title="Kéo thả để đổi thứ tự khối"
+              aria-label="Kéo thả để đổi thứ tự khối"
+              @touchstart.prevent="onSectionTouchStart(secId)"
+              @touchmove.prevent="onSectionTouchMove($event)"
+              @touchend="onSectionDragEnd"
+              @touchcancel="onSectionDragEnd"
+            >
+              <GripVertical :size="16" />
+            </span>
             <span class="layout-idx">{{ idx + 1 }}</span>
             <strong class="layout-name">{{ HOME_SECTION_LABELS[secId] || secId }}</strong>
-            <label class="toggle-inline">
+            <label class="toggle-inline" draggable="false" @mousedown.stop @click.stop>
               <input v-model="viHome.visible[secId]" type="checkbox" style="width: auto" />
               {{ viHome.visible[secId] !== false ? 'Đang hiển thị' : 'Đang ẩn' }}
             </label>
-            <div class="layout-arrows">
-              <button type="button" class="mini-ctrl" :disabled="idx === 0" @click="moveSection(idx, -1)">↑</button>
+            <button
+              type="button"
+              class="mini-ctrl mini-ctrl--edit"
+              draggable="false"
+              :title="`Cuộn xuống chỉnh sửa khối ${HOME_SECTION_LABELS[secId] || secId}`"
+              @mousedown.stop
+              @click.stop="jumpToSectionEditor(secId)"
+            >
+              <Pencil :size="13" />
+              <span>Sửa</span>
+            </button>
+            <div class="layout-arrows" draggable="false" @mousedown.stop>
+              <button type="button" class="mini-ctrl" :disabled="idx === 0" @click.stop="moveSection(idx, -1)">↑</button>
               <button
                 type="button"
                 class="mini-ctrl"
                 :disabled="idx === viHome.sectionOrder.length - 1"
-                @click="moveSection(idx, 1)"
+                @click.stop="moveSection(idx, 1)"
               >
                 ↓
               </button>
             </div>
           </div>
-        </div>
+        </TransitionGroup>
 
         <div class="form-grid-4" style="margin-top: 16px">
           <label class="check-card" data-hl="hero" data-hl-sec="hero" data-hl-label="Khối Hero & 3D">
@@ -225,8 +259,8 @@
       </div>
 
       <!-- 4. Projects & Products Headings -->
-      <div id="cms-sec-projects" class="form-grid-2">
-        <div class="sub-card" data-hl="projects" data-hl-sec="projects" data-hl-label="Khối Dự án">
+      <div class="form-grid-2">
+        <div id="cms-sec-projects" class="sub-card" data-hl="projects" data-hl-sec="projects" data-hl-label="Khối Dự án">
           <h4>4. Tiêu đề khối Dự án — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field" data-hl="home.projectsEyebrow" data-hl-sec="projects" data-hl-label="Eyebrow Dự án">
             <label>Eyebrow</label>
@@ -338,8 +372,8 @@
       </div>
 
       <!-- 8. Blog & Closing CTA -->
-      <div id="cms-sec-blog" class="form-grid-2">
-        <div class="sub-card" data-hl="blog" data-hl-sec="blog" data-hl-label="Khối Blog">
+      <div class="form-grid-2">
+        <div id="cms-sec-blog" class="sub-card" data-hl="blog" data-hl-sec="blog" data-hl-label="Khối Blog">
           <h4>8. Tiêu đề khối Blog — [{{ editLang.toUpperCase() }}]</h4>
           <div class="field" data-hl="home.blogEyebrow" data-hl-sec="blog" data-hl-label="Eyebrow Blog">
             <label>Eyebrow</label>
@@ -550,14 +584,15 @@
         :settings="settings"
         :edit-lang="editLang"
         :active-page="activePage"
+        @element-click="onPreviewElementClick"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, defineAsyncComponent } from 'vue'
-import { Save, RotateCcw, Eye, EyeOff } from 'lucide-vue-next'
+import { ref, computed, watch, onUnmounted, defineAsyncComponent } from 'vue'
+import { Save, RotateCcw, Eye, EyeOff, GripVertical, Pencil } from 'lucide-vue-next'
 import MultiImageUploader from './MultiImageUploader.vue'
 import AdminHtmlEditor from './AdminHtmlEditor.vue'
 
@@ -588,8 +623,11 @@ const activePage = ref('home')
 // Default off so /admin opens instantly without booting a second full Vue + Three.js app in an iframe
 const showPreview = ref(false)
 const previewRef = ref(null)
+const editorColRef = ref(null)
+let suppressNextPreviewHl = false
 
 function onEditorInteract(e) {
+  if (suppressNextPreviewHl) return
   const node = e.target?.closest?.('[data-hl]')
   if (!node) return
   const fieldKey = node.getAttribute('data-hl') || ''
@@ -610,16 +648,16 @@ const PAGE_TABS = [
 ]
 
 const HOME_SECTION_LABELS = {
-  hero: '1. Hero Banner + 3D',
-  metrics: '2. Thanh Chỉ số Uy tín',
-  showcase: '2.5. Dải Showcase Chuyển động',
-  manifesto: '3. Triết lý Không gian (Typewriter)',
-  projects: '4. Công trình Tiêu biểu',
-  products: '5. Sản phẩm Nội thất',
-  process: '6. Quy trình Thiết kế (Nền tối)',
-  pricing: '7. Bảng giá & Khái toán m²',
-  blog: '8. Bài viết Blog mới nhất',
-  cta: '9. Khối CTA cuối trang',
+  hero: 'Hero Banner + 3D',
+  metrics: 'Thanh Chỉ số Uy tín',
+  showcase: 'Dải Showcase Chuyển động',
+  manifesto: 'Triết lý Không gian (Typewriter)',
+  projects: 'Công trình Tiêu biểu',
+  products: 'Sản phẩm Nội thất',
+  process: 'Quy trình Thiết kế (Nền tối)',
+  pricing: 'Bảng giá & Khái toán m²',
+  blog: 'Bài viết Blog mới nhất',
+  cta: 'Khối CTA cuối trang',
 }
 
 const activePageLabel = computed(
@@ -702,12 +740,165 @@ const curSimplePage = computed(() => {
   return getPageObjReadonly(editLang.value, key)
 })
 
+const draggingSecId = ref('')
+
 function moveSection(idx, delta) {
   const arr = viHome.value.sectionOrder
   const target = idx + delta
   if (target < 0 || target >= arr.length) return
   const [item] = arr.splice(idx, 1)
   arr.splice(target, 0, item)
+}
+
+function reorderSectionById(fromId, targetIdx) {
+  const arr = viHome.value.sectionOrder
+  const fromIdx = arr.indexOf(fromId)
+  if (fromIdx === -1 || targetIdx < 0 || targetIdx >= arr.length || fromIdx === targetIdx) return
+  const [item] = arr.splice(fromIdx, 1)
+  arr.splice(targetIdx, 0, item)
+}
+
+function onSectionDragStart(secId, e) {
+  if (e.target?.closest?.('input, button, label')) {
+    e.preventDefault()
+    return
+  }
+  draggingSecId.value = secId
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', secId)
+  }
+}
+
+function onSectionDragOver(targetIdx, targetSecId, e) {
+  if (!draggingSecId.value || draggingSecId.value === targetSecId) return
+  const arr = viHome.value.sectionOrder
+  const fromIdx = arr.indexOf(draggingSecId.value)
+  if (fromIdx === -1 || fromIdx === targetIdx) return
+  const rect = e.currentTarget?.getBoundingClientRect?.()
+  if (rect) {
+    const midY = rect.top + rect.height / 2
+    if (fromIdx < targetIdx && e.clientY < midY) return
+    if (fromIdx > targetIdx && e.clientY > midY) return
+  }
+  reorderSectionById(draggingSecId.value, targetIdx)
+}
+
+function onSectionTouchStart(secId) {
+  draggingSecId.value = secId
+}
+
+function onSectionTouchMove(e) {
+  if (!draggingSecId.value) return
+  const touch = e.touches?.[0]
+  if (!touch) return
+  const el = document.elementFromPoint(touch.clientX, touch.clientY)?.closest?.('[data-drag-sec]')
+  const targetSecId = el?.getAttribute?.('data-drag-sec')
+  if (!targetSecId || targetSecId === draggingSecId.value) return
+  const targetIdx = viHome.value.sectionOrder.indexOf(targetSecId)
+  if (targetIdx !== -1) {
+    reorderSectionById(draggingSecId.value, targetIdx)
+  }
+}
+
+let highlightEl = null
+let highlightTimer = null
+
+function scrollAndHighlightLeftTarget(target, { block = 'start', syncPreview = true, fieldKey = '', sectionId = '', label = '' } = {}) {
+  if (!target) return
+
+  if (highlightEl && highlightEl !== target) {
+    highlightEl.classList.remove('is-highlighted')
+  }
+  if (highlightTimer) clearTimeout(highlightTimer)
+
+  target.classList.remove('is-highlighted')
+  // Force reflow so re-clicking the same element replays the highlight pulse cleanly
+  void target.offsetWidth
+  target.classList.add('is-highlighted')
+  highlightEl = target
+
+  const rect = target.getBoundingClientRect()
+  const absTop = rect.top + window.scrollY
+  const topOffset =
+    block === 'center'
+      ? Math.max(0, absTop - Math.max(88, (window.innerHeight - rect.height) / 2))
+      : Math.max(0, absTop - 86)
+  window.scrollTo({ top: topOffset, behavior: 'smooth' })
+
+  const focusInput = target.querySelector('input:not([type="checkbox"]):not([type="file"]):not([type="hidden"]), textarea')
+  if (focusInput && typeof focusInput.focus === 'function') {
+    suppressNextPreviewHl = true
+    focusInput.focus({ preventScroll: true })
+    setTimeout(() => {
+      suppressNextPreviewHl = false
+    }, 180)
+  }
+
+  if (syncPreview && (fieldKey || sectionId)) {
+    previewRef.value?.highlightField({
+      fieldKey: fieldKey || sectionId,
+      sectionId: sectionId || fieldKey,
+      label: label || HOME_SECTION_LABELS[sectionId] || sectionId,
+    })
+  }
+
+  highlightTimer = setTimeout(() => {
+    target.classList.remove('is-highlighted')
+    if (highlightEl === target) highlightEl = null
+  }, 2200)
+}
+
+function jumpToSectionEditor(secId) {
+  if (!secId) return
+  const target = document.getElementById(`cms-sec-${secId}`)
+  if (!target) return
+  scrollAndHighlightLeftTarget(target, {
+    block: 'start',
+    syncPreview: true,
+    fieldKey: secId,
+    sectionId: secId,
+    label: HOME_SECTION_LABELS[secId] || secId,
+  })
+}
+
+function onPreviewElementClick({ fieldKey = '', sectionId = '' } = {}) {
+  const root = editorColRef.value || document
+  let target = null
+  let isSectionCard = false
+
+  if (fieldKey) {
+    target = root.querySelector(`[data-hl="${CSS.escape(fieldKey)}"]:not(.layout-row)`)
+  }
+  if (!target && sectionId) {
+    target =
+      document.getElementById(`cms-sec-${sectionId}`) ||
+      root.querySelector(`[data-hl-sec="${CSS.escape(sectionId)}"]:not(.layout-row)`)
+    isSectionCard = true
+  }
+  if (!target) return
+
+  scrollAndHighlightLeftTarget(target, {
+    block: isSectionCard || target.classList.contains('sub-card') ? 'start' : 'center',
+    syncPreview: false,
+  })
+}
+
+onUnmounted(() => {
+  if (highlightTimer) clearTimeout(highlightTimer)
+  if (highlightEl) highlightEl.classList.remove('is-highlighted')
+})
+
+function onSectionDragEnd() {
+  const movedId = draggingSecId.value
+  draggingSecId.value = ''
+  if (movedId) {
+    previewRef.value?.highlightField({
+      fieldKey: movedId,
+      sectionId: movedId,
+      label: HOME_SECTION_LABELS[movedId] || movedId,
+    })
+  }
 }
 
 function addStatRow() {
@@ -869,9 +1060,15 @@ function resetCurrentPageDefaults() {
   min-width: 0;
 }
 
+[id^='cms-sec-'],
+.pages-editor-col [data-hl] {
+  scroll-margin-top: 86px;
+}
+
 .is-highlighted {
   border-color: var(--bronze) !important;
-  box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.25);
+  box-shadow: 0 0 0 3px rgba(184, 142, 92, 0.28);
+  border-radius: var(--radius-sm);
   transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
@@ -891,19 +1088,62 @@ function resetCurrentPageDefaults() {
   gap: 8px;
 }
 
+.layout-flip-move {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .layout-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 14px;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  cursor: grab;
+  user-select: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.layout-row:hover {
+  border-color: var(--border-bronze);
+  box-shadow: 0 3px 10px rgba(20, 32, 48, 0.06);
+}
+
+.layout-row:active {
+  cursor: grabbing;
+}
+
+.layout-row.is-dragging {
+  background: rgba(184, 142, 92, 0.12);
+  border: 1.5px dashed var(--bronze);
+  box-shadow: 0 10px 24px rgba(20, 32, 48, 0.14);
+  opacity: 0.92;
+  cursor: grabbing;
 }
 
 .layout-row.is-hidden {
   opacity: 0.58;
   background: var(--bg-cream);
+}
+
+.layout-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-subtle);
+  padding: 4px 2px;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.layout-row:hover .layout-drag-handle,
+.layout-row.is-dragging .layout-drag-handle {
+  color: var(--bronze);
+  background: rgba(184, 142, 92, 0.12);
 }
 
 .layout-idx {
@@ -916,6 +1156,7 @@ function resetCurrentPageDefaults() {
   font-weight: 700;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 
 .layout-name {
@@ -986,6 +1227,23 @@ function resetCurrentPageDefaults() {
 .mini-ctrl:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+.mini-ctrl--edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--navy);
+  background: var(--bg-cream);
+  border-color: var(--border-bronze);
+  font-weight: 600;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mini-ctrl--edit:hover {
+  background: var(--bronze);
+  border-color: var(--bronze);
+  color: #fff;
 }
 
 .mini-ctrl--danger {
