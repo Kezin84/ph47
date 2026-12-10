@@ -268,6 +268,7 @@
                 </template>
                 <span v-if="!entry.isPdf && hasActiveTransform(entry.settings)" class="ic-mini-tag ic-mini-tag--crop">Cắt</span>
                 <span v-if="!entry.isPdf && hasActiveWatermark(entry.settings)" class="ic-mini-tag ic-mini-tag--wm">WM</span>
+                <span v-if="downloadedIds.includes(entry.id)" class="ic-mini-tag ic-mini-tag--done">Đã tải</span>
               </div>
             </div>
 
@@ -1442,7 +1443,10 @@
         <!-- Batch Summary & Export Card -->
         <div class="ic-export-card">
           <div class="ic-panel-head">
-            <span class="ic-section-label">Xuất hàng loạt</span>
+            <span class="ic-section-label ic-lbl">
+              <span>Xuất hàng loạt</span>
+              <HelpTip v-bind="FORGE_HELP.batchExport" />
+            </span>
             <span v-if="totalSummary.hasEstimate" class="ic-total-pill" :class="{ 'is-bigger': totalSummary.bigger }">
               {{ totalSummary.deltaText }}
             </span>
@@ -1461,6 +1465,9 @@
             <span v-if="imageCount && pdfCount">({{ imageCount }} ảnh · {{ pdfCount }} PDF)</span>
             <span v-else-if="imageCount">({{ imageCount }} ảnh)</span>
             <span v-else>({{ pdfCount }} PDF)</span>
+            <span v-if="downloadedIds.length" class="ic-export-done-pill">
+              Đã tải {{ downloadedIds.length }}/{{ files.length }}
+            </span>
           </div>
 
           <div class="ic-list-actions">
@@ -1480,10 +1487,11 @@
               class="btn btn--sm ic-full-btn"
               :class="files.length > 1 ? 'btn--primary' : 'btn--bronze'"
               :disabled="busyGlobal"
-              @click="files.length === 1 ? downloadSingle(0) : downloadAllIndividually()"
+              @click="files.length === 1 ? downloadSingle(0) : (selectiveDownloadOpen = true)"
             >
-              <Download :size="15" />
-              <span>{{ files.length === 1 ? 'Tải file đã nén' : 'Tải lẻ từng file' }}</span>
+              <CheckSquare v-if="files.length > 1" :size="15" />
+              <Download v-else :size="15" />
+              <span>{{ files.length === 1 ? 'Tải file đã nén' : 'Chọn file muốn tải' }}</span>
             </button>
 
             <button
@@ -1568,6 +1576,19 @@
       @apply="onCropApplied"
     />
 
+    <!-- Selective Download Picker Modal -->
+    <SelectiveDownloadModal
+      :open="selectiveDownloadOpen"
+      :files="files"
+      :rename-opts="renameOpts"
+      :downloaded-ids="downloadedIds"
+      :busy="busyGlobal || busyOne"
+      :progress="progress"
+      @close="selectiveDownloadOpen = false"
+      @download-selected="onDownloadSelectedFiles"
+      @download-one="downloadSingle"
+    />
+
     <!-- Admin Preset CRUD Modal -->
     <AdminImagePresetModal
       v-if="isAdmin"
@@ -1595,6 +1616,7 @@ import {
   ArrowRight,
   BookmarkPlus,
   CheckCircle2,
+  CheckSquare,
   Columns2,
   Copy,
   CopyCheck,
@@ -1626,6 +1648,7 @@ import ArchSelect from './ArchSelect.vue'
 import HelpTip from './HelpTip.vue'
 import ImageCompareModal from './ImageCompareModal.vue'
 import ImageCropModal from './ImageCropModal.vue'
+import SelectiveDownloadModal from './SelectiveDownloadModal.vue'
 import WatermarkDragStage from './WatermarkDragStage.vue'
 import AdminImagePresetModal from './AdminImagePresetModal.vue'
 import { FORGE_HELP } from '../utils/imageForgeHelp.js'
@@ -1818,6 +1841,16 @@ const compareEntry = computed(() => (compareIdx.value >= 0 ? files.value[compare
 const cropOpen = ref(false)
 const cropIdx = ref(-1)
 const cropEntry = computed(() => (cropIdx.value >= 0 ? files.value[cropIdx.value] || null : null))
+
+// Selective Download Modal & Downloaded Tracking State
+const selectiveDownloadOpen = ref(false)
+const downloadedIds = ref([])
+
+function markDownloaded(entryId) {
+  if (!downloadedIds.value.includes(entryId)) {
+    downloadedIds.value.push(entryId)
+  }
+}
 
 // Admin Preset Modal State
 const presetModalOpen = ref(false)
@@ -2475,10 +2508,15 @@ function removeFile(idx) {
   }
 
   files.value.splice(idx, 1)
+  downloadedIds.value = downloadedIds.value.filter((id) => id !== removed.id)
   if (!files.value.length) {
     activeIdx.value = -1
     compareOpen.value = false
+    selectiveDownloadOpen.value = false
     return
+  }
+  if (files.value.length <= 1) {
+    selectiveDownloadOpen.value = false
   }
   if (activeIdx.value >= files.value.length) {
     activeIdx.value = files.value.length - 1
@@ -2501,8 +2539,10 @@ function resetAll() {
   estTimers.forEach((tId) => clearTimeout(tId))
   estTimers.clear()
   files.value = []
+  downloadedIds.value = []
   activeIdx.value = -1
   compareOpen.value = false
+  selectiveDownloadOpen.value = false
   progress.visible = false
   progress.pct = 0
   progress.label = ''
@@ -2787,7 +2827,7 @@ async function renderEntryToBlob(entry, onPdfPage) {
   return res.blob
 }
 
-async function downloadSingle(idx) {
+async function downloadSingle(idx, { closeModalOnDone = false } = {}) {
   const e = files.value[idx]
   if (!e) return
   if (e.isPdf && !e.pdfDoc) {
@@ -2804,6 +2844,7 @@ async function downloadSingle(idx) {
     const outName = buildOutputFilename(e, idx, renameOpts)
     triggerBlobDownload(blob, outName)
     e.estSize = blob.size
+    markDownloaded(e.id)
 
     if (e.isPdf && blob.size >= e.file.size) {
       showToast(
@@ -2814,6 +2855,9 @@ async function downloadSingle(idx) {
     } else {
       showToast(`Đã tải xuống: ${outName} (${formatBytes(blob.size)})`, 'ok')
     }
+    if (closeModalOnDone) {
+      selectiveDownloadOpen.value = false
+    }
   } catch (err) {
     showToast(`Lỗi xử lý: ${err?.message || 'Không thể xuất file'}`, 'err')
   } finally {
@@ -2822,30 +2866,34 @@ async function downloadSingle(idx) {
   }
 }
 
-async function downloadAllZip() {
-  if (!files.value.length || busyGlobal.value) return
+async function downloadZipForIndices(indices, { closeModalOnDone = false } = {}) {
+  const validIndices = (indices || []).filter((i) => i >= 0 && i < files.value.length)
+  if (!validIndices.length || busyGlobal.value) return
   busyGlobal.value = true
   progress.visible = true
   progress.pct = 4
   progress.label = 'Đang chuẩn bị đóng gói ZIP…'
 
   const zipItems = []
+  const packedIds = []
   try {
-    const total = files.value.length
-    for (let i = 0; i < total; i += 1) {
-      const e = files.value[i]
-      if (e.isPdf && !e.pdfDoc) continue
-      progress.pct = Math.round((i / total) * 86)
-      progress.label = `Đang xử lý ${i + 1}/${total}: ${e.file.name}`
+    const total = validIndices.length
+    for (let step = 0; step < total; step += 1) {
+      const idx = validIndices[step]
+      const e = files.value[idx]
+      if (!e || (e.isPdf && !e.pdfDoc)) continue
+      progress.pct = Math.round((step / total) * 86)
+      progress.label = `Đang xử lý ${step + 1}/${total}: ${e.file.name}`
       await new Promise((r) => setTimeout(r, 12))
 
       const blob = await renderEntryToBlob(e, (n, pages) => {
-        progress.pct = Math.round(((i + n / pages) / total) * 86)
-        progress.label = `Đang nén ${i + 1}/${total}: ${e.file.name} (trang ${n}/${pages})`
+        progress.pct = Math.round(((step + n / pages) / total) * 86)
+        progress.label = `Đang nén ${step + 1}/${total}: ${e.file.name} (trang ${n}/${pages})`
       })
       e.estSize = blob.size
-      const outName = buildOutputFilename(e, i, renameOpts)
+      const outName = buildOutputFilename(e, idx, renameOpts)
       zipItems.push({ name: outName, blob })
+      packedIds.push(e.id)
     }
 
     if (!zipItems.length) {
@@ -2863,6 +2911,7 @@ async function downloadAllZip() {
         : `optimized-media-${stamp}.zip`
 
     triggerBlobDownload(zipBlob, zipName)
+    packedIds.forEach(markDownloaded)
     progress.pct = 100
     progress.label = 'Hoàn thành!'
     showToast(
@@ -2870,6 +2919,11 @@ async function downloadAllZip() {
       'ok',
       5200,
     )
+    if (closeModalOnDone) {
+      setTimeout(() => {
+        selectiveDownloadOpen.value = false
+      }, 420)
+    }
   } catch (err) {
     showToast(`Lỗi tạo ZIP: ${err?.message || 'Không thành công'}`, 'err')
   } finally {
@@ -2882,55 +2936,19 @@ async function downloadAllZip() {
   }
 }
 
-async function downloadAllIndividually() {
-  if (!files.value.length || busyGlobal.value) return
-  busyGlobal.value = true
-  progress.visible = true
-  progress.pct = 4
-  let okCount = 0
+async function downloadAllZip() {
+  const allIndices = files.value.map((_, i) => i)
+  await downloadZipForIndices(allIndices)
+}
 
-  try {
-    const total = files.value.length
-    for (let i = 0; i < total; i += 1) {
-      const e = files.value[i]
-      if (e.isPdf && !e.pdfDoc) continue
-      progress.pct = Math.round((i / total) * 90)
-      progress.label = `Đang xử lý ${i + 1}/${total}: ${e.file.name}`
-      await new Promise((r) => setTimeout(r, 120))
-
-      try {
-        const blob = await renderEntryToBlob(e, (n, pages) => {
-          progress.pct = Math.round(((i + n / pages) / total) * 90)
-          progress.label = `Đang nén ${i + 1}/${total}: ${e.file.name} (trang ${n}/${pages})`
-        })
-        e.estSize = blob.size
-        const outName = buildOutputFilename(e, i, renameOpts)
-        triggerBlobDownload(blob, outName)
-        okCount += 1
-      } catch {
-        // continue remaining
-      }
-    }
-
-    progress.pct = 100
-    progress.label = 'Hoàn thành!'
-    if (okCount > 0) {
-      showToast(
-        `Đã tải về ${okCount}/${files.value.length} file! Mở Photoshop → File Info để kiểm tra XMP.`,
-        'ok',
-        5000,
-      )
-    } else {
-      showToast('Không có file nào được tải về.', 'err')
-    }
-  } finally {
-    setTimeout(() => {
-      busyGlobal.value = false
-      progress.visible = false
-      progress.pct = 0
-      progress.label = ''
-    }, 550)
+async function onDownloadSelectedFiles(indices) {
+  const validIndices = (indices || []).filter((i) => i >= 0 && i < files.value.length)
+  if (!validIndices.length) return
+  if (validIndices.length === 1) {
+    await downloadSingle(validIndices[0], { closeModalOnDone: true })
+    return
   }
+  await downloadZipForIndices(validIndices, { closeModalOnDone: true })
 }
 
 onBeforeUnmount(() => {
@@ -3363,6 +3381,15 @@ onBeforeUnmount(() => {
   color: var(--navy);
 }
 
+.ic-export-done-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(22, 138, 72, 0.14);
+  color: #167943;
+}
+
 .ic-left.is-over {
   outline: 2px dashed var(--bronze);
   outline-offset: 6px;
@@ -3611,6 +3638,11 @@ onBeforeUnmount(() => {
 .ic-mini-tag--wm {
   background: rgba(30, 64, 175, 0.13);
   color: #1d4ed8;
+}
+
+.ic-mini-tag--done {
+  background: rgba(22, 138, 72, 0.14);
+  color: #167943;
 }
 
 .ic-crop-hd-actions {

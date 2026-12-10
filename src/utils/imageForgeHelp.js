@@ -29,6 +29,12 @@ export const FORGE_HELP = {
     text: 'Bật mục này để Preset tự động đóng dấu Logo thương hiệu (PNG trong suốt) hoặc chữ bản quyền với đúng vị trí, kích thước và độ mờ đã cài sẵn.',
   },
 
+  // Batch Export & Selective Download
+  batchExport: {
+    title: 'Xuất hàng loạt & Chọn file muốn tải',
+    text: 'Tải tất cả dạng ZIP gom toàn bộ file vào 1 gói nén duy nhất. Chọn file muốn tải mở bảng xem trước để bạn tích chọn đúng những ảnh/PDF cần lấy: chọn 1 file sẽ tải thẳng file đó, chọn từ 2 file trở lên sẽ tự động đóng gói thành 1 file ZIP.',
+  },
+
   // Batch SEO Rename
   seoRename: {
     title: 'Chuẩn hóa tên file SEO',
