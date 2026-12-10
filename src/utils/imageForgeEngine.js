@@ -1,5 +1,5 @@
 /**
- * PH_47 ImageForge Core Engine (100% Client-Side)
+ * PH47 ImageForge Core Engine (100% Client-Side)
  * - JPEG / WebP / PNG compression & resizing (with JPEG white alpha-fill)
  * - Spec-compliant Adobe Photoshop XMP metadata read & write:
  *     * JPEG APP1 XMP + EXIF 2.3 GPS IFD
@@ -371,7 +371,7 @@ export function buildXMP(s = {}) {
       ${s.mJob ? `<photoshop:TransmissionReference>${escapeXml(s.mJob)}</photoshop:TransmissionReference>` : ''}
       ${s.mDate ? `<photoshop:DateCreated>${escapeXml(s.mDate)}</photoshop:DateCreated>` : ''}
       ${Number(s.rating) > 0 ? `<xmp:Rating>${Math.min(5, Math.max(1, Number(s.rating)))}</xmp:Rating>` : ''}
-      <xmp:CreatorTool>PH_47 ImageForge</xmp:CreatorTool>
+      <xmp:CreatorTool>PH47 ImageForge</xmp:CreatorTool>
       <xmp:MetadataDate>${new Date().toISOString()}</xmp:MetadataDate>
       ${markedVal ? `<xmpRights:Marked>${markedVal}</xmpRights:Marked>` : ''}
       ${s.mCopyrightURL ? `<xmpRights:WebStatement>${escapeXml(s.mCopyrightURL)}</xmpRights:WebStatement>` : ''}${gpsXml}

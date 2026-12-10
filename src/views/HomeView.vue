@@ -9,7 +9,7 @@
         <div class="hero__bg">
           <img
             :src="store.settings.heroImage || '/images/project-modern-kitchen-living.webp'"
-            :alt="store.settings.heroImageAlt || 'PH_47 DESIGN'"
+            :alt="store.settings.heroImageAlt || 'PH47 DESIGN'"
             loading="eager"
             fetchpriority="high"
           />

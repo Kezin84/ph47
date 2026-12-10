@@ -1,7 +1,7 @@
 /**
  * Luxury Architectural CAD / Gold-Foil Blueprint 3D Models + After Effects-Style
  * Interconnected Motion Systems (Exploded Axonometric · Bezier Conduits + Light Pulses · Live Plexus)
- * for PH_47 DESIGN — Zero per-frame GC allocations, 60fps smooth, 100% theme-color synced.
+ * for PH47 DESIGN — Zero per-frame GC allocations, 60fps smooth, 100% theme-color synced.
  */
 
 function track(reg, geo, mat) {

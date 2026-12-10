@@ -1,5 +1,5 @@
 /**
- * Lazy-loaded PDF Compression Engine for PH_47 ImageForge
+ * Lazy-loaded PDF Compression Engine for PH47 ImageForge
  * Only loaded via dynamic import() when the user actually adds a PDF file,
  * keeping initial page bundle weight at 0 KB for image-only workflows.
  */
@@ -159,7 +159,7 @@ export async function buildCompressedPdfBlob(entry, settings, onPage) {
       author: settings.mAuthor || '',
       subject: settings.mDesc || '',
       keywords: kw,
-      creator: 'PH_47 ImageForge',
+      creator: 'PH47 ImageForge',
     })
   }
 

@@ -1,5 +1,5 @@
 /**
- * Curated Architectural Luxury Color Templates & Font Pairings for PH_47 DESIGN
+ * Curated Architectural Luxury Color Templates & Font Pairings for PH47 DESIGN
  * Pure JS — shared identically across Vue Frontend, Live Preview, Three.js, and Cloudflare Edge SSR Worker.
  */
 
@@ -53,7 +53,7 @@ export const SITE_THEMES = [
     id: 'limestone-atelier',
     name: 'Limestone Atelier',
     tag: 'Quiet Luxury · Mặc định',
-    desc: 'Kem đá vôi ấm, xám Greige, Navy kiến trúc và đồng Champagne — chuẩn mực tinh tế, hài hòa nhất với logo PH_47.',
+    desc: 'Kem đá vôi ấm, xám Greige, Navy kiến trúc và đồng Champagne — chuẩn mực tinh tế, hài hòa nhất với logo PH47.',
     isDark: false,
     swatches: ['#F4F0E8', '#EAE4DA', '#142030', '#B88E5C'],
     vars: {
@@ -390,7 +390,7 @@ export const SITE_THEMES = [
     id: 'walnut-brass',
     name: 'Walnut & Brushed Brass',
     tag: 'Nội Thất · Gỗ Óc Chó & Đồng',
-    desc: 'Nâu Gỗ Óc Chó trầm ấm, Kem cát Travertine và Đồng ánh kim — tôn vật liệu tự nhiên, lý tưởng cho nội thất may đo & nhà vườn.',
+    desc: 'Nâu Gỗ Óc Chó trầm ấm, Kem cát Travertine và Đồng ánh kim, tôn vật liệu tự nhiên, lý tưởng cho thiết kế kiến trúc nhà ở và nội thất.',
     isDark: false,
     swatches: ['#F5EFE6', '#E8DDD0', '#241812', '#C58B4B'],
     vars: {

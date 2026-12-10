@@ -378,6 +378,14 @@ export function auditSeoPost(post = {}) {
   }
 }
 
+export function buildBrandAlternateNames(brandName = 'PH47 DESIGN') {
+  const name = String(brandName || 'PH47 DESIGN').trim()
+  if (!/ph_?47/i.test(name)) return []
+  return ['PH47 DESIGN', 'PH47', 'PH_47 DESIGN', 'PH_47'].filter(
+    (alias) => alias.toLowerCase() !== name.toLowerCase(),
+  )
+}
+
 export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
   const base = String(origin || '').replace(/\/+$/, '')
   const normLang = normalizeLang(lang)
@@ -388,6 +396,7 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
   const sameAs = [
     ...new Set(socialUrls.filter((u) => /^https?:\/\//i.test(String(u || '')))),
   ]
+  const alternateName = buildBrandAlternateNames(settings.brandName)
 
   return {
     '@context': 'https://schema.org',
@@ -396,6 +405,7 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
         '@type': 'Organization',
         '@id': `${base}/#organization`,
         name: settings.brandName,
+        ...(alternateName.length ? { alternateName } : {}),
         url: base,
         logo: { '@type': 'ImageObject', url: logoUrl },
         contactPoint: {
@@ -411,6 +421,7 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
         '@type': ['LocalBusiness', 'HomeAndConstructionBusiness'],
         '@id': `${base}/#localbusiness`,
         name: settings.brandName,
+        ...(alternateName.length ? { alternateName } : {}),
         description: settings.seoDescription,
         url: pageUrl,
         image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, base),
@@ -424,7 +435,24 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
           addressCountry: 'VN',
         },
         ...(settings.mapLink && /^https?:\/\//i.test(settings.mapLink) ? { hasMap: settings.mapLink } : {}),
-        areaServed: settings.serviceArea,
+        areaServed: [
+          { '@type': 'City', name: 'Tuy Hòa' },
+          { '@type': 'AdministrativeArea', name: 'Phú Yên' },
+          { '@type': 'AdministrativeArea', name: 'Đắk Lắk' },
+          { '@type': 'Country', name: 'Việt Nam' },
+        ],
+        serviceType: [
+          'Tư vấn thiết kế kiến trúc',
+          'Thiết kế nội thất',
+          'Tư vấn thiết kế nhà ở',
+          'Thi công nội thất trọn gói',
+        ],
+        knowsAbout: [
+          'Tư vấn thiết kế kiến trúc nhà ở',
+          'Thiết kế nội thất nhà phố và biệt thự',
+          'Thiết kế nhà ở Tuy Hòa, Phú Yên, Đắk Lắk',
+          'Thiết kế thi công trọn gói toàn quốc',
+        ],
         openingHours: 'Mo-Sa 08:00-18:00',
         priceRange: '$$$',
       },
@@ -433,6 +461,7 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
         '@id': `${base}/#website`,
         url: pageUrl,
         name: settings.brandName,
+        ...(alternateName.length ? { alternateName } : {}),
         description: settings.tagline,
         inLanguage: inLang,
         publisher: { '@id': `${base}/#organization` },
@@ -711,7 +740,7 @@ export function buildFengShuiJsonLd(pageData, settings, origin, lang = DEFAULT_L
     {
       '@type': 'WebApplication',
       '@id': `${canonical}#app`,
-      name: pageData?.title || 'Xem Hướng Nhà & Phong Thủy Kiến Trúc — PH_47 DESIGN',
+      name: pageData?.title || 'Xem Hướng Nhà & Phong Thủy Kiến Trúc | PH47 DESIGN',
       description: pageData?.seoDescription || pageData?.subtitle || '',
       url: canonical,
       applicationCategory: 'DesignApplication',
@@ -763,7 +792,7 @@ export function buildImageCompressJsonLd(meta, settings, origin, lang = DEFAULT_
     {
       '@type': 'WebApplication',
       '@id': `${canonical}#app`,
-      name: meta?.title || 'Nén Ảnh, PDF & Nhúng Metadata Photoshop — PH_47 DESIGN',
+      name: meta?.title || 'Nén Ảnh, PDF & Nhúng Metadata Photoshop | PH47 DESIGN',
       description: meta?.seoDescription || meta?.subtitle || '',
       url: canonical,
       applicationCategory: 'MultimediaApplication',

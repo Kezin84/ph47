@@ -11,7 +11,7 @@
 defineProps({
   light: { type: Boolean, default: false },
   height: { type: [Number, String], default: 42 },
-  alt: { type: String, default: 'PH_47 DESIGN — Kiến trúc & Nội thất' },
+  alt: { type: String, default: 'PH47 DESIGN — Kiến trúc & Nội thất' },
 })
 </script>
 

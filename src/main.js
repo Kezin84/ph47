@@ -6,10 +6,13 @@ import { applyDocumentTheme } from './composables/useTheme.js'
 import { revealDirective } from './directives/reveal.js'
 import './style.css'
 
+const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
+const isPreviewIframe = typeof window !== 'undefined' && window.location.search.includes('__preview=1')
+
 // 1. Synchronously hydrate live Edge SSR / cached data so Frame 0 has real content & exact theme immediately
 hydrateInitialCmsSync()
 if (typeof window !== 'undefined') {
-  applyDocumentTheme(useSiteStore().settings, window.location.pathname.startsWith('/admin'))
+  applyDocumentTheme(useSiteStore().settings, isAdminPath)
 }
 
 // 2. Wait for initial route resolution before mounting so Frame 0 paints the real view
@@ -25,10 +28,13 @@ router
   })
 
 // 3. Silently refresh live data from Firebase RTDB REST in the background
-loadCmsData(true)
+// (Skip on /admin until Firebase Auth resolves, and don't force-refetch inside ?__preview=1 iframe)
+if (!isAdminPath) {
+  loadCmsData(!isPreviewIframe)
+}
 
 // 4. Live CMS Preview Bridge (only active inside Admin's ?__preview=1 iframe)
-if (typeof window !== 'undefined' && window.location.search.includes('__preview=1')) {
+if (isPreviewIframe) {
   window.__PH47_PREVIEW_MODE__ = true
 
   let activeHighlightEl = null
@@ -120,6 +126,27 @@ if (typeof window !== 'undefined' && window.location.search.includes('__preview=
   })
 
   if (window.parent && window.parent !== window) {
+    document.addEventListener('click', (e) => {
+      const target = e.target
+      if (!target || typeof target.closest !== 'function') return
+      if (target.closest('a, button, input, select, textarea, label')) return
+      const fieldEl = target.closest('[data-cms-field]')
+      const sectionEl = target.closest('[data-section-id]')
+      let area = ''
+      if (target.closest('.footer-bottom') || target.closest('.header-logo')) {
+        area = 'brand'
+      } else if (target.closest('.footer-tagline')) {
+        area = 'footer-tagline'
+      }
+      const fieldKey = fieldEl?.getAttribute('data-cms-field') || ''
+      const sectionId = sectionEl?.getAttribute('data-section-id') || ''
+      if (fieldKey || sectionId || area) {
+        window.parent.postMessage(
+          { type: 'PH47_PREVIEW_ELEMENT_CLICK', fieldKey, sectionId, area },
+          window.location.origin,
+        )
+      }
+    })
     window.parent.postMessage({ type: 'PH47_PREVIEW_READY' }, window.location.origin)
   }
 }

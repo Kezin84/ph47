@@ -929,7 +929,7 @@
                     <input
                       v-model="activeEntry.settings.wmText"
                       type="text"
-                      :placeholder="isAdmin ? '© PH_47 DESIGN · ph47design.com' : '© Tên thương hiệu / Website'"
+                      :placeholder="isAdmin ? '© PH47 DESIGN · ph47design.com' : '© Tên thương hiệu / Website'"
                       @input="scheduleEstimate(activeIdx, 320)"
                     />
                   </div>
@@ -1187,7 +1187,7 @@
                   <input
                     v-model="activeEntry.settings.mAuthor"
                     type="text"
-                    :placeholder="isAdmin ? 'PH_47 DESIGN' : 'Nguyễn Văn A'"
+                    :placeholder="isAdmin ? 'PH47 DESIGN' : 'Nguyễn Văn A'"
                   />
                 </div>
                 <div class="field">
@@ -1261,7 +1261,7 @@
                   <textarea
                     v-model="activeEntry.settings.mKeywords"
                     rows="2"
-                    :placeholder="isAdmin ? 'kiến trúc; nội thất may đo; biệt thự' : 'du lịch; việt nam; phong cảnh; sản phẩm'"
+                    :placeholder="isAdmin ? 'thiết kế kiến trúc; nội thất nhà ở; Phú Yên Đắk Lắk' : 'du lịch; việt nam; phong cảnh; sản phẩm'"
                   ></textarea>
                 </div>
               </div>
@@ -1296,7 +1296,7 @@
                   <textarea
                     v-model="activeEntry.settings.mCopyright"
                     rows="2"
-                    :placeholder="isAdmin ? '© 2026 PH_47 DESIGN. All rights reserved.' : '© 2026 Công ty / Cá nhân. All rights reserved.'"
+                    :placeholder="isAdmin ? '© 2026 PH47 DESIGN. All rights reserved.' : '© 2026 Công ty / Cá nhân. All rights reserved.'"
                   ></textarea>
                 </div>
                 <div class="field ic-s2">
@@ -1324,7 +1324,7 @@
                   <input
                     v-model="activeEntry.settings.mCredit"
                     type="text"
-                    :placeholder="isAdmin ? 'PH_47 DESIGN' : 'Tên đơn vị / nguồn cấp'"
+                    :placeholder="isAdmin ? 'PH47 DESIGN' : 'Tên đơn vị / nguồn cấp'"
                   />
                 </div>
                 <div class="field">

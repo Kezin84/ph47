@@ -385,7 +385,7 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
   placeholder: { type: String, default: 'Nhập nội dung chi tiết...' },
   folder: { type: String, default: 'content' },
-  defaultAlt: { type: String, default: 'PH_47 DESIGN' },
+  defaultAlt: { type: String, default: 'PH47 DESIGN' },
   minHeight: { type: Number, default: 170 },
   codeRows: { type: Number, default: 8 },
 })
@@ -590,7 +590,7 @@ function applyBlock(tag) {
       p: 'Nội dung đoạn văn...',
       h2: 'Tiêu đề mục chính H2',
       h3: 'Tiêu đề phụ H3',
-      blockquote: 'Điểm nhấn hoặc trích dẫn chuyên môn từ PH_47 DESIGN...',
+      blockquote: 'Điểm nhấn hoặc trích dẫn chuyên môn từ PH47 DESIGN...',
     }
     wrapCodeSelection(`<${tag}>`, `</${tag}>\n`, labels[tag] || '')
     return
@@ -739,7 +739,7 @@ async function onImageSelected(e) {
 function confirmInsertImage() {
   const url = String(imgDraft.url || '').trim()
   if (!url) return
-  const alt = String(imgDraft.alt || '').trim() || props.defaultAlt || 'PH_47 DESIGN'
+  const alt = String(imgDraft.alt || '').trim() || props.defaultAlt || 'PH47 DESIGN'
   const caption = String(imgDraft.caption || '').trim()
   const captionHtml = caption ? `<figcaption>${escapeHtmlText(caption)}</figcaption>` : ''
   const figureHtml = `<figure><img src="${escapeHtmlAttr(url)}" alt="${escapeHtmlAttr(alt)}" loading="lazy" />${captionHtml}</figure><p></p>`

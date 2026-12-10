@@ -9,7 +9,7 @@ export const IMAGE_COMPRESS_META = {
     eyebrow: 'CÔNG CỤ TỐI ƯU MEDIA',
     title: 'Nén Ảnh, PDF & Metadata',
     subtitle: 'Nén ảnh JPEG, WebP, PNG, PDF và nhúng XMP chuẩn Photoshop hoàn toàn trên trình duyệt.',
-    seoTitle: 'Nén Ảnh, PDF & Nhúng Metadata XMP Photoshop Miễn Phí | PH_47 DESIGN',
+    seoTitle: 'Nén Ảnh, PDF & Nhúng Metadata XMP Photoshop Miễn Phí | PH47 DESIGN',
     seoDescription:
       'Công cụ nén ảnh JPEG, WebP, PNG và nén file PDF miễn phí chạy 100% trên trình duyệt. Nhúng đầy đủ 16 trường Metadata XMP chuẩn Photoshop, GPS Geotag SEO, đổi tên file chuẩn SEO, so sánh trước/sau và xuất ZIP.',
     specs: [
@@ -41,7 +41,7 @@ export const IMAGE_COMPRESS_META = {
     eyebrow: 'MEDIA OPTIMIZER',
     title: 'Compress Images, PDF & Metadata',
     subtitle: 'Optimize JPEG, WebP, PNG, PDF and embed Photoshop XMP metadata 100% in your browser.',
-    seoTitle: 'Free Image & PDF Compressor with Photoshop XMP Metadata | PH_47 DESIGN',
+    seoTitle: 'Free Image & PDF Compressor with Photoshop XMP Metadata | PH47 DESIGN',
     seoDescription:
       'Free browser-based JPEG, WebP, PNG and PDF compressor with zero server uploads. Embed 16 Photoshop XMP metadata fields, GPS geotags, SEO filenames, before/after split preview, and ZIP batch export.',
     specs: [
@@ -69,7 +69,7 @@ export const IMAGE_COMPRESS_META = {
     eyebrow: '媒体优化工具',
     title: '图片、PDF 压缩与元数据',
     subtitle: '在浏览器本地压缩 JPEG、WebP、PNG、PDF 并嵌入标准 Photoshop XMP 元数据。',
-    seoTitle: '免费图片与 PDF 压缩及 Photoshop XMP 元数据工具 | PH_47 DESIGN',
+    seoTitle: '免费图片与 PDF 压缩及 Photoshop XMP 元数据工具 | PH47 DESIGN',
     seoDescription:
       '免费在线图片（JPEG/WebP/PNG）与 PDF 压缩工具，全程本地浏览器运行不上传服务器，支持嵌入 16 项 Photoshop XMP 元数据、GPS 坐标与 ZIP 批量下载。',
     specs: [
@@ -93,7 +93,7 @@ export const IMAGE_COMPRESS_META = {
     eyebrow: '미디어 최적화',
     title: '이미지·PDF 압축 및 메타데이터',
     subtitle: '브라우저에서 JPEG, WebP, PNG, PDF를 압축하고 Photoshop XMP 메타데이터를 삽입합니다.',
-    seoTitle: '무료 이미지·PDF 압축 및 Photoshop XMP 메타데이터 도구 | PH_47 DESIGN',
+    seoTitle: '무료 이미지·PDF 압축 및 Photoshop XMP 메타데이터 도구 | PH47 DESIGN',
     seoDescription:
       '서버 업로드 없이 브라우저에서 실행되는 무료 이미지(JPEG/WebP/PNG) 및 PDF 압축 도구. 16개 Photoshop XMP 필드, GPS 좌표, 전후 비교 및 ZIP 일괄 저장 지원.',
     specs: [
@@ -117,7 +117,7 @@ export const IMAGE_COMPRESS_META = {
     eyebrow: 'メディア最適化',
     title: '画像・PDF圧縮 & メタデータ',
     subtitle: 'ブラウザ上で JPEG・WebP・PNG・PDF を圧縮し、Photoshop 準拠の XMP を埋め込みます。',
-    seoTitle: '無料 画像・PDF圧縮 & Photoshop XMPメタデータツール | PH_47 DESIGN',
+    seoTitle: '無料 画像・PDF圧縮 & Photoshop XMPメタデータツール | PH47 DESIGN',
     seoDescription:
       'サーバー送信不要のブラウザ完結型 画像（JPEG/WebP/PNG）・PDF圧縮ツール。Photoshop互換XMP 16項目、GPS座標、比較プレビュー、ZIP一括ダウンロード対応。',
     specs: [
@@ -141,7 +141,7 @@ export const IMAGE_COMPRESS_META = {
     eyebrow: 'MEDIEN-OPTIMIERER',
     title: 'Bilder, PDF & Metadaten',
     subtitle: 'JPEG, WebP, PNG und PDF lokal im Browser komprimieren und Photoshop-XMP einbetten.',
-    seoTitle: 'Kostenloser Bild- & PDF-Komprimierer mit Photoshop XMP | PH_47 DESIGN',
+    seoTitle: 'Kostenloser Bild- & PDF-Komprimierer mit Photoshop XMP | PH47 DESIGN',
     seoDescription:
       'Browserbasierter Bild- (JPEG/WebP/PNG) und PDF-Komprimierer ohne Server-Upload. 16 Photoshop-XMP-Felder, GPS-Geotags, Vorher/Nachher-Slider und ZIP-Batch-Export.',
     specs: [

@@ -74,7 +74,7 @@
           :src="initialSrc"
           class="preview-iframe"
           :style="iframeStyle"
-          title="Xem trước trực tiếp website PH_47 DESIGN"
+          title="Xem trước trực tiếp website PH47 DESIGN"
           @load="onFrameLoad"
         ></iframe>
       </div>
@@ -96,6 +96,8 @@ const props = defineProps({
   editLang: { type: String, default: 'vi' },
   activePage: { type: String, default: 'home' },
 })
+
+const emit = defineEmits(['element-click'])
 
 const PAGE_BASE_PATHS = {
   theme: '/',
@@ -194,7 +196,7 @@ function syncSettingsToFrame(immediate = false) {
     }
   }
   if (immediate) run()
-  else pushTimer = setTimeout(run, 60)
+  else pushTimer = setTimeout(run, 220)
 }
 
 function navigateFrame(path) {
@@ -232,6 +234,8 @@ function onWindowMessage(event) {
     iframeReady.value = true
     syncSettingsToFrame(true)
     navigateFrame(previewPath.value)
+  } else if (event.data?.type === 'PH47_PREVIEW_ELEMENT_CLICK') {
+    emit('element-click', event.data)
   }
 }
 

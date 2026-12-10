@@ -1,5 +1,5 @@
 /**
- * PH_47 DESIGN — Architectural Feng Shui (Bát Trạch Minh Cảnh, Ngũ Hành Nạp Âm & Hà Đồ) Engine
+ * PH47 DESIGN — Architectural Feng Shui (Bát Trạch Minh Cảnh, Ngũ Hành Nạp Âm & Hà Đồ) Engine
  * Supports:
  * - Exact Gregorian Date of Birth (Day/Month/Year) adjusted by Start of Spring (Lập Xuân ~ Feb 4)
  * - Personal Character & Architectural Living Style from Date of Birth + Gender + Kua + Nạp Âm
@@ -136,7 +136,7 @@ export const ELEMENTS = {
     overcomes: 'hoa',
     overcomeBy: 'tho',
     swatches: [
-      { hex: '#142030', name: { vi: 'Navy Kiến trúc PH_47', en: 'Midnight Architectural Navy', zh: '午夜建筑深蓝', ko: '미드나잇 네이비', ja: 'ミッドナイトネイビー', de: 'Mitternachts-Navy' } },
+      { hex: '#142030', name: { vi: 'Navy Kiến trúc PH47', en: 'Midnight Architectural Navy', zh: '午夜建筑深蓝', ko: '미드나잇 네이비', ja: 'ミッドナイトネイビー', de: 'Mitternachts-Navy' } },
       { hex: '#2D4F6C', name: { vi: 'Xanh Lam Slate', en: 'Slate Ocean Blue', zh: '岩板海蓝', ko: '슬레이트 블루', ja: 'スレートブルー', de: 'Schieferblau' } },
       { hex: '#E4E0D8', name: { vi: 'Trắng Ánh Bạc (Kim sinh)', en: 'Silver Mist (Metal feeds)', zh: '银雾白（金生水）', ko: '실버 미스트', ja: 'シルバーミスト', de: 'Silbernebel' } },
       { hex: '#4A515A', name: { vi: 'Xám Than Đương đại', en: 'Contemporary Charcoal', zh: '现代炭灰', ko: '컨템포러리 차콜', ja: 'チャコールグレー', de: 'Modernes Anthrazit' } },
@@ -199,7 +199,7 @@ export const ELEMENTS = {
     overcomeBy: 'moc',
     swatches: [
       { hex: '#EAE4DA', name: { vi: 'Kem Đá Travertine', en: 'Travertine Cream', zh: '洞石暖米', ko: '트래버틴 크림', ja: 'トラバーチンクリーム', de: 'Travertin-Creme' } },
-      { hex: '#B88E5C', name: { vi: 'Nâu Đà Ấm PH_47', en: 'Signature Warm Taupe', zh: '招牌暖驼棕', ko: '시그니처 웜 토프', ja: 'シグネチャートープ', de: 'Warmes Taupe' } },
+      { hex: '#B88E5C', name: { vi: 'Nâu Đà Ấm PH47', en: 'Signature Warm Taupe', zh: '招牌暖驼棕', ko: '시그니처 웜 토프', ja: 'シグネチャートープ', de: 'Warmes Taupe' } },
       { hex: '#8A735E', name: { vi: 'Đá Sa Thạch Xám Nâu', en: 'Sandstone Greige', zh: '砂岩灰棕', ko: '샌드스톤 그레이지', ja: 'サンドストーングレージュ', de: 'Sandstein-Greige' } },
       { hex: '#A45A47', name: { vi: 'Đất Nung (Hỏa sinh)', en: 'Sienna Clay (Fire feeds)', zh: '赭红陶土（火生土）', ko: '시에나 클레이', ja: 'シエナクレイ', de: 'Sienna-Ton (Feuer nährt)' } },
     ],
@@ -212,8 +212,8 @@ export const ELEMENTS = {
       de: 'Übermächtiges Dunkelgrün auf Hauptflächen vermeiden (Holz schwächt Erde)',
     },
     materials: {
-      vi: 'Đá travertine nguyên khối, sơn hiệu ứng đất sét/limewash, gốm thô nghệ thuật, gỗ màu đà ấm, da lộn tông cát — chuẩn ngôn ngữ PH_47 DESIGN.',
-      en: 'Natural travertine stone, limewash & clay plaster, sculptural ceramics, warm taupe wood, sand suede — signature PH_47 palette.',
+      vi: 'Đá travertine nguyên khối, sơn hiệu ứng đất sét/limewash, gốm thô nghệ thuật, gỗ màu đà ấm, da lộn tông cát — chuẩn ngôn ngữ PH47 DESIGN.',
+      en: 'Natural travertine stone, limewash & clay plaster, sculptural ceramics, warm taupe wood, sand suede — signature PH47 palette.',
       zh: '天然洞石、莱姆石肌理涂料、艺术陶艺、暖驼色木材、沙色绒面革。',
       ko: '천연 트래버틴 스톤, 라임워시 미장, 세라믹 오브제, 웜 토프 우드, 샌드 스웨이드.',
       ja: '天然トラバーチン石、ライムウォッシュ塗装、陶器オブジェ、トープ木部、サンドスエード。',
@@ -681,7 +681,7 @@ export function evaluateBuildMonth(monthNum, buildYear, p1, p2 = null, ownerRole
     }, lang)
   } else if (m >= 9 && m <= 11) {
     practicalTip = pickLang({
-      vi: 'Mùa Thu – đầu Đông thời tiết mát khô, độ ẩm ổn định: thời điểm vàng để sơn bả, lắp gỗ nội thất may đo và hoàn thiện công trình đạt độ sắc nét cao nhất.',
+      vi: 'Mùa Thu đến đầu Đông thời tiết mát khô, độ ẩm ổn định: thời điểm vàng để sơn bả, lắp gỗ nội thất nhà ở và hoàn thiện công trình đạt độ sắc nét cao nhất.',
       en: 'Cool, dry autumn humidity creates golden site conditions for plastering, bespoke timber installation, and crisp paint finishes.',
       zh: '秋高气爽、湿度稳定：全年最适合油漆涂装、定制木作安装与精装交付的黄金窗口。',
       ko: '가을~초겨울은 습도가 안정적이어서 도장·원목 가구 시공과 마감 완성도를 높이기에 연중 최적기입니다.',

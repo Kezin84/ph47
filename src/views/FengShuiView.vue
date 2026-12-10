@@ -1001,7 +1001,7 @@
               </div>
             </div>
 
-            <!-- 3.6 Recommended PH_47 Projects -->
+            <!-- 3.6 Recommended PH47 Projects -->
             <div v-if="suggestedProjects.length" class="fs-related-block">
               <div class="section-head">
                 <div>
@@ -1508,7 +1508,7 @@ const FS_UI = {
     renovateYearCheckTitle: 'Kiểm tra tuổi sửa nhà / cải tạo lớn năm',
     interiorYearCheckTitle: 'Tham khảo tuổi động thổ năm',
     interiorTimingBadge: 'Không cần kiêng nặng Kim Lâu / Hoang Ốc — Làm nội thất được ngay!',
-    interiorTimingDesc: 'Làm đồ nội thất may đo, thay tủ bếp, sơn sửa & lắp vách trang trí không đụng kết cấu móng/mái nên chỉ cần chọn ngày giờ tốt khởi công nhẹ. Bảng Tam Tai · Kim Lâu · Hoang Ốc bên dưới chỉ mang tính tham khảo nếu bạn mở rộng sang đập phá kết cấu.',
+    interiorTimingDesc: 'Thiết kế thi công nội thất nhà ở, thay tủ bếp, sơn sửa và lắp vách trang trí không đụng kết cấu móng mái nên chỉ cần chọn ngày giờ tốt khởi công nhẹ. Bảng Tam Tai, Kim Lâu, Hoang Ốc bên dưới chỉ mang tính tham khảo nếu bạn mở rộng sang đập phá kết cấu.',
     renovateTimingDesc: 'Lưu ý sửa nhà: Nếu có đập tường chịu lực, nâng tầng, đổi mái hoặc dời cửa chính thì nên kiểm tra kỹ tuổi bên dưới (hoặc mượn tuổi). Nếu chỉ sơn sửa & thay nội thất nhẹ, bạn có thể chuyển sang mục "Làm Nội thất / Sửa nhẹ".',
     lapXuanHint: 'Tự động tính chuẩn Lập Xuân · Bát Trạch · Hà Đồ',
     btnLookup: 'Tra cứu Phong thủy Kiến trúc',
@@ -1549,7 +1549,7 @@ const FS_UI = {
     elementPrefix: 'Hành',
     floorEmptyHint: 'Nhập số tầng ở ô trên để kiểm tra độ hợp mệnh — các tầng có số đuôi đẹp nhất là',
     dirCheckEyebrow: 'ĐÁNH GIÁ HƯỚNG & HÓA GIẢI KIẾN TRÚC',
-    overallVerdictEyebrow: 'ĐÁNH GIÁ TỔNG THỂ PH_47',
+    overallVerdictEyebrow: 'ĐÁNH GIÁ TỔNG THỂ PH47',
     overallVerdictTitle: 'Kết luận: Nên chọn hay không?',
     houseFacingPrefix: 'Phân tích nhà hướng',
     aptBalconyPrefix: 'Ban công hướng',
@@ -1594,7 +1594,7 @@ const FS_UI = {
     hoangOc: 'Hoang Ốc',
     clear: 'Không phạm (Tốt)',
     violated: 'Phạm Tam Tai',
-    suggestedEyebrow: 'GỢI Ý THAM KHẢO TỪ PH_47',
+    suggestedEyebrow: 'GỢI Ý THAM KHẢO TỪ PH47',
     suggestedTitle: 'Công trình ứng dụng phong thủy kiến trúc',
     viewCouple: 'Tổng hợp Cặp đôi',
     compassTitle: 'La bàn Bát Trạch Kiến trúc',
@@ -1700,7 +1700,7 @@ const FS_UI = {
     elementPrefix: 'Element',
     floorEmptyHint: 'Enter your floor number above to evaluate element harmony — ideal ending digits:',
     dirCheckEyebrow: 'ORIENTATION AUDIT & ARCHITECTURAL REMEDIES',
-    overallVerdictEyebrow: 'OVERALL PH_47 VERDICT',
+    overallVerdictEyebrow: 'OVERALL PH47 VERDICT',
     overallVerdictTitle: 'Recommendation: Should You Proceed?',
     houseFacingPrefix: 'Facing Analysis:',
     aptBalconyPrefix: 'Balcony:',
@@ -1745,7 +1745,7 @@ const FS_UI = {
     hoangOc: 'Hoang Oc',
     clear: 'Clear (Favorable)',
     violated: 'In Tam Tai Cycle',
-    suggestedEyebrow: 'CURATED BY PH_47 DESIGN',
+    suggestedEyebrow: 'CURATED BY PH47 DESIGN',
     suggestedTitle: 'Spaces Designed in Spatial Harmony',
     viewCouple: 'Couple Combined',
     compassTitle: 'Architectural Eight-Mansions Compass',
@@ -1865,7 +1865,7 @@ const EXTRA_UI_OVERRIDES = {
     personalityHeading: '성격 및 기질 분석',
     livingTasteLabel: '어울리는 공간 취향',
     couplePersonalityLabel: '두 분의 성향 조화',
-    overallVerdictEyebrow: 'PH_47 종합 풍수 결론',
+    overallVerdictEyebrow: 'PH47 종합 풍수 결론',
     overallVerdictTitle: '종합 판단: 선택해도 좋을까요?',
     editInfoBtn: '정보 수정',
   },
@@ -1920,7 +1920,7 @@ const EXTRA_UI_OVERRIDES = {
     personalityHeading: '性格・気質の傾向',
     livingTasteLabel: '調和する住まいテイスト',
     couplePersonalityLabel: 'お二人の気質バランス',
-    overallVerdictEyebrow: 'PH_47 総合判定',
+    overallVerdictEyebrow: 'PH47 総合判定',
     overallVerdictTitle: '総合結論：選ぶべきか？',
     editInfoBtn: '条件を変更',
   },
@@ -1975,7 +1975,7 @@ const EXTRA_UI_OVERRIDES = {
     personalityHeading: 'Persönlichkeit & Charakter',
     livingTasteLabel: 'Passender Wohnstil',
     couplePersonalityLabel: 'Charakter-Harmonie',
-    overallVerdictEyebrow: 'PH_47 GESAMTFAZIT',
+    overallVerdictEyebrow: 'PH47 GESAMTFAZIT',
     overallVerdictTitle: 'Empfehlung: Gute Wahl?',
     editInfoBtn: 'Daten ändern',
   },

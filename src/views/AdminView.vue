@@ -1,8 +1,8 @@
 <template>
   <div v-if="!authReady" class="admin-auth-loading">
-    <span>Đang kiểm tra phiên quản trị PH_47 DESIGN...</span>
+    <span>Đang kiểm tra phiên quản trị PH47 DESIGN...</span>
   </div>
-  <AdminLoginView v-else-if="!currentUser" />
+  <AdminLoginView v-else-if="!currentUser" :notice="authWarning" @authenticated="onLoginSuccess" />
   <div v-else class="admin-layout" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }">
     <!-- Mobile Sidebar Backdrop -->
     <transition name="sb-backdrop">
@@ -329,7 +329,7 @@
             <AdminHtmlEditor
               v-model="editingProduct.descriptionHtml"
               folder="products"
-              :default-alt="editingProduct.name || 'Sản phẩm nội thất PH_47 DESIGN'"
+              :default-alt="editingProduct.name || 'Sản phẩm nội thất PH47 DESIGN'"
               placeholder="Mô tả chất liệu, quy trình chế tác, ưu điểm nổi bật của sản phẩm..."
               :min-height="170"
               :code-rows="8"
@@ -524,7 +524,7 @@
             <AdminHtmlEditor
               v-model="editingProject.descriptionHtml"
               folder="projects"
-              :default-alt="editingProject.title || 'Công trình kiến trúc PH_47 DESIGN'"
+              :default-alt="editingProject.title || 'Công trình kiến trúc PH47 DESIGN'"
               placeholder="Thuyết minh ý tưởng kiến trúc, giải pháp công năng, vật liệu hoàn thiện..."
               :min-height="170"
               :code-rows="8"
@@ -721,7 +721,7 @@
               <AdminHtmlEditor
                 v-model="editingPost.Content_HTML"
                 folder="blog"
-                :default-alt="editingPost.Focus_Keyword || editingPost.Title || 'PH_47 DESIGN'"
+                :default-alt="editingPost.Focus_Keyword || editingPost.Title || 'PH47 DESIGN'"
                 placeholder="Bắt đầu viết bài SEO chuẩn E-E-A-T với thanh công cụ định dạng phía trên..."
                 :min-height="340"
                 :code-rows="16"
@@ -822,7 +822,7 @@
                   :multiple="false"
                   label="Ảnh đại diện Tác giả riêng (WebP · Điền Alt SEO)"
                   folder="authors"
-                  :default-alt-prefix="editingPost.Author || 'Kiến trúc sư PH_47 DESIGN'"
+                  :default-alt-prefix="editingPost.Author || 'Kiến trúc sư PH47 DESIGN'"
                   replace-label="Thay ảnh tác giả"
                   @update:model-value="onPostAuthorAvatarUpdate"
                 />
@@ -1168,98 +1168,182 @@
             <div>
               <h2>Cài đặt Thương hiệu, SEO Trang chủ &amp; Hero</h2>
               <p style="margin: 4px 0 0; font-size: 0.86rem; color: var(--ink-muted)">
-                Cấu hình tên thương hiệu, domain chính thức, SEO trang chủ và ảnh nền Hero.
+                Cấu hình tên thương hiệu, domain chính thức, SEO trang chủ và ảnh nền Hero — xem trước trực tiếp ngay bên phải.
               </p>
             </div>
-            <button
-              v-if="isSettingsDirty || saving"
-              type="button"
-              class="btn btn--primary"
-              :disabled="saving"
-              @click="submitSettings"
-            >
-              <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu cài đặt' }}
-            </button>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="field">
-              <label>Tên thương hiệu (Brand Name)</label>
-              <input v-model="settingsForm.brandName" />
-            </div>
-            <div class="field">
-              <label>Domain chính thức (để trống khi chạy *.workers.dev)</label>
-              <input v-model="settingsForm.siteOrigin" placeholder="https://ph47design.vn" />
-            </div>
-          </div>
-
-          <div class="field">
-            <label>Khung đơn giá thiết kế hiển thị</label>
-            <input v-model="settingsForm.designPricingRange" placeholder="100.000 – 200.000 ₫ / m²" />
-          </div>
-
-          <!-- Quick Shortcut to Page Content & Pricing CMS -->
-          <div class="sub-card" style="margin-bottom: 22px">
-            <div class="sub-card__head" style="margin-bottom: 0">
-              <div>
-                <h4>Quản lý Nội dung từng Trang, Bảng giá &amp; Khái toán (6 Ngôn ngữ + Live Preview)</h4>
-                <small style="color: var(--ink-subtle)">
-                  Chỉnh sửa trực quan mọi khối trên website kèm xem trước PC/Mobile ngay trong mục Nội dung Trang.
-                </small>
-              </div>
-              <button type="button" class="btn btn--primary btn--sm" @click="switchTab('pages')">
-                Mở Nội dung Trang
+            <div class="row-actions">
+              <button
+                type="button"
+                class="btn btn--outline btn--sm"
+                @click="showBrandPreview = !showBrandPreview"
+              >
+                <Eye v-if="showBrandPreview" :size="14" />
+                <EyeOff v-else :size="14" />
+                {{ showBrandPreview ? 'Ẩn Preview' : 'Hiện Preview' }}
+              </button>
+              <button
+                v-if="isSettingsDirty || saving"
+                type="button"
+                class="btn btn--primary"
+                :disabled="saving"
+                @click="submitSettings"
+              >
+                <Save :size="15" /> {{ saving ? 'Đang lưu...' : 'Lưu cài đặt' }}
               </button>
             </div>
           </div>
 
-          <div class="field">
-            <label>SEO Title Trang chủ</label>
-            <input v-model="settingsForm.seoTitle" />
-          </div>
-          <div class="field">
-            <label>SEO Meta Description Trang chủ</label>
-            <textarea v-model="settingsForm.seoDescription" rows="2"></textarea>
-          </div>
-          <div class="field">
-            <label>Tiêu đề lớn Hero Trang chủ (H1 — Tiếng Việt)</label>
-            <input v-model="settingsForm.pageContent.vi.home.heroTitle" />
-          </div>
-          <div class="field">
-            <label>Mô tả phụ Hero Trang chủ (Tiếng Việt)</label>
-            <textarea v-model="settingsForm.pageContent.vi.home.heroSubtitle" rows="2"></textarea>
-          </div>
+          <div class="brand-settings-split" :class="{ 'has-preview': showBrandPreview }">
+            <div
+              ref="brandFormColRef"
+              class="brand-settings-form-col"
+              @focusin="onBrandFieldInteract"
+              @click="onBrandFieldInteract"
+            >
+              <div class="form-grid-2">
+                <div
+                  class="field brand-field-box"
+                  :class="{ 'is-jump-hl': brandJumpHighlight === 'brand' }"
+                  data-brand-focus="brand"
+                >
+                  <label>Tên thương hiệu (Brand Name)</label>
+                  <input v-model="settingsForm.brandName" />
+                </div>
+                <div
+                  class="field brand-field-box"
+                  :class="{ 'is-jump-hl': brandJumpHighlight === 'origin' }"
+                  data-brand-focus="origin"
+                >
+                  <label>Domain chính thức (để trống khi chạy *.workers.dev)</label>
+                  <input v-model="settingsForm.siteOrigin" placeholder="https://ph47design.vn" />
+                </div>
+              </div>
 
-          <MultiImageUploader
-            :model-value="settingsHeroArr"
-            :multiple="false"
-            label="Ảnh nền Hero Trang chủ (WebP)"
-            folder="hero"
-            default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
-            :default-image="DEFAULT_SITE_SETTINGS.heroImage"
-            replace-label="Thay thế ảnh nền Hero"
-            @update:model-value="onHeroImgUpdate"
-          />
+              <div
+                class="field brand-field-box"
+                :class="{ 'is-jump-hl': brandJumpHighlight === 'pricing' }"
+                data-brand-focus="pricing"
+              >
+                <label>Khung đơn giá thiết kế hiển thị</label>
+                <input v-model="settingsForm.designPricingRange" placeholder="100.000 – 200.000 ₫ / m²" />
+              </div>
 
-          <MultiImageUploader
-            :model-value="settingsShareArr"
-            :multiple="false"
-            label="Ảnh chia sẻ MXH mặc định (OG Image / Zalo / Facebook · 1200×630)"
-            folder="og"
-            default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất May đo"
-            :default-image="DEFAULT_SITE_SETTINGS.defaultShareImage"
-            replace-label="Thay ảnh chia sẻ MXH"
-            @update:model-value="onShareImgUpdate"
-          />
+              <!-- Quick Shortcut to Page Content & Pricing CMS -->
+              <div class="sub-card" style="margin-bottom: 22px">
+                <div class="sub-card__head" style="margin-bottom: 0">
+                  <div>
+                    <h4>Quản lý Nội dung từng Trang, Bảng giá &amp; Khái toán (6 Ngôn ngữ + Live Preview)</h4>
+                    <small style="color: var(--ink-subtle)">
+                      Chỉnh sửa trực quan mọi khối trên website kèm xem trước PC/Mobile ngay trong mục Nội dung Trang.
+                    </small>
+                  </div>
+                  <button type="button" class="btn btn--primary btn--sm" @click="switchTab('pages')">
+                    Mở Nội dung Trang
+                  </button>
+                </div>
+              </div>
 
-          <div class="seed-footer">
-            <div>
-              <strong>Khởi tạo / Khôi phục dữ liệu mẫu PH_47 DESIGN</strong>
-              <p>Ghi bộ 4 dự án, 6 sản phẩm và 3 bài blog SEO 100/100 chuẩn vào Firebase Realtime Database.</p>
+              <div
+                class="field brand-field-box"
+                :class="{ 'is-jump-hl': brandJumpHighlight === 'seoTitle' }"
+                data-brand-focus="seoTitle"
+              >
+                <div class="field-label-row">
+                  <label>SEO Title Trang chủ</label>
+                  <span
+                    class="char-pill"
+                    :class="brandSeoTitleLen > 62 ? 'is-warn' : brandSeoTitleLen >= 30 ? 'is-ok' : 'is-muted'"
+                  >
+                    {{ brandSeoTitleLen }} / 60 ký tự
+                  </span>
+                </div>
+                <input v-model="settingsForm.seoTitle" />
+              </div>
+              <div
+                class="field brand-field-box"
+                :class="{ 'is-jump-hl': brandJumpHighlight === 'seoDescription' }"
+                data-brand-focus="seoDescription"
+              >
+                <div class="field-label-row">
+                  <label>SEO Meta Description Trang chủ</label>
+                  <span
+                    class="char-pill"
+                    :class="brandSeoDescLen > 160 ? 'is-warn' : brandSeoDescLen >= 90 ? 'is-ok' : 'is-muted'"
+                  >
+                    {{ brandSeoDescLen }} / 160 ký tự
+                  </span>
+                </div>
+                <textarea v-model="settingsForm.seoDescription" rows="2"></textarea>
+              </div>
+              <div
+                class="field brand-field-box"
+                :class="{ 'is-jump-hl': brandJumpHighlight === 'heroTitle' }"
+                data-brand-focus="heroTitle"
+              >
+                <label>Tiêu đề lớn Hero Trang chủ (H1 — Tiếng Việt)</label>
+                <input v-model="settingsForm.pageContent.vi.home.heroTitle" />
+              </div>
+              <div
+                class="field brand-field-box"
+                :class="{ 'is-jump-hl': brandJumpHighlight === 'heroSubtitle' }"
+                data-brand-focus="heroSubtitle"
+              >
+                <label>Mô tả phụ Hero Trang chủ (Tiếng Việt)</label>
+                <textarea v-model="settingsForm.pageContent.vi.home.heroSubtitle" rows="2"></textarea>
+              </div>
+
+              <div
+                class="brand-field-box brand-upload-field"
+                :class="{ 'is-jump-hl': brandJumpHighlight === 'heroImage' }"
+                data-brand-focus="heroImage"
+              >
+                <MultiImageUploader
+                  :model-value="settingsHeroArr"
+                  :multiple="false"
+                  label="Ảnh nền Hero Trang chủ (WebP)"
+                  folder="hero"
+                  default-alt-prefix="PH47 DESIGN Kiến trúc & Nội thất"
+                  :default-image="DEFAULT_SITE_SETTINGS.heroImage"
+                  replace-label="Thay thế ảnh nền Hero"
+                  @update:model-value="onHeroImgUpdate"
+                />
+              </div>
+
+              <div
+                class="brand-field-box brand-upload-field"
+                :class="{ 'is-jump-hl': brandJumpHighlight === 'shareImage' }"
+                data-brand-focus="shareImage"
+              >
+                <MultiImageUploader
+                  :model-value="settingsShareArr"
+                  :multiple="false"
+                  label="Ảnh chia sẻ MXH mặc định (OG Image / Zalo / Facebook · 1200×630)"
+                  folder="og"
+                  default-alt-prefix="PH47 DESIGN Tư vấn Thiết kế Kiến trúc, Nội thất & Nhà ở"
+                  :default-image="DEFAULT_SITE_SETTINGS.defaultShareImage"
+                  replace-label="Thay ảnh chia sẻ MXH"
+                  @update:model-value="onShareImgUpdate"
+                />
+              </div>
+
+              <div class="seed-footer">
+                <div>
+                  <strong>Khởi tạo / Khôi phục dữ liệu mẫu PH47 DESIGN</strong>
+                  <p>Ghi bộ 4 dự án, 6 sản phẩm và 3 bài blog SEO 100/100 chuẩn vào Firebase Realtime Database.</p>
+                </div>
+                <button type="button" class="btn btn--outline btn--sm" :disabled="seeding" @click="handleSeed">
+                  <Database :size="14" /> {{ seeding ? 'Đang nạp...' : 'Nạp lại dữ liệu mẫu' }}
+                </button>
+              </div>
             </div>
-            <button type="button" class="btn btn--outline btn--sm" :disabled="seeding" @click="handleSeed">
-              <Database :size="14" /> {{ seeding ? 'Đang nạp...' : 'Nạp lại dữ liệu mẫu' }}
-            </button>
+
+            <!-- Live Brand, Hero, Google SERP & Social OG Preview -->
+            <AdminBrandPreview
+              v-if="showBrandPreview"
+              :settings="settingsForm"
+              :active-field="brandPreviewFocus"
+              @select-field="jumpToBrandField"
+            />
           </div>
         </div>
       </section>
@@ -1293,7 +1377,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import {
@@ -1316,6 +1400,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
+  Eye,
+  EyeOff,
 } from 'lucide-vue-next'
 import { auth } from '../firebase.js'
 import AdminLoginView from './AdminLoginView.vue'
@@ -1323,19 +1409,23 @@ import BrandLogo from '../components/BrandLogo.vue'
 import SocialPlatformIcon from '../components/SocialPlatformIcon.vue'
 import MultiImageUploader from '../components/MultiImageUploader.vue'
 import VideoUploader from '../components/VideoUploader.vue'
-import BlogSeoSidebar from '../components/BlogSeoSidebar.vue'
-import AdminPagesPanel from '../components/AdminPagesPanel.vue'
-import AdminZaloBotPanel from '../components/AdminZaloBotPanel.vue'
-import AdminBlogAuthorsBox from '../components/AdminBlogAuthorsBox.vue'
-import AdminTranslationsBox from '../components/AdminTranslationsBox.vue'
-import AdminHtmlEditor from '../components/AdminHtmlEditor.vue'
-import ImageForgeWorkspace from '../components/ImageForgeWorkspace.vue'
 import { normalizeZaloBotConfig } from '../../shared/zaloBot.js'
 import { sendZaloBotTest } from '../services/zaloBotService.js'
 import {
   DEFAULT_PAGE_CONTENT_BY_LANG,
   getResolvedPricingConfig,
+  normalizeHomeSectionOrder,
 } from '../../shared/i18n.js'
+
+// Lazy-load heavy tab/editor subcomponents so /admin login screen boots & renders immediately
+const BlogSeoSidebar = defineAsyncComponent(() => import('../components/BlogSeoSidebar.vue'))
+const AdminPagesPanel = defineAsyncComponent(() => import('../components/AdminPagesPanel.vue'))
+const AdminBrandPreview = defineAsyncComponent(() => import('../components/AdminBrandPreview.vue'))
+const AdminZaloBotPanel = defineAsyncComponent(() => import('../components/AdminZaloBotPanel.vue'))
+const AdminBlogAuthorsBox = defineAsyncComponent(() => import('../components/AdminBlogAuthorsBox.vue'))
+const AdminTranslationsBox = defineAsyncComponent(() => import('../components/AdminTranslationsBox.vue'))
+const AdminHtmlEditor = defineAsyncComponent(() => import('../components/AdminHtmlEditor.vue'))
+const ImageForgeWorkspace = defineAsyncComponent(() => import('../components/ImageForgeWorkspace.vue'))
 import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from '../../shared/themes.js'
 import {
   useSiteStore,
@@ -1377,7 +1467,8 @@ const router = useRouter()
 const store = useSiteStore()
 
 const SIDEBAR_STORAGE_KEY = 'ph47_admin_sidebar_collapsed'
-const authReady = ref(false)
+const authReady = ref(Boolean(auth.currentUser))
+const authWarning = ref('')
 const currentUser = ref(auth.currentUser)
 const sidebarOpen = ref(false)
 const sidebarCollapsed = ref(
@@ -1454,6 +1545,9 @@ function buildPageContentClone(val) {
       }
     }
   }
+  if (base.vi?.home) {
+    base.vi.home.sectionOrder = normalizeHomeSectionOrder(base.vi.home.sectionOrder)
+  }
   return base
 }
 
@@ -1500,18 +1594,66 @@ const settingsForm = reactive({
   pageContent: buildPageContentClone(store.settings),
   zaloBot: deepClone(normalizeZaloBotConfig(store.settings.zaloBot)),
 })
-settingsBaseline.value = safeSnapshot(settingsForm)
 
-const isSettingsDirty = computed(() => safeSnapshot(settingsForm) !== settingsBaseline.value)
-const isProductDirty = computed(
-  () => Boolean(editingProduct.value) && safeSnapshot(editingProduct.value) !== productBaseline.value,
-)
-const isProjectDirty = computed(
-  () => Boolean(editingProject.value) && safeSnapshot(editingProject.value) !== projectBaseline.value,
-)
-const isPostDirty = computed(
-  () => Boolean(editingPost.value) && safeSnapshot(editingPost.value) !== postBaseline.value,
-)
+function createDebouncedDirtyTracker(sourceGetter, baselineRef, delay = 280) {
+  const dirty = ref(false)
+  let timer = null
+  let suppressed = false
+
+  function resetBaseline(val) {
+    suppressed = true
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+    }
+    baselineRef.value = safeSnapshot(val)
+    dirty.value = false
+    nextTick(() => {
+      suppressed = false
+    })
+  }
+
+  function cleanup() {
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+
+  watch(
+    sourceGetter,
+    (val) => {
+      if (suppressed) return
+      if (!val) {
+        cleanup()
+        dirty.value = false
+        return
+      }
+      dirty.value = true
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = null
+        const cur = typeof sourceGetter === 'function' ? sourceGetter() : sourceGetter
+        dirty.value = cur ? safeSnapshot(cur) !== baselineRef.value : false
+      }, delay)
+    },
+    { deep: true, flush: 'post' },
+  )
+
+  return { dirty, resetBaseline, cleanup }
+}
+
+const settingsDirtyCtrl = createDebouncedDirtyTracker(settingsForm, settingsBaseline, 320)
+const productDirtyCtrl = createDebouncedDirtyTracker(() => editingProduct.value, productBaseline, 260)
+const projectDirtyCtrl = createDebouncedDirtyTracker(() => editingProject.value, projectBaseline, 260)
+const postDirtyCtrl = createDebouncedDirtyTracker(() => editingPost.value, postBaseline, 260)
+
+settingsDirtyCtrl.resetBaseline(settingsForm)
+
+const isSettingsDirty = settingsDirtyCtrl.dirty
+const isProductDirty = productDirtyCtrl.dirty
+const isProjectDirty = projectDirtyCtrl.dirty
+const isPostDirty = postDirtyCtrl.dirty
 const isSettingsTab = computed(() => ['pages', 'contact', 'settings', 'zaloBot'].includes(activeTab.value))
 const showFloatingSaveBar = computed(() => {
   if (isSettingsTab.value) return isSettingsDirty.value
@@ -1587,7 +1729,7 @@ function syncSettingsForm(val) {
     pageContent: buildPageContentClone(val),
     zaloBot: deepClone(normalizeZaloBotConfig(val?.zaloBot)),
   })
-  settingsBaseline.value = safeSnapshot(settingsForm)
+  settingsDirtyCtrl.resetBaseline(settingsForm)
 }
 
 const effectiveOrigin = computed(() => getEffectiveOrigin(store.settings))
@@ -1609,44 +1751,98 @@ function switchTab(id) {
   router.replace(`/admin/${id}`)
   if (id === 'leads') refreshLeads()
   if (id === 'nen-hinh') refreshImagePresets()
-  if (['settings', 'contact', 'pages', 'pricing', 'zaloBot'].includes(id)) syncSettingsForm(store.settings)
 }
 
+// store.settings is always replaced by reference on load/save, so shallow watch suffices
 watch(
   () => store.settings,
   (val) => syncSettingsForm(val),
-  { deep: true },
 )
 
 let unsubAuth = null
+let deferredInitTimer = null
+let authFallbackTimer = null
+
+const AUTH_INIT_TIMEOUT_MS = 6000
+
+function onLoginSuccess() {
+  authWarning.value = ''
+  authReady.value = true
+  if (auth.currentUser && !currentUser.value) {
+    currentUser.value = auth.currentUser
+  }
+}
 
 onMounted(() => {
   applyPageHead({
-    title: 'Quản trị CMS — PH_47 DESIGN',
+    title: 'Quản trị CMS — PH47 DESIGN',
     description: 'Trang quản trị nội dung nội bộ.',
     robots: 'noindex, nofollow',
     canonicalPath: '/admin',
   })
-  unsubAuth = onAuthStateChanged(auth, async (user) => {
-    currentUser.value = user
-    authReady.value = true
-    if (user) {
-      await loadCmsData(true)
-      syncSettingsForm(store.settings)
-      refreshLeads()
-      refreshImagePresets()
-    }
-  })
+
+  if (!authReady.value) {
+    authFallbackTimer = setTimeout(() => {
+      if (!authReady.value) {
+        authReady.value = true
+        authWarning.value =
+          'Không thể xác minh phiên đăng nhập tự động (mạng chậm hoặc trình duyệt chặn lưu trữ). Vui lòng đăng nhập lại.'
+      }
+    }, AUTH_INIT_TIMEOUT_MS)
+  }
+
+  unsubAuth = onAuthStateChanged(
+    auth,
+    async (user) => {
+      if (authFallbackTimer) {
+        clearTimeout(authFallbackTimer)
+        authFallbackTimer = null
+      }
+      authWarning.value = ''
+      currentUser.value = user
+      authReady.value = true
+      if (user) {
+        // Let the dashboard shell paint first, then load/refresh CMS data without duplicate syncs
+        await nextTick()
+        const prevSettingsRef = store.settings
+        await loadCmsData(!store.loaded)
+        if (store.settings === prevSettingsRef) {
+          syncSettingsForm(store.settings)
+        }
+        if (deferredInitTimer) clearTimeout(deferredInitTimer)
+        deferredInitTimer = setTimeout(() => {
+          refreshLeads()
+          refreshImagePresets()
+        }, 120)
+      }
+    },
+    (err) => {
+      if (authFallbackTimer) {
+        clearTimeout(authFallbackTimer)
+        authFallbackTimer = null
+      }
+      authReady.value = true
+      authWarning.value =
+        'Lỗi kiểm tra phiên quản trị: ' + (err?.message || 'Vui lòng thử đăng nhập lại.')
+    },
+  )
   window.addEventListener('keydown', onAdminKeydown)
 })
 
 onUnmounted(() => {
   if (unsubAuth) unsubAuth()
+  if (authFallbackTimer) clearTimeout(authFallbackTimer)
+  if (deferredInitTimer) clearTimeout(deferredInitTimer)
+  if (brandJumpTimer) clearTimeout(brandJumpTimer)
+  settingsDirtyCtrl.cleanup()
+  productDirtyCtrl.cleanup()
+  projectDirtyCtrl.cleanup()
+  postDirtyCtrl.cleanup()
   window.removeEventListener('keydown', onAdminKeydown)
 })
 
 async function handleSeed() {
-  if (!confirm('Khởi tạo / ghi đè dữ liệu mẫu PH_47 DESIGN vào Firebase Realtime Database?')) return
+  if (!confirm('Khởi tạo / ghi đè dữ liệu mẫu PH47 DESIGN vào Firebase Realtime Database?')) return
   seeding.value = true
   try {
     await seedInitialDatabase()
@@ -1734,7 +1930,7 @@ function openNewProduct() {
     seoDescription: '',
     translations: {},
   }
-  productBaseline.value = safeSnapshot(editingProduct.value)
+  productDirtyCtrl.resetBaseline(editingProduct.value)
 }
 
 function editProduct(prd) {
@@ -1748,7 +1944,7 @@ function editProduct(prd) {
     images: imgs,
     translations: prd.translations ? deepClone(prd.translations) : {},
   }
-  productBaseline.value = safeSnapshot(editingProduct.value)
+  productDirtyCtrl.resetBaseline(editingProduct.value)
 }
 
 function autoSlugProduct() {
@@ -1832,7 +2028,7 @@ function openNewProject() {
     seoDescription: '',
     translations: {},
   }
-  projectBaseline.value = safeSnapshot(editingProject.value)
+  projectDirtyCtrl.resetBaseline(editingProject.value)
 }
 
 function editProject(prj) {
@@ -1846,7 +2042,7 @@ function editProject(prj) {
     images: imgs,
     translations: prj.translations ? deepClone(prj.translations) : {},
   }
-  projectBaseline.value = safeSnapshot(editingProject.value)
+  projectDirtyCtrl.resetBaseline(editingProject.value)
 }
 
 function autoSlugProject() {
@@ -1975,16 +2171,16 @@ function openNewPost() {
     Category_Slug: firstCat.Slug,
     Tags: '',
     Excerpt: '',
-    Content_HTML: '<p><strong>Từ khóa chính</strong> là ...</p>\n<h2>Từ khóa chính: Tổng quan chi tiết</h2>\n<p>Nội dung ngắn gọn dưới 90 từ kèm <a href="/du-an" class="blog-link">dự án PH_47 DESIGN</a>.</p>',
+    Content_HTML: '<p><strong>Từ khóa chính</strong> là ...</p>\n<h2>Từ khóa chính: Tổng quan chi tiết</h2>\n<p>Nội dung ngắn gọn dưới 90 từ kèm <a href="/du-an" class="blog-link">dự án PH47 DESIGN</a>.</p>',
     Featured_Image: '',
     Featured_Alt: '',
     Status: 'draft',
     Author_ID: defAuthor?.id || '',
     Author: defAuthor?.name || 'KTS. Đ. Phương',
-    Author_Role: defAuthor?.role || 'Kiến trúc sư Chủ trì — PH_47 DESIGN',
+    Author_Role: defAuthor?.role || 'Kiến trúc sư Chủ trì — PH47 DESIGN',
     Author_Bio:
       defAuthor?.bio ||
-      'Hơn 8 năm kinh nghiệm thiết kế và chủ trì thi công biệt thự, nhà phố và nội thất may đo cao cấp.',
+      'Hơn 8 năm kinh nghiệm tư vấn thiết kế và chủ trì thi công nhà ở, biệt thự, nhà phố và nội thất tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.',
     Author_Avatar: defAuthor?.avatar || '',
     Author_Avatar_Alt: defAuthor?.avatarAlt || '',
     Author_Url: defAuthor?.profileUrl || '',
@@ -2003,7 +2199,7 @@ function openNewPost() {
     SEO_Score: 0,
     translations: {},
   }
-  postBaseline.value = safeSnapshot(editingPost.value)
+  postDirtyCtrl.resetBaseline(editingPost.value)
 }
 
 function editPost(post) {
@@ -2021,7 +2217,7 @@ function editPost(post) {
     FAQ_Items: Array.isArray(post.FAQ_Items) ? post.FAQ_Items.map((x) => ({ ...x })) : [],
     translations: post.translations ? deepClone(post.translations) : {},
   }
-  postBaseline.value = safeSnapshot(editingPost.value)
+  postDirtyCtrl.resetBaseline(editingPost.value)
 }
 
 function autoSlugPost() {
@@ -2160,6 +2356,41 @@ async function removeLead(id) {
 }
 
 // ---------- SETTINGS & CONTACT LINKS ----------
+const showBrandPreview = ref(true)
+const brandPreviewFocus = ref('')
+const brandJumpHighlight = ref('')
+const brandFormColRef = ref(null)
+let brandJumpTimer = null
+const brandSeoTitleLen = computed(() => String(settingsForm.seoTitle || '').trim().length)
+const brandSeoDescLen = computed(() => String(settingsForm.seoDescription || '').trim().length)
+
+function onBrandFieldInteract(e) {
+  const node = e.target?.closest?.('[data-brand-focus]')
+  if (!node) return
+  brandPreviewFocus.value = node.getAttribute('data-brand-focus') || ''
+}
+
+function jumpToBrandField(fieldKey) {
+  if (!fieldKey) return
+  brandPreviewFocus.value = fieldKey
+  brandJumpHighlight.value = ''
+  if (brandJumpTimer) clearTimeout(brandJumpTimer)
+  nextTick(() => {
+    brandJumpHighlight.value = fieldKey
+    const target = brandFormColRef.value?.querySelector(`[data-brand-focus="${CSS.escape(fieldKey)}"]`)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      const focusEl = target.querySelector('input:not([type="file"]):not([type="hidden"]), textarea')
+      if (focusEl && typeof focusEl.focus === 'function') {
+        focusEl.focus({ preventScroll: true })
+      }
+    }
+    brandJumpTimer = setTimeout(() => {
+      if (brandJumpHighlight.value === fieldKey) brandJumpHighlight.value = ''
+    }, 2400)
+  })
+}
+
 const previewMapEmbedUrl = computed(() => resolveGoogleMapEmbedUrl(settingsForm))
 const activeSocialCount = computed(
   () =>
@@ -2988,6 +3219,101 @@ async function submitSettings() {
   grid-template-columns: minmax(0, 1fr) 390px;
   gap: 26px;
   align-items: start;
+}
+
+.brand-settings-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.brand-settings-split.has-preview {
+  grid-template-columns: minmax(0, 1.02fr) minmax(420px, 0.98fr);
+}
+
+.brand-settings-form-col {
+  min-width: 0;
+}
+
+.brand-field-box {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  scroll-margin-top: 86px;
+  transition: box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.field.brand-field-box {
+  margin-bottom: 10px;
+}
+
+.brand-upload-field {
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+}
+
+@keyframes brandFieldJumpPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(184, 142, 92, 0.55);
+  }
+  55% {
+    box-shadow: 0 0 0 8px rgba(184, 142, 92, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 0 2px var(--bronze), 0 8px 22px rgba(184, 142, 92, 0.18);
+  }
+}
+
+.brand-field-box.is-jump-hl {
+  background: rgba(184, 142, 92, 0.11);
+  box-shadow: 0 0 0 2px var(--bronze), 0 8px 22px rgba(184, 142, 92, 0.18);
+  animation: brandFieldJumpPulse 0.65s ease-out;
+}
+
+.brand-field-box.is-jump-hl :deep(input),
+.brand-field-box.is-jump-hl :deep(textarea) {
+  border-color: var(--bronze);
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.field-label-row label {
+  margin-bottom: 0;
+}
+
+.char-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.char-pill.is-ok {
+  background: rgba(28, 98, 57, 0.12);
+  color: #1c6239;
+}
+
+.char-pill.is-warn {
+  background: rgba(200, 135, 37, 0.16);
+  color: #9e6514;
+}
+
+.char-pill.is-muted {
+  background: var(--bg-cream-alt);
+  color: var(--ink-subtle);
+}
+
+@media (max-width: 1279px) {
+  .brand-settings-split.has-preview {
+    grid-template-columns: 1fr;
+  }
 }
 
 .code-textarea {

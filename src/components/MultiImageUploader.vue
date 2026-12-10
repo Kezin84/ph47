@@ -134,7 +134,7 @@
               type="text"
               class="single-alt-input"
               :class="{ 'is-missing-alt': !String(items[0].alt || '').trim() }"
-              placeholder="VD: Không gian phòng khách biệt thự phong cách Quiet Luxury PH_47 DESIGN..."
+              placeholder="VD: Không gian phòng khách biệt thự phong cách Quiet Luxury PH47 DESIGN..."
               @input="updateAlt(0, $event.target.value)"
             />
           </div>

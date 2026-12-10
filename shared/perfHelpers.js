@@ -1,5 +1,5 @@
 /**
- * PH_47 DESIGN — Performance Helpers (Card Thumbnails & Slim List Payloads)
+ * PH47 DESIGN — Performance Helpers (Card Thumbnails & Slim List Payloads)
  * Keeps homepage & listing pages ultra-fast even with hundreds of Projects, Products, and Blog Posts across 6 languages.
  */
 

@@ -31,7 +31,7 @@
                   <input
                     v-model="form.name"
                     type="text"
-                    placeholder="VD: Ảnh Dự án WebP 1600px · PH_47"
+                    placeholder="VD: Ảnh Dự án WebP 1600px · PH47"
                   />
                 </div>
                 <div class="field" style="margin-bottom: 0">
@@ -391,7 +391,7 @@
                       <input
                         v-model="form.wmText"
                         type="text"
-                        placeholder="© PH_47 DESIGN · ph47design.com"
+                        placeholder="© PH47 DESIGN · ph47design.com"
                         :disabled="!form.applyWatermark"
                       />
                     </div>
@@ -488,14 +488,14 @@
                       <span>Tiêu đề tài liệu (Document Title — để trống nếu giữ riêng từng ảnh)</span>
                       <HelpTip v-bind="FORGE_HELP.mTitle" />
                     </label>
-                    <input v-model="form.mTitle" type="text" placeholder="VD: Biệt thự Quiet Luxury PH_47" />
+                    <input v-model="form.mTitle" type="text" placeholder="VD: Biệt thự Quiet Luxury PH47" />
                   </div>
                   <div class="field">
                     <label class="pst-lbl">
                       <span>Tác giả (Author / Creator)</span>
                       <HelpTip v-bind="FORGE_HELP.mAuthor" />
                     </label>
-                    <input v-model="form.mAuthor" type="text" placeholder="PH_47 DESIGN" />
+                    <input v-model="form.mAuthor" type="text" placeholder="PH47 DESIGN" />
                   </div>
                   <div class="field">
                     <label class="pst-lbl">
@@ -535,14 +535,14 @@
                       <span>Người viết mô tả (Description Writer)</span>
                       <HelpTip v-bind="FORGE_HELP.mDescWriter" />
                     </label>
-                    <input v-model="form.mDescWriter" type="text" placeholder="Ban biên tập PH_47" />
+                    <input v-model="form.mDescWriter" type="text" placeholder="Ban biên tập PH47" />
                   </div>
                   <div class="field pst-s2">
                     <label class="pst-lbl">
                       <span>Từ khóa (Keywords — phân cách bằng dấu ; hoặc ,)</span>
                       <HelpTip v-bind="FORGE_HELP.mKeywords" />
                     </label>
-                    <textarea v-model="form.mKeywords" rows="2" placeholder="kiến trúc; nội thất may đo; ph47 design"></textarea>
+                    <textarea v-model="form.mKeywords" rows="2" placeholder="tư vấn thiết kế kiến trúc; thiết kế nhà ở Phú Yên Đắk Lắk; nội thất ph47 design"></textarea>
                   </div>
                 </div>
 
@@ -567,7 +567,7 @@
                       <span>Thông báo bản quyền (Copyright Notice)</span>
                       <HelpTip v-bind="FORGE_HELP.mCopyright" />
                     </label>
-                    <textarea v-model="form.mCopyright" rows="2" placeholder="© 2026 PH_47 DESIGN. All rights reserved."></textarea>
+                    <textarea v-model="form.mCopyright" rows="2" placeholder="© 2026 PH47 DESIGN. All rights reserved."></textarea>
                   </div>
                   <div class="field pst-s2">
                     <label class="pst-lbl">
@@ -585,14 +585,14 @@
                       <span>Nguồn cấp (Credit)</span>
                       <HelpTip v-bind="FORGE_HELP.mCredit" />
                     </label>
-                    <input v-model="form.mCredit" type="text" placeholder="PH_47 DESIGN" />
+                    <input v-model="form.mCredit" type="text" placeholder="PH47 DESIGN" />
                   </div>
                   <div class="field">
                     <label class="pst-lbl">
                       <span>Nguồn ảnh (Source)</span>
                       <HelpTip v-bind="FORGE_HELP.mSource" />
                     </label>
-                    <input v-model="form.mSource" type="text" placeholder="PH_47 Studio" />
+                    <input v-model="form.mSource" type="text" placeholder="PH47 Studio" />
                   </div>
                   <div class="field">
                     <label class="pst-lbl">

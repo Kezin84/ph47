@@ -1,5 +1,5 @@
 /**
- * PH_47 DESIGN — Personal Character & Architectural Living Style Engine
+ * PH47 DESIGN — Personal Character & Architectural Living Style Engine
  * Synthesizes:
  *  1. Cung Phi Bát Quái (Kua 1,2,3,4,6,7,8,9) × Gender (Male / Female)
  *  2. Exact Date of Birth (Day + Month + Year) -> Life Path Number (1–9, 11, 22, 33)

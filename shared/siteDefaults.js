@@ -46,10 +46,10 @@ export const DEFAULT_BLOG_AUTHORS = [
   {
     id: 'author-kts-phuong',
     name: 'KTS. Đ. Phương',
-    role: 'Kiến trúc sư Chủ trì — PH_47 DESIGN',
-    bio: 'Hơn 8 năm kinh nghiệm thiết kế và chủ trì thi công biệt thự, nhà phố và nội thất may đo cao cấp.',
+    role: 'Kiến trúc sư Chủ trì tại PH47 DESIGN',
+    bio: 'Hơn 8 năm kinh nghiệm tư vấn thiết kế và chủ trì thi công kiến trúc, nội thất nhà ở, biệt thự và nhà phố tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.',
     avatar: '',
-    avatarAlt: 'KTS. Đ. Phương — Kiến trúc sư Chủ trì PH_47 DESIGN',
+    avatarAlt: 'KTS. Đ. Phương, Kiến trúc sư Chủ trì PH47 DESIGN',
     profileUrl: '',
     isDefault: true,
   },
@@ -93,13 +93,13 @@ export function resolvePostAuthor(post = {}, settings = {}) {
 
   return {
     id: matched?.id || post?.Author_ID || '',
-    name: matched?.name || post?.Author || settings?.brandName || 'PH_47 DESIGN',
+    name: matched?.name || post?.Author || settings?.brandName || 'PH47 DESIGN',
     role: matched ? matched.role : post?.Author_Role || '',
     bio: matched ? matched.bio : post?.Author_Bio || '',
     avatar: matched ? matched.avatar : post?.Author_Avatar || '',
     avatarAlt: matched
       ? matched.avatarAlt || matched.name
-      : post?.Author_Avatar_Alt || post?.Author || settings?.brandName || 'PH_47 DESIGN',
+      : post?.Author_Avatar_Alt || post?.Author || settings?.brandName || 'PH47 DESIGN',
     profileUrl: matched ? matched.profileUrl : post?.Author_Url || '',
   }
 }
@@ -250,20 +250,20 @@ export function resolveGoogleMapEmbedUrl(settings = {}) {
 }
 
 export const DEFAULT_SITE_SETTINGS = {
-  brandName: 'PH_47 DESIGN',
-  brandShort: 'PH_47',
-  tagline: 'Kiến trúc Đương đại & Nội thất May đo',
-  seoTitle: 'PH_47 DESIGN — Thiết Kế Kiến Trúc, Nội Thất & Sản Phẩm May Đo',
+  brandName: 'PH47 DESIGN',
+  brandShort: 'PH47',
+  tagline: 'Tư vấn thiết kế kiến trúc, nội thất và nhà ở tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc',
+  seoTitle: 'Tư vấn thiết kế kiến trúc, nội thất nhà ở | PH47 DESIGN',
   seoDescription:
-    'PH_47 DESIGN chuyên thiết kế kiến trúc biệt thự, nhà phố, thi công nội thất cao cấp và chế tác sản phẩm nội thất may đo tông màu xám – đà – kem tinh tế.',
+    'PH47 DESIGN chuyên tư vấn thiết kế kiến trúc, nội thất và nhà ở tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc. Tối ưu công năng, thẩm mỹ và chi phí.',
   siteOrigin: '',
   hotline: '0702 777 857',
   hotlineRaw: '0702777857',
   zaloUrl: 'https://zalo.me/0702777857',
   email: 'contact@ph47design.vn',
-  address: '163 Nguyễn Huệ, Tuy Hòa, tỉnh Đắk Lắk (thuộc khu vực TP. Tuy Hòa, tỉnh Phú Yên cũ sau đợt sáp nhập hành chính)',
-  serviceArea: 'Tuy Hòa (Đắk Lắk / Phú Yên cũ), TP.HCM, Đà Nẵng, Hà Nội & các tỉnh thành toàn quốc',
-  workingHours: 'Thứ 2 – Thứ 7: 08:00 – 18:00',
+  address: '163 Nguyễn Huệ, Tuy Hòa, tỉnh Đắk Lắk (khu vực TP. Tuy Hòa, tỉnh Phú Yên cũ)',
+  serviceArea: 'Tuy Hòa, Phú Yên, Đắk Lắk và các tỉnh thành toàn quốc',
+  workingHours: 'Thứ 2 đến Thứ 7: 08:00 đến 18:00',
   mapLink:
     'https://www.google.com/maps/place/PH47+DESIGN/data=!4m2!3m1!1s0x0:0xb2be10f90f90c4e1?sa=X&ved=1t:2428&hl=vi&ictx=111',
   mapEmbedUrl: '',
@@ -282,17 +282,17 @@ export const DEFAULT_SITE_SETTINGS = {
       enabled: true,
     },
   ],
-  heroEyebrow: 'STUDIO KIẾN TRÚC & NỘI THẤT MAY ĐO',
-  heroTitle: 'Kiến tạo không gian sống chuẩn mực, tĩnh tại và trường tồn.',
+  heroEyebrow: 'TƯ VẤN THIẾT KẾ KIẾN TRÚC, NỘI THẤT & NHÀ Ở | PHÚ YÊN, TUY HÒA, ĐẮK LẮK & TOÀN QUỐC',
+  heroTitle: 'Tư vấn thiết kế kiến trúc, nội thất nhà ở tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.',
   heroSubtitle:
-    'Sự giao thoa giữa tỷ lệ kiến trúc mạch lạc, bảng màu xám – đà – kem ấm áp và kỹ nghệ hoàn thiện nội thất may đo đến từng milimet.',
+    'PH47 DESIGN tư vấn thiết kế kiến trúc, nội thất nhà ở và thi công trọn gói chuẩn tỷ lệ, tối ưu thông gió chiếu sáng tự nhiên và kiểm soát chặt dự toán.',
   heroImage: '/images/project-modern-kitchen-living.webp',
-  heroImageAlt: 'Không gian phòng khách bếp hiện đại tông xám kem do PH_47 DESIGN thiết kế',
+  heroImageAlt: 'Không gian phòng khách bếp hiện đại tông xám kem do PH47 DESIGN thiết kế',
   defaultShareImage: '/images/og-default.webp',
-  defaultShareImageAlt: 'PH_47 DESIGN — Kiến trúc Đương đại & Nội thất May đo',
+  defaultShareImageAlt: 'PH47 DESIGN | Tư vấn thiết kế kiến trúc, nội thất và nhà ở',
   logoUrl: '/images/ph47-logo.svg',
   logoLightUrl: '/images/ph47-logo-light.svg',
-  designPricingRange: '100.000 – 200.000 ₫ / m²',
+  designPricingRange: '100.000 đến 200.000 đ / m²',
   pricingConfig: DEFAULT_PRICING_CONFIG,
   pageContent: DEFAULT_PAGE_CONTENT_BY_LANG,
   designPackages: DEFAULT_PRICING_CONFIG.packages,

@@ -1,7 +1,7 @@
 <template>
   <header class="site-header" :class="{ 'is-transparent': isHeroTransparent, 'is-scrolled': isScrolled }">
     <div class="container header-inner">
-      <RouterLink :to="lp('/')" class="header-logo" aria-label="PH_47 DESIGN">
+      <RouterLink :to="lp('/')" class="header-logo" aria-label="PH47 DESIGN">
         <BrandLogo :light="isHeroTransparent || isDarkTheme" :height="logoHeight" />
       </RouterLink>
 

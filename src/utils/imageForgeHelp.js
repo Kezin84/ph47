@@ -100,7 +100,7 @@ export const FORGE_HELP = {
   },
   wmText: {
     title: 'Nội dung chữ Watermark',
-    text: 'Nhập tên thương hiệu, website hoặc thông báo bản quyền (VD: "© PH_47 DESIGN · ph47design.com"). Hệ thống tự thêm bóng mờ nhẹ để chữ rõ trên cả nền sáng và tối.',
+    text: 'Nhập tên thương hiệu, website hoặc thông báo bản quyền (VD: "© PH47 DESIGN · ph47design.com"). Hệ thống tự thêm bóng mờ nhẹ để chữ rõ trên cả nền sáng và tối.',
   },
   wmPosition: {
     title: 'Kéo thả & Căn vị trí Watermark',

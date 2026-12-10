@@ -5,7 +5,7 @@
         <BrandLogo :height="46" />
       </RouterLink>
       <h1>Đăng nhập Quản trị</h1>
-      <p class="login-sub">Khu vực quản lý Dự án, Sản phẩm (Upload WebP) và Blog SEO PH_47 DESIGN.</p>
+      <p class="login-sub">Khu vực quản lý Dự án, Sản phẩm (Upload WebP) và Blog SEO PH47 DESIGN.</p>
 
       <form @submit.prevent="onLogin">
         <div class="field">
@@ -18,13 +18,14 @@
         </div>
 
         <p v-if="errorMsg" class="login-err">{{ errorMsg }}</p>
+        <p v-else-if="notice" class="login-warn">{{ notice }}</p>
 
         <button type="submit" class="btn btn--primary" :disabled="loading" style="width: 100%">
           {{ loading ? 'Đang xác thực...' : 'Đăng nhập Admin' }}
         </button>
       </form>
 
-      <RouterLink to="/" class="back-link">← Quay lại trang chủ PH_47 DESIGN</RouterLink>
+      <RouterLink to="/" class="back-link">← Quay lại trang chủ PH47 DESIGN</RouterLink>
     </div>
   </div>
 </template>
@@ -37,15 +38,21 @@ import { auth } from '../firebase.js'
 import BrandLogo from '../components/BrandLogo.vue'
 import { applyPageHead } from '../composables/useHead.js'
 
+defineProps({
+  notice: { type: String, default: '' },
+})
+
 const emit = defineEmits(['authenticated'])
 const email = ref('')
 const password = ref('')
 const loading = ref(false)
 const errorMsg = ref('')
 
+const LOGIN_TIMEOUT_MS = 15000
+
 onMounted(() => {
   applyPageHead({
-    title: 'Đăng nhập Quản trị — PH_47 DESIGN',
+    title: 'Đăng nhập Quản trị — PH47 DESIGN',
     description: 'Trang đăng nhập quản trị nội bộ.',
     robots: 'noindex, nofollow',
     canonicalPath: '/admin',
@@ -55,12 +62,30 @@ onMounted(() => {
 async function onLogin() {
   loading.value = true
   errorMsg.value = ''
+  let timeoutId = null
   try {
-    await signInWithEmailAndPassword(auth, email.value.trim(), password.value)
+    const timeoutPromise = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => {
+        const err = new Error('auth/timeout')
+        err.code = 'auth/timeout'
+        reject(err)
+      }, LOGIN_TIMEOUT_MS)
+    })
+    await Promise.race([
+      signInWithEmailAndPassword(auth, email.value.trim(), password.value),
+      timeoutPromise,
+    ])
     emit('authenticated')
   } catch (err) {
     const code = err?.code || ''
-    if (code === 'auth/configuration-not-found' || code === 'auth/operation-not-allowed') {
+    if (code === 'auth/timeout') {
+      errorMsg.value =
+        'Kết nối tới máy chủ xác thực bị quá thời gian (15s). Vui lòng kiểm tra mạng hoặc tắt trình chặn quảng cáo rồi thử lại.'
+    } else if (code === 'auth/network-request-failed') {
+      errorMsg.value = 'Lỗi kết nối mạng tới máy chủ Firebase Auth. Vui lòng kiểm tra Internet rồi thử lại.'
+    } else if (code === 'auth/too-many-requests') {
+      errorMsg.value = 'Thử đăng nhập quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.'
+    } else if (code === 'auth/configuration-not-found' || code === 'auth/operation-not-allowed') {
       errorMsg.value =
         'Bạn chưa bật Email/Password trong Firebase Console → Authentication → Sign-in method.'
     } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
@@ -69,6 +94,7 @@ async function onLogin() {
       errorMsg.value = 'Không đăng nhập được: ' + (err?.message || code)
     }
   } finally {
+    if (timeoutId) clearTimeout(timeoutId)
     loading.value = false
   }
 }
@@ -117,6 +143,17 @@ async function onLogin() {
   border-radius: 4px;
   color: #8b2020;
   font-size: 0.82rem;
+}
+
+.login-warn {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #fdf6ea;
+  border: 1px solid #e4c595;
+  border-radius: 4px;
+  color: #7a4b0c;
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 .back-link {

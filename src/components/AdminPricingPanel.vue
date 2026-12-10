@@ -235,7 +235,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Save, Plus } from 'lucide-vue-next'
 import { LANG_LIST, DEFAULT_PRICING_CONFIG } from '../../shared/i18n.js'
 
@@ -256,7 +256,7 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj))
 }
 
-const pc = computed(() => {
+function ensurePricingConfig() {
   if (!props.settings.pricingConfig || typeof props.settings.pricingConfig !== 'object') {
     props.settings.pricingConfig = deepClone(DEFAULT_PRICING_CONFIG)
   }
@@ -267,8 +267,11 @@ const pc = computed(() => {
   if (cfg.estimatorEnabled === undefined) cfg.estimatorEnabled = true
   if (!cfg.unit) cfg.unit = 'm²'
   if (!cfg.currencySuffix) cfg.currencySuffix = '₫'
-  return cfg
-})
+}
+
+watch(() => props.settings.pricingConfig, ensurePricingConfig, { immediate: true })
+
+const pc = computed(() => props.settings.pricingConfig || DEFAULT_PRICING_CONFIG)
 
 function addPackage() {
   const idx = pc.value.packages.length + 1

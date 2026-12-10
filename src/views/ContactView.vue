@@ -166,7 +166,7 @@
           <div v-if="mapEmbedSrc" class="map-frame-wrap">
             <iframe
               :src="mapEmbedSrc"
-              title="PH_47 DESIGN Google Map"
+              title="PH47 DESIGN Google Map"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen
@@ -204,7 +204,7 @@ const pg = computed(() => pageContent.value.contactPage)
 const serviceOptions = computed(() =>
   Array.isArray(pg.value.serviceOptions) && pg.value.serviceOptions.length
     ? pg.value.serviceOptions
-    : ['PH_47 DESIGN'],
+    : ['PH47 DESIGN'],
 )
 
 const form = reactive({

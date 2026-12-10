@@ -40,7 +40,7 @@
           </div>
           <div class="zalo-status-info">
             <div class="zalo-status-top">
-              <strong>{{ botInfo?.display_name || cfg.botDisplayName || 'Bot Zalo PH_47' }}</strong>
+              <strong>{{ botInfo?.display_name || cfg.botDisplayName || 'Bot Zalo PH47' }}</strong>
               <span v-if="botInfo?.account_name" class="zalo-acct">@{{ botInfo.account_name }}</span>
               <span class="badge" :class="serverConfigured ? 'badge--ok' : 'badge--warn'">
                 {{
@@ -161,7 +161,7 @@
         <div>
           <h3>Người nhận &amp; Nhóm Zalo ({{ activeRecipientsCount }}/{{ cfg.recipients.length }} đang bật)</h3>
           <p class="zalo-sub" style="margin-top: 3px">
-            Hỗ trợ gửi đồng thời tới nhiều tài khoản Zalo cá nhân hoặc Nhóm Zalo của đội ngũ tư vấn PH_47.
+            Hỗ trợ gửi đồng thời tới nhiều tài khoản Zalo cá nhân hoặc Nhóm Zalo của đội ngũ tư vấn PH47.
           </p>
         </div>
         <button
@@ -233,7 +233,7 @@
         </div>
         <div class="field" style="margin-bottom: 0">
           <label>Tên gợi nhớ (Admin tự đặt)</label>
-          <input v-model.trim="manualForm.name" placeholder="VD: Nhóm Tư vấn PH_47 / Anh Phương" />
+          <input v-model.trim="manualForm.name" placeholder="VD: Nhóm Tư vấn PH47 / Anh Phương" />
         </div>
         <div class="field" style="margin-bottom: 0">
           <label>Loại trò chuyện</label>
@@ -558,7 +558,7 @@ const liveOrigin = computed(() => {
 })
 
 const previewText = computed(() => {
-  const sample = buildSampleLead(props.settings?.brandName || 'PH_47 DESIGN')
+  const sample = buildSampleLead(props.settings?.brandName || 'PH47 DESIGN')
   return renderZaloLeadMessage(cfg.value, sample, props.settings, liveOrigin.value)
 })
 
@@ -658,7 +658,7 @@ function addManualRecipient() {
   cfg.value.recipients.push({
     id: `zr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
     chatId: id,
-    name: manualForm.name.trim() || (manualForm.chatType === 'GROUP' ? 'Nhóm Zalo PH_47' : 'Người nhận Zalo'),
+    name: manualForm.name.trim() || (manualForm.chatType === 'GROUP' ? 'Nhóm Zalo PH47' : 'Người nhận Zalo'),
     chatType: manualForm.chatType === 'GROUP' ? 'GROUP' : 'PRIVATE',
     enabled: true,
   })

@@ -277,7 +277,7 @@ function buildSitemapXsl() {
       <head>
         <meta charset="UTF-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-        <title>XML Sitemap — PH_47 DESIGN</title>
+        <title>XML Sitemap — PH47 DESIGN</title>
         <style>
           body{margin:0;background:#f4f0e8;color:#1b2027;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55}
           .wrap{max-width:1040px;margin:0 auto;padding:40px 20px 64px}
@@ -298,7 +298,7 @@ function buildSitemapXsl() {
       <body>
         <div class="wrap">
           <div class="head">
-            <h1>XML Sitemap — PH_47 DESIGN</h1>
+            <h1>XML Sitemap — PH47 DESIGN</h1>
             <p>
               <xsl:choose>
                 <xsl:when test="sitemap:sitemapindex">
@@ -400,20 +400,23 @@ function buildLlmsTxt(data, origin, full = false) {
     '',
     '## Thông tin chính thức (Official Entity Profile)',
     `- **Thương hiệu:** ${settings.brandName}`,
+    ...(/ph_?47/i.test(String(settings.brandName || ''))
+      ? ['- **Tên nhận diện / Biến thể thương hiệu (Aliases):** PH47, PH_47 DESIGN, PH_47']
+      : []),
     `- **Website:** ${origin}`,
     `- **Địa chỉ:** ${settings.address}`,
     `- **Khu vực phục vụ:** ${settings.serviceArea}`,
     `- **Hotline / Zalo:** ${settings.hotline} (${settings.zaloUrl || ''})`,
     `- **Email:** ${settings.email}`,
-    `- **Đơn giá thiết kế kiến trúc – nội thất:** ${settings.designPricingRange || '100.000 – 200.000 ₫ / m²'}`,
+    `- **Đơn giá thiết kế kiến trúc, nội thất:** ${settings.designPricingRange || '100.000 đến 200.000 đ / m²'}`,
     ...(settings.mapLink ? [`- **Bản đồ Google Maps:** ${settings.mapLink}`] : []),
     ...getActiveSocialLinks(settings).map((s) => `- **${s.label || s.platform}:** ${s.url}`),
     '',
     '## Trang cốt lõi (Core Pages)',
     `- [Trang chủ](${origin}/): ${settings.tagline}`,
-    `- [Dự án Kiến trúc & Nội thất](${origin}/du-an): Bộ sưu tập công trình biệt thự, nhà phố, căn hộ và văn phòng.`,
-    `- [Sản phẩm Nội thất May đo](${origin}/san-pham): Bàn giám đốc, đảo bếp đá nung kết, tủ âm tường và vách ốp kiến trúc.`,
-    `- [Blog & Cẩm nang Kiến trúc](${origin}/blog): Kiến thức chuyên sâu phối màu xám – đà – kem, thiết kế biệt thự và văn phòng.`,
+    `- [Dự án Kiến trúc & Nhà ở](${origin}/du-an): Bộ sưu tập công trình nhà ở, biệt thự, nhà phố và nội thất tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.`,
+    `- [Sản phẩm Nội thất & Kiến trúc](${origin}/san-pham): Bàn giám đốc, đảo bếp đá nung kết, tủ âm tường và vách ốp kiến trúc nhà ở.`,
+    `- [Blog & Cẩm nang Tư vấn Thiết kế Nhà ở](${origin}/blog): Kiến thức tư vấn thiết kế kiến trúc, nội thất, nhà ở tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.`,
     `- [Giới thiệu](${origin}/gioi-thieu): Hồ sơ năng lực và triết lý thiết kế ${settings.brandName}.`,
     `- [Xem Hướng Nhà & Phong Thủy Kiến Trúc](${origin}/phong-thuy): Công cụ xem hướng nhà Bát Trạch cho 1 gia chủ hoặc cặp đôi vợ chồng, phân tích tính cách, gợi ý màu vật liệu nội thất hợp mệnh và kiểm tra tuổi làm nhà.`,
     ...FENG_SHUI_PURPOSES.map(
@@ -427,7 +430,7 @@ function buildLlmsTxt(data, origin, full = false) {
       (p) => `- [${p.title}](${origin}/du-an/${p.slug}): ${p.summary} (${p.area || ''} · ${p.style || ''})`,
     ),
     '',
-    '## Sản phẩm Nội thất May đo (Featured Products)',
+    '## Sản phẩm Nội thất & Kiến trúc (Featured Products)',
     ...products.map(
       (p) =>
         `- [${p.name}](${origin}/san-pham/${p.slug}): ${formatPriceVnd(p.price, p.priceText)} — ${p.summary}`,
@@ -577,7 +580,7 @@ function resolveRouteSeo(pathname, data, origin) {
     const cat = blogCategories.find((c) => c.Slug === cSlug)
     if (cat) {
       const catPosts = blogPosts.filter((p) => p.Category_Slug === cSlug)
-      const title = `${cat.Name} — ${tUi(lang, 'navBlog')} ${settings.brandName}`
+      const title = `${cat.Name} | ${tUi(lang, 'navBlog')} ${settings.brandName}`
       const catBasePath = `/blog/danh-muc/${cat.Slug}`
       return {
         ...common,
@@ -686,7 +689,7 @@ function resolveRouteSeo(pathname, data, origin) {
       ? projectCategories.find((c) => c.slug === decodeURIComponent(cSlug))
       : null
     const list = cat ? projects.filter((p) => p.categorySlug === cat.slug) : projects
-    const title = cat ? `${pickLocalized(cat, 'name', lang)} — ${settings.brandName}` : pg.projectsPage.seoTitle || pg.projectsPage.title
+    const title = cat ? `${pickLocalized(cat, 'name', lang)} | ${settings.brandName}` : pg.projectsPage.seoTitle || pg.projectsPage.title
     const description = cat ? pickLocalized(cat, 'description', lang) : pg.projectsPage.seoDescription || pg.projectsPage.subtitle
     const urlPath = cat ? `/du-an/danh-muc/${cat.slug}` : '/du-an'
     return {
@@ -762,7 +765,7 @@ function resolveRouteSeo(pathname, data, origin) {
       ? productCategories.find((c) => c.slug === decodeURIComponent(cSlug))
       : null
     const list = cat ? products.filter((p) => p.categorySlug === cat.slug) : products
-    const title = cat ? `${pickLocalized(cat, 'name', lang)} — ${settings.brandName}` : pg.productsPage.seoTitle || pg.productsPage.title
+    const title = cat ? `${pickLocalized(cat, 'name', lang)} | ${settings.brandName}` : pg.productsPage.seoTitle || pg.productsPage.title
     const description = cat ? pickLocalized(cat, 'description', lang) : pg.productsPage.seoDescription || pg.productsPage.subtitle
     const urlPath = cat ? `/san-pham/danh-muc/${cat.slug}` : '/san-pham'
     return {
@@ -889,7 +892,7 @@ function resolveRouteSeo(pathname, data, origin) {
       ? pg.contactPage.seoTitle || pg.contactPage.title
       : lang === DEFAULT_LANG
         ? settings.seoTitle
-        : `${settings.brandName} — ${pg.home.heroTitle}`
+        : `${settings.brandName} | ${pg.home.heroTitle}`
   const description = isAbout
     ? pg.about.subtitle
     : isContact
@@ -904,7 +907,7 @@ function resolveRouteSeo(pathname, data, origin) {
     ? `<div class="seo-ssr-shell is-home">
     <section class="seo-ssr-hero">
       <div class="seo-ssr-hero-inner">
-        <div class="seo-ssr-eyebrow">${escapeHtml(pg.home.heroEyebrow || 'PH_47 DESIGN')}</div>
+        <div class="seo-ssr-eyebrow">${escapeHtml(pg.home.heroEyebrow || 'PH47 DESIGN')}</div>
         <h1>${escapeHtml(pg.home.heroTitle)}</h1>
         <p>${escapeHtml(pg.home.heroSubtitle || description)}</p>
       </div>
@@ -1352,8 +1355,25 @@ export default {
       return handleMediaRequest(request, env, ctx, mediaMatch[1])
     }
 
+    // Skip 7 Firebase RTDB reads on /admin and /login (HTML shell is noindex & client-hydrated after auth)
+    const isAdminOrLogin =
+      lowerCleanPath === '/admin' ||
+      lowerCleanPath.startsWith('/admin/') ||
+      lowerCleanPath === '/login' ||
+      lowerCleanPath.startsWith('/login/')
+
     // Load live CMS data from Firebase RTDB (with automatic seed fallback)
-    const data = await loadSiteData(env)
+    const data = isAdminOrLogin
+      ? {
+          settings: DEFAULT_SITE_SETTINGS,
+          projectCategories: [],
+          projects: [],
+          productCategories: [],
+          products: [],
+          blogCategories: [],
+          blogPosts: [],
+        }
+      : await loadSiteData(env)
     const origin = getOrigin(request, env, data.settings)
 
     // 3. Technical SEO & GEO endpoints (normalized for trailing slash & uppercase variants)

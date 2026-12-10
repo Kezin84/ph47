@@ -1,5 +1,5 @@
 /**
- * PH_47 DESIGN — Architectural Feng Shui Purpose Silo (Hub & Spoke SEO Architecture)
+ * PH47 DESIGN — Architectural Feng Shui Purpose Silo (Hub & Spoke SEO Architecture)
  * 4 Indexable URLs (x6 Languages = 24 localized pages, zero duplicate content):
  *  - Hub:      /phong-thuy                       (Default hub — pre-selects 'build' seamlessly)
  *  - Spoke 1:  /phong-thuy/xay-nha-moi           (Build New / Buy Home — strict Tam Tai / Kim Lâu / Hoang Ốc)
@@ -68,20 +68,20 @@ export const FENG_SHUI_PURPOSES = [
       de: 'Prüfen Sie Grundstücks- und Eingangsausrichtung, Raumzonierung und das ideale Baujahr vor Baustart.',
     },
     seoTitle: {
-      vi: 'Xem Tuổi & Hướng Xây Nhà Mới (Tam Tai · Kim Lâu · Hoang Ốc) | PH_47 DESIGN',
-      en: 'New Build Feng Shui Orientation & Construction Year Check | PH_47 DESIGN',
-      zh: '新建住宅风水朝向与动土吉年测算 | PH_47 DESIGN',
-      ko: '신축 주택 풍수 방향 및 착공 길년 진단 | PH_47 DESIGN',
-      ja: '新築住宅の建築風水・玄関方位と着工吉年診断 | PH_47 DESIGN',
-      de: 'Neubau Feng Shui: Ausrichtung & Baujahr prüfen | PH_47 DESIGN',
+      vi: 'Xem Tuổi & Hướng Xây Nhà Mới (Tam Tai · Kim Lâu · Hoang Ốc) | PH47 DESIGN',
+      en: 'New Build Feng Shui Orientation & Construction Year Check | PH47 DESIGN',
+      zh: '新建住宅风水朝向与动土吉年测算 | PH47 DESIGN',
+      ko: '신축 주택 풍수 방향 및 착공 길년 진단 | PH47 DESIGN',
+      ja: '新築住宅の建築風水・玄関方位と着工吉年診断 | PH47 DESIGN',
+      de: 'Neubau Feng Shui: Ausrichtung & Baujahr prüfen | PH47 DESIGN',
     },
     seoDescription: {
-      vi: 'Công cụ xem hướng xây nhà mới, chọn tuổi động thổ chuẩn Bát Trạch Minh Cảnh cho 1 người hoặc cặp đôi — gợi ý bố trí cửa, bếp, phòng ngủ và bảng vật liệu kiến trúc PH_47 DESIGN.',
-      en: 'Interactive new-build Feng Shui tool: calculate Kua directions, couple compatibility, and auspicious construction years with PH_47 DESIGN architectural guidance.',
-      zh: 'PH_47 DESIGN 新建住宅风水测算工具：支持单人与夫妻合测大门朝向、动土吉年与空间布局。',
-      ko: 'PH_47 DESIGN 신축 풍수 진단: 단독·부부 기준 길방, 건축 길년 및 공간 배치 가이드 제공.',
-      ja: 'PH_47 DESIGN 新築建築風水ツール：個人・夫婦の吉方位、着工吉年、間取り指針を即時診断。',
-      de: 'Interaktives Neubau-Feng-Shui von PH_47 DESIGN: Himmelsrichtungen, Baujahr und Raumkonzept für Einzelpersonen & Paare.',
+      vi: 'Công cụ xem hướng xây nhà mới, chọn tuổi động thổ chuẩn Bát Trạch Minh Cảnh cho 1 người hoặc cặp đôi — gợi ý bố trí cửa, bếp, phòng ngủ và bảng vật liệu kiến trúc PH47 DESIGN.',
+      en: 'Interactive new-build Feng Shui tool: calculate Kua directions, couple compatibility, and auspicious construction years with PH47 DESIGN architectural guidance.',
+      zh: 'PH47 DESIGN 新建住宅风水测算工具：支持单人与夫妻合测大门朝向、动土吉年与空间布局。',
+      ko: 'PH47 DESIGN 신축 풍수 진단: 단독·부부 기준 길방, 건축 길년 및 공간 배치 가이드 제공.',
+      ja: 'PH47 DESIGN 新築建築風水ツール：個人・夫婦の吉方位、着工吉年、間取り指針を即時診断。',
+      de: 'Interaktives Neubau-Feng-Shui von PH47 DESIGN: Himmelsrichtungen, Baujahr und Raumkonzept für Einzelpersonen & Paare.',
     },
     faqs: {
       vi: [
@@ -188,17 +188,17 @@ export const FENG_SHUI_PURPOSES = [
       de: 'Prüfen Sie Sanierungs-Timing und lösen Sie bestehende Grundriss- oder Ausrichtungsschwächen architektonisch.',
     },
     seoTitle: {
-      vi: 'Xem Tuổi Sửa Nhà & Cải Tạo Nhà Cũ Chuẩn Phong Thủy | PH_47 DESIGN',
-      en: 'Home Renovation Feng Shui & Remodeling Timing Check | PH_47 DESIGN',
-      zh: '旧房翻新改造风水与择年测算 | PH_47 DESIGN',
-      ko: '주택 리모델링·집 수리 풍수 및 길년 진단 | PH_47 DESIGN',
-      ja: 'リフォーム・リノベーション風水と改修時期診断 | PH_47 DESIGN',
-      de: 'Hausumbau & Sanierung Feng Shui Check | PH_47 DESIGN',
+      vi: 'Xem Tuổi Sửa Nhà & Cải Tạo Nhà Cũ Chuẩn Phong Thủy | PH47 DESIGN',
+      en: 'Home Renovation Feng Shui & Remodeling Timing Check | PH47 DESIGN',
+      zh: '旧房翻新改造风水与择年测算 | PH47 DESIGN',
+      ko: '주택 리모델링·집 수리 풍수 및 길년 진단 | PH47 DESIGN',
+      ja: 'リフォーム・リノベーション風水と改修時期診断 | PH47 DESIGN',
+      de: 'Hausumbau & Sanierung Feng Shui Check | PH47 DESIGN',
     },
     seoDescription: {
-      vi: 'Xem tuổi sửa nhà có phạm Tam Tai, Kim Lâu, Hoang Ốc không và nhận giải pháp cải tạo mặt bằng, đổi bếp, mở giếng trời, hóa giải hướng nhà cũ từ KTS PH_47 DESIGN.',
+      vi: 'Xem tuổi sửa nhà có phạm Tam Tai, Kim Lâu, Hoang Ốc không và nhận giải pháp cải tạo mặt bằng, đổi bếp, mở giếng trời, hóa giải hướng nhà cũ từ KTS PH47 DESIGN.',
       en: 'Check if your renovation year requires age precautions and discover practical architectural remodeling cures for existing houses and apartments.',
-      zh: '测算旧房翻新是否适合当年动工，获取 PH_47 DESIGN 针对门厅、厨房与卧室的建筑改造化解建议。',
+      zh: '测算旧房翻新是否适合当年动工，获取 PH47 DESIGN 针对门厅、厨房与卧室的建筑改造化解建议。',
       ko: '집 수리·리모델링 시 나이 길흉을 확인하고 기존 주택에 맞춘 실용적인 건축 보완 솔루션을 확인하세요.',
       ja: '大規模リフォームの時期確認と、既存住宅の玄関・キッチン・寝室を整える建築風水アドバイス。',
       de: 'Prüfen Sie Timing & konkrete bauliche Lösungen für Umbau, Grundriss-Neugestaltung und Raumharmonie.',
@@ -211,7 +211,7 @@ export const FENG_SHUI_PURPOSES = [
         },
         {
           q: 'Nhà cũ hướng xấu không đập đi xây lại được thì cải tạo thế nào cho vượng khí?',
-          a: 'Kiến trúc sư PH_47 thường xử lý cực hiệu quả bằng 4 bước: (1) Thiết kế sảnh đệm + vách lam gỗ/kính sọc bẻ luồng khí từ cửa vào hướng tốt; (2) Chỉnh lại trục bếp về thế "Tọa hung hướng cát"; (3) Bổ sung giếng trời/cửa phụ lấy sáng tự nhiên; (4) Dùng bảng màu vật liệu trung hòa Ngũ Hành.',
+          a: 'Kiến trúc sư PH47 thường xử lý cực hiệu quả bằng 4 bước: (1) Thiết kế sảnh đệm + vách lam gỗ/kính sọc bẻ luồng khí từ cửa vào hướng tốt; (2) Chỉnh lại trục bếp về thế "Tọa hung hướng cát"; (3) Bổ sung giếng trời/cửa phụ lấy sáng tự nhiên; (4) Dùng bảng màu vật liệu trung hòa Ngũ Hành.',
         },
         {
           q: 'Cải tạo lại bếp và nhà vệ sinh khi sửa nhà cần tránh điều gì nhất?',
@@ -276,7 +276,7 @@ export const FENG_SHUI_PURPOSES = [
       de: 'Interior',
     },
     shortDesc: {
-      vi: 'Đóng đồ may đo, thay bếp, sơn sửa không động kết cấu — không cần kiêng nặng Kim Lâu/Hoang Ốc',
+      vi: 'Thiết kế thi công nội thất, thay bếp, sơn sửa không động kết cấu nên không cần kiêng nặng Kim Lâu, Hoang Ốc',
       en: 'Bespoke furniture, cabinetry & finishes without structural work — relaxed timing, high interior impact',
       zh: '不拆主体结构的全屋定制与软装升级 — 无需严忌动土年，聚焦色彩材质与布局',
       ko: '구조 변경 없는 인테리어·맞춤 가구 — 건축 흉년 부담 없이 색감·자재·배치 최적화',
@@ -300,7 +300,7 @@ export const FENG_SHUI_PURPOSES = [
       de: 'Interior-Feng-Shui: Möbel-Ausrichtung, Licht & Materialien',
     },
     subtitle: {
-      vi: 'Dành riêng cho khách nhận bàn giao căn hộ, làm nội thất may đo hoặc làm mới nhà đang ở: tập trung hóa giải không đập phá, xoay bếp – đầu giường, chọn màu vật liệu & ánh sáng 3000K.',
+      vi: 'Dành riêng cho khách nhận bàn giao căn hộ, thiết kế thi công nội thất nhà ở hoặc làm mới nhà đang ở: tập trung hóa giải không đập phá, xoay bếp, đầu giường, chọn màu vật liệu và ánh sáng 3000K.',
       en: 'Tailored for condo handovers, bespoke cabinetry, and non-structural refreshes: non-invasive directional cures, bed & kitchen tuning, curated materials, and warm 3000K lighting.',
       zh: '专为精装交付公寓、全屋定制与轻改造业主打造：聚焦无损化解、床头与厨电朝向、材质配色与暖光氛围。',
       ko: '아파트 입주 인테리어와 맞춤 가구 고객을 위해 구조 변경 없는 보완법, 침대·주방 배치, 마감재 컬러를 제안합니다.',
@@ -308,17 +308,17 @@ export const FENG_SHUI_PURPOSES = [
       de: 'Speziell für Wohnungsübernahmen & Interior-Design: Ausrichtung von Bett & Küche, Raumteiler, Materialien und Licht ohne Umbau.',
     },
     seoTitle: {
-      vi: 'Phong Thủy Nội Thất, Màu Sắc & Bố Trí Phòng Hợp Mệnh | PH_47 DESIGN',
-      en: 'Interior Feng Shui, Bespoke Finishes & Room Layout | PH_47 DESIGN',
-      zh: '室内风水配色、定制材质与房间布局指南 | PH_47 DESIGN',
-      ko: '인테리어 풍수, 공간 배치 및 맞춤 마감재 컬러 | PH_47 DESIGN',
-      ja: 'インテリア風水・素材カラーと家具レイアウト診断 | PH_47 DESIGN',
-      de: 'Interior Feng Shui: Raumkonzept & Materialpalette | PH_47 DESIGN',
+      vi: 'Phong Thủy Nội Thất, Màu Sắc & Bố Trí Phòng Hợp Mệnh | PH47 DESIGN',
+      en: 'Interior Feng Shui, Bespoke Finishes & Room Layout | PH47 DESIGN',
+      zh: '室内风水配色、定制材质与房间布局指南 | PH47 DESIGN',
+      ko: '인테리어 풍수, 공간 배치 및 맞춤 마감재 컬러 | PH47 DESIGN',
+      ja: 'インテリア風水・素材カラーと家具レイアウト診断 | PH47 DESIGN',
+      de: 'Interior Feng Shui: Raumkonzept & Materialpalette | PH47 DESIGN',
     },
     seoDescription: {
-      vi: 'Làm nội thất / sửa nhẹ có cần xem Kim Lâu Hoang Ốc không? Tra cứu hướng đặt đầu giường, bếp, bàn làm việc, vách lam hóa giải hướng và bảng vật liệu nội thất hợp mệnh tại PH_47 DESIGN.',
-      en: 'Non-structural interior Feng Shui guide: bedhead, stove, desk alignment, bespoke screens, and Five-Element material palettes curated by PH_47 DESIGN.',
-      zh: '全屋定制与轻改造需要看动土忌年吗？立即获取 PH_47 DESIGN 专属室内布局与材质配色建议。',
+      vi: 'Làm nội thất / sửa nhẹ có cần xem Kim Lâu Hoang Ốc không? Tra cứu hướng đặt đầu giường, bếp, bàn làm việc, vách lam hóa giải hướng và bảng vật liệu nội thất hợp mệnh tại PH47 DESIGN.',
+      en: 'Non-structural interior Feng Shui guide: bedhead, stove, desk alignment, bespoke screens, and Five-Element material palettes curated by PH47 DESIGN.',
+      zh: '全屋定制与轻改造需要看动土忌年吗？立即获取 PH47 DESIGN 专属室内布局与材质配色建议。',
       ko: '구조 변경 없는 인테리어 시 길년 기준과 침실·주방·서재 배치 및 맞춤 마감재 가이드를 확인하세요.',
       ja: '内装・オーダー家具で着工吉年は必要？ベッド・キッチン配置と本命に合う素材カラーを即時診断。',
       de: 'Interior-Feng-Shui ohne Umbau: Bett-, Küchen- und Arbeitsplatz-Ausrichtung sowie harmonische Materialpaletten.',
@@ -327,7 +327,7 @@ export const FENG_SHUI_PURPOSES = [
       vi: [
         {
           q: 'Làm nội thất hoặc sửa nhẹ nhà đang ở có cần kiêng Tam Tai, Kim Lâu, Hoang Ốc không?',
-          a: 'KHÔNG cần quá nặng nề như khi động thổ xây mới. Vì làm nội thất may đo, thay tủ bếp, sơn tường, lát sàn hay lắp vách trang trí không tác động vào móng và kết cấu mái, bạn hoàn toàn có thể làm ngay trong năm nay — chỉ cần chọn ngày giờ đẹp khởi công nhẹ / nhập trạch là trọn vẹn.',
+          a: 'KHÔNG cần quá nặng nề như khi động thổ xây mới. Vì thiết kế thi công nội thất nhà ở, thay tủ bếp, sơn tường, lát sàn hay lắp vách trang trí không tác động vào móng và kết cấu mái, bạn hoàn toàn có thể làm ngay trong năm nay, chỉ cần chọn ngày giờ đẹp khởi công nhẹ hoặc nhập trạch là trọn vẹn.',
         },
         {
           q: 'Căn hộ chung cư đã bàn giao sẵn cửa và ban công phạm hướng xấu thì hóa giải bằng nội thất thế nào?',

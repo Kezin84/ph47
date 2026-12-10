@@ -105,7 +105,7 @@ export function applyPageHead({
   const resolvedImage = normalizeImageUrl(image || settings?.defaultShareImage || '/images/og-default.webp', origin)
 
   document.documentElement.setAttribute('lang', langMeta.htmlLang)
-  document.title = title || settings?.seoTitle || 'PH_47 DESIGN'
+  document.title = title || settings?.seoTitle || 'PH47 DESIGN'
   setMeta('meta[name="description"]', 'name', 'description', description || settings?.seoDescription || '')
   setMeta('meta[name="robots"]', 'name', 'robots', robots)
   setCanonical(resolvedCanonical)

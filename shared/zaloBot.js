@@ -1,5 +1,5 @@
 /**
- * PH_47 DESIGN — Zalo Bot Platform (bot-api.zaloplatforms.com) Shared Helpers
+ * PH47 DESIGN — Zalo Bot Platform (bot-api.zaloplatforms.com) Shared Helpers
  * Pure standard Fetch / JS — shared cleanly across Cloudflare Worker, Vite Dev Server, and Admin UI.
  * SECURITY: Bot Token is NEVER stored in public settings or client bundle; always supplied server-side.
  */
@@ -17,7 +17,7 @@ export const ZALO_BOT_VARIABLES = [
   { key: '{{message}}', label: 'Ghi chú khách hàng', sample: 'Cần tư vấn mặt bằng phong thủy hướng Đông Nam, phong cách Quiet Luxury tông kem gỗ ấm.' },
   { key: '{{source}}', label: 'Nguồn trang đăng ký', sample: '/phong-thuy' },
   { key: '{{time}}', label: 'Thời gian (VN)', sample: '22:45 · 09/12/2026' },
-  { key: '{{brand}}', label: 'Tên thương hiệu', sample: 'PH_47 DESIGN' },
+  { key: '{{brand}}', label: 'Tên thương hiệu', sample: 'PH47 DESIGN' },
   { key: '{{leadId}}', label: 'Mã yêu cầu', sample: 'lead-m9x4k2' },
 ]
 
@@ -150,7 +150,7 @@ export function formatVietnamTime(ts = Date.now()) {
   return `${hh}:${mm} · ${dd}/${mo}/${yyyy}`
 }
 
-export function buildSampleLead(brandName = 'PH_47 DESIGN') {
+export function buildSampleLead(brandName = 'PH47 DESIGN') {
   return {
     id: 'lead-demo01',
     name: 'Nguyễn Minh Quân',
@@ -176,7 +176,7 @@ export function renderZaloLeadMessage(configInput, lead = {}, settings = {}, ori
       : rawSource
 
   const values = {
-    brand: String(settings?.brandName || 'PH_47 DESIGN').trim(),
+    brand: String(settings?.brandName || 'PH47 DESIGN').trim(),
     name: String(lead.name || '').trim(),
     phone: String(lead.phone || '').trim(),
     email: String(lead.email || '').trim(),

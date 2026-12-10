@@ -106,7 +106,7 @@
                 <label>Chức danh chuyên môn</label>
                 <input
                   v-model.trim="draft.role"
-                  placeholder="VD: Kiến trúc sư Chủ trì — PH_47 DESIGN"
+                  placeholder="VD: Kiến trúc sư Chủ trì — PH47 DESIGN"
                 />
               </div>
             </div>
@@ -116,7 +116,7 @@
               <textarea
                 v-model.trim="draft.bio"
                 rows="3"
-                placeholder="VD: Hơn 8 năm kinh nghiệm thiết kế và chủ trì thi công biệt thự, nhà phố và nội thất may đo cao cấp..."
+                placeholder="VD: Hơn 8 năm kinh nghiệm tư vấn thiết kế kiến trúc, nội thất và nhà ở tại Phú Yên, Đắk Lắk và toàn quốc..."
               ></textarea>
             </div>
 
@@ -133,7 +133,7 @@
               :multiple="false"
               label="Ảnh đại diện Tác giả (WebP · Điền Alt SEO)"
               folder="authors"
-              :default-alt-prefix="draft.name ? `${draft.name} — ${draft.role || 'PH_47 DESIGN'}` : 'Tác giả PH_47 DESIGN'"
+              :default-alt-prefix="draft.name ? `${draft.name} — ${draft.role || 'PH47 DESIGN'}` : 'Tác giả PH47 DESIGN'"
               replace-label="Thay ảnh tác giả"
               @update:model-value="onDraftAvatarUpdate"
             />
@@ -218,7 +218,7 @@ function openCreate() {
   draft.value = {
     id: '',
     name: '',
-    role: 'Kiến trúc sư — PH_47 DESIGN',
+    role: 'Kiến trúc sư — PH47 DESIGN',
     bio: '',
     avatar: '',
     avatarAlt: '',

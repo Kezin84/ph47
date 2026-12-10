@@ -168,7 +168,7 @@
             :multiple="false"
             label="Ảnh nền Hero Trang Chủ (Dùng chung 6 ngôn ngữ · tự nén WebP)"
             folder="hero"
-            default-alt-prefix="PH_47 DESIGN Kiến trúc & Nội thất"
+            default-alt-prefix="PH47 DESIGN Kiến trúc & Nội thất"
             :default-image="DEFAULT_HERO_IMAGE"
             replace-label="Thay thế ảnh nền Hero"
             @update:model-value="onHeroImgUpdate"
@@ -405,7 +405,7 @@
             :multiple="false"
             label="Ảnh đại diện Studio (Dùng chung 6 ngôn ngữ · tự nén WebP)"
             folder="about"
-            default-alt-prefix="PH_47 DESIGN Studio"
+            default-alt-prefix="PH47 DESIGN Studio"
             replace-label="Thay thế ảnh Studio"
             @update:model-value="onAboutImgUpdate"
           />
@@ -426,7 +426,7 @@
             :key="`about-story-${editLang}`"
             v-model="curAbout.storyHtml"
             folder="about"
-            :default-alt="curAbout.storyTitle || 'PH_47 DESIGN Studio'"
+            :default-alt="curAbout.storyTitle || 'PH47 DESIGN Studio'"
             placeholder="Nhập câu chuyện thương hiệu và triết lý thiết kế..."
             :min-height="160"
             :code-rows="6"
@@ -556,13 +556,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, defineAsyncComponent } from 'vue'
 import { Save, RotateCcw, Eye, EyeOff } from 'lucide-vue-next'
 import MultiImageUploader from './MultiImageUploader.vue'
-import AdminPageLivePreview from './AdminPageLivePreview.vue'
-import AdminPricingPanel from './AdminPricingPanel.vue'
-import AdminThemePanel from './AdminThemePanel.vue'
 import AdminHtmlEditor from './AdminHtmlEditor.vue'
+
+const AdminPageLivePreview = defineAsyncComponent(() => import('./AdminPageLivePreview.vue'))
+const AdminPricingPanel = defineAsyncComponent(() => import('./AdminPricingPanel.vue'))
+const AdminThemePanel = defineAsyncComponent(() => import('./AdminThemePanel.vue'))
 import {
   LANG_LIST,
   DEFAULT_HOME_SECTION_ORDER,
@@ -584,7 +585,8 @@ defineEmits(['save'])
 
 const editLang = ref('vi')
 const activePage = ref('home')
-const showPreview = ref(true)
+// Default off so /admin opens instantly without booting a second full Vue + Three.js app in an iframe
+const showPreview = ref(false)
 const previewRef = ref(null)
 
 function onEditorInteract(e) {
@@ -613,7 +615,7 @@ const HOME_SECTION_LABELS = {
   showcase: '2.5. Dải Showcase Chuyển động',
   manifesto: '3. Triết lý Không gian (Typewriter)',
   projects: '4. Công trình Tiêu biểu',
-  products: '5. Sản phẩm May đo',
+  products: '5. Sản phẩm Nội thất',
   process: '6. Quy trình Thiết kế (Nền tối)',
   pricing: '7. Bảng giá & Khái toán m²',
   blog: '8. Bài viết Blog mới nhất',
@@ -626,6 +628,14 @@ const activePageLabel = computed(
 
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj))
+}
+
+function arraysEqual(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false
+  }
+  return true
 }
 
 function ensurePageObj(langCode, pageKey) {
@@ -646,7 +656,10 @@ function ensurePageObj(langCode, pageKey) {
   }
   const target = props.settings.pageContent[langCode][pageKey]
   if (pageKey === 'home' && langCode === 'vi') {
-    target.sectionOrder = normalizeHomeSectionOrder(target.sectionOrder)
+    const normalizedOrder = normalizeHomeSectionOrder(target.sectionOrder)
+    if (!arraysEqual(target.sectionOrder, normalizedOrder)) {
+      target.sectionOrder = normalizedOrder
+    }
     if (!target.visible || typeof target.visible !== 'object') {
       target.visible = deepClone(DEFAULT_PAGE_CONTENT_BY_LANG.vi.home.visible)
     } else if (target.visible.showcase === undefined) {
@@ -656,15 +669,37 @@ function ensurePageObj(langCode, pageKey) {
   return target
 }
 
-const viHome = computed(() => ensurePageObj('vi', 'home'))
-const curHome = computed(() => ensurePageObj(editLang.value, 'home'))
-const viAbout = computed(() => ensurePageObj('vi', 'about'))
-const curAbout = computed(() => ensurePageObj(editLang.value, 'about'))
+function getPageObjReadonly(langCode, pageKey) {
+  return (
+    props.settings.pageContent?.[langCode]?.[pageKey] ||
+    DEFAULT_PAGE_CONTENT_BY_LANG[langCode]?.[pageKey] ||
+    DEFAULT_PAGE_CONTENT_BY_LANG.vi[pageKey]
+  )
+}
+
+watch(
+  () => [props.settings.pageContent, editLang.value, activePage.value],
+  () => {
+    ensurePageObj('vi', 'home')
+    ensurePageObj('vi', 'about')
+    ensurePageObj(editLang.value, 'home')
+    ensurePageObj(editLang.value, 'about')
+    if (['projectsPage', 'productsPage', 'blogPage', 'contactPage', 'fengShuiPage'].includes(activePage.value)) {
+      ensurePageObj(editLang.value, activePage.value)
+    }
+  },
+  { immediate: true },
+)
+
+const viHome = computed(() => getPageObjReadonly('vi', 'home'))
+const curHome = computed(() => getPageObjReadonly(editLang.value, 'home'))
+const viAbout = computed(() => getPageObjReadonly('vi', 'about'))
+const curAbout = computed(() => getPageObjReadonly(editLang.value, 'about'))
 const curSimplePage = computed(() => {
-  const key = ['projectsPage', 'productsPage', 'blogPage', 'contactPage'].includes(activePage.value)
+  const key = ['projectsPage', 'productsPage', 'blogPage', 'contactPage', 'fengShuiPage'].includes(activePage.value)
     ? activePage.value
     : 'projectsPage'
-  return ensurePageObj(editLang.value, key)
+  return getPageObjReadonly(editLang.value, key)
 })
 
 function moveSection(idx, delta) {
