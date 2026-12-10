@@ -24,15 +24,6 @@
         </button>
       </form>
 
-      <details class="setup-tip">
-        <summary>Lần đầu thiết lập tài khoản Admin trên Firebase?</summary>
-        <ol>
-          <li>Mở <strong>Firebase Console → Project ph47-a39c8 → Authentication → Sign-in method</strong> và bật <strong>Email/Password</strong>.</li>
-          <li>Vào tab <strong>Users → Add user</strong> để tạo 1 tài khoản Email + Mật khẩu quản trị duy nhất.</li>
-          <li>Dán nội dung file <code>database.rules.json</code> vào <strong>Realtime Database → Rules</strong> rồi bấm Publish.</li>
-        </ol>
-      </details>
-
       <RouterLink to="/" class="back-link">← Quay lại trang chủ PH_47 DESIGN</RouterLink>
     </div>
   </div>
@@ -126,29 +117,6 @@ async function onLogin() {
   border-radius: 4px;
   color: #8b2020;
   font-size: 0.82rem;
-}
-
-.setup-tip {
-  margin-top: 22px;
-  padding: 12px 14px;
-  background: var(--bg-cream-alt);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-}
-
-.setup-tip summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--navy);
-}
-
-.setup-tip ol {
-  margin: 10px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 6px;
 }
 
 .back-link {

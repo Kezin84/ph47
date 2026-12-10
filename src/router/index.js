@@ -8,6 +8,7 @@ import BlogListView from '../views/BlogListView.vue'
 import AboutView from '../views/AboutView.vue'
 import ContactView from '../views/ContactView.vue'
 import FengShuiView from '../views/FengShuiView.vue'
+import ImageCompressView from '../views/ImageCompressView.vue'
 import ProjectDetailView from '../views/ProjectDetailView.vue'
 import ProductDetailView from '../views/ProductDetailView.vue'
 import BlogDetailView from '../views/BlogDetailView.vue'
@@ -51,6 +52,7 @@ function buildPublicRoutes(prefix = '', suffix = '') {
       component: FengShuiView,
       meta: { hasDarkHero: true, fengShuiGroup: true },
     },
+    { path: p('/nen-hinh'), name: n('image-compress'), component: ImageCompressView, meta: { hasDarkHero: true } },
     { path: p('/lien-he'), name: n('contact'), component: ContactView, meta: { hasDarkHero: true } },
   ]
 }

@@ -3,9 +3,11 @@
     <span>Đang kiểm tra phiên quản trị PH_47 DESIGN...</span>
   </div>
   <AdminLoginView v-else-if="!currentUser" />
-  <div v-else class="admin-layout">
+  <div v-else class="admin-layout" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }">
     <!-- Mobile Sidebar Backdrop -->
-    <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false"></div>
+    <transition name="sb-backdrop">
+      <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false"></div>
+    </transition>
 
     <!-- Fixed Left Sidebar -->
     <aside class="admin-sidebar" :class="{ 'is-open': sidebarOpen }">
@@ -14,6 +16,15 @@
           <BrandLogo :light="true" :height="36" />
         </RouterLink>
         <span class="admin-badge">CMS QUẢN TRỊ</span>
+        <button
+          type="button"
+          class="sidebar-collapse-desktop"
+          title="Thu gọn thanh bên"
+          aria-label="Thu gọn thanh bên"
+          @click="toggleDesktopSidebar"
+        >
+          <PanelLeftClose :size="16" />
+        </button>
         <button type="button" class="sidebar-close-btn" aria-label="Đóng menu" @click="sidebarOpen = false">
           <X :size="18" />
         </button>
@@ -74,7 +85,24 @@
       <!-- Compact Workspace Header -->
       <header class="admin-workspace-bar">
         <div class="workspace-bar__left">
-          <button type="button" class="sidebar-toggle-btn" aria-label="Mở menu quản trị" @click="sidebarOpen = true">
+          <button
+            type="button"
+            class="sidebar-toggle-btn sidebar-toggle-btn--desktop"
+            :title="sidebarCollapsed ? 'Mở thanh bên' : 'Thu gọn thanh bên'"
+            :aria-label="sidebarCollapsed ? 'Mở thanh bên' : 'Thu gọn thanh bên'"
+            :aria-expanded="!sidebarCollapsed"
+            @click="toggleDesktopSidebar"
+          >
+            <PanelLeftOpen v-if="sidebarCollapsed" :size="19" />
+            <PanelLeftClose v-else :size="19" />
+          </button>
+          <button
+            type="button"
+            class="sidebar-toggle-btn sidebar-toggle-btn--mobile"
+            aria-label="Mở menu quản trị"
+            :aria-expanded="sidebarOpen"
+            @click="sidebarOpen = !sidebarOpen"
+          >
             <Menu :size="20" />
           </button>
           <span class="workspace-crumb">{{ activeTabLabel }}</span>
@@ -1118,6 +1146,21 @@
         />
       </section>
 
+      <!-- ================= TAB 7: IMAGE / PDF COMPRESSOR & PRIVATE PRESETS ================= -->
+      <section v-if="activeTab === 'nen-hinh'">
+        <ImageForgeWorkspace
+          mode="admin"
+          :admin-presets="store.imagePresets"
+          :presets-loading="store.imagePresetsLoading"
+          :presets-error="store.imagePresetsError"
+          :preset-saving="presetSaving"
+          @save-preset="handleSaveImagePreset"
+          @delete-preset="handleDeleteImagePreset"
+          @set-default-preset="handleSetDefaultImagePreset"
+          @refresh-presets="refreshImagePresets"
+        />
+      </section>
+
       <!-- ================= TAB 6: SETTINGS & BRAND ================= -->
       <section v-if="activeTab === 'settings'">
         <div class="editor-card">
@@ -1258,6 +1301,7 @@ import {
   Package,
   Building2,
   FileText,
+  ImageDown,
   Inbox,
   Bot,
   Send,
@@ -1269,6 +1313,8 @@ import {
   ExternalLink,
   Database,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
 } from 'lucide-vue-next'
 import { auth } from '../firebase.js'
@@ -1283,6 +1329,7 @@ import AdminZaloBotPanel from '../components/AdminZaloBotPanel.vue'
 import AdminBlogAuthorsBox from '../components/AdminBlogAuthorsBox.vue'
 import AdminTranslationsBox from '../components/AdminTranslationsBox.vue'
 import AdminHtmlEditor from '../components/AdminHtmlEditor.vue'
+import ImageForgeWorkspace from '../components/ImageForgeWorkspace.vue'
 import { normalizeZaloBotConfig } from '../../shared/zaloBot.js'
 import { sendZaloBotTest } from '../services/zaloBotService.js'
 import {
@@ -1306,6 +1353,10 @@ import {
   loadLeads,
   updateLeadStatus,
   deleteLead,
+  loadImagePresets,
+  saveImagePreset,
+  setDefaultImagePreset,
+  deleteImagePreset,
 } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { slugifyVi, formatPriceVnd, formatDateVi, auditSeoPost } from '../../shared/blogSeo.js'
@@ -1325,13 +1376,35 @@ const route = useRoute()
 const router = useRouter()
 const store = useSiteStore()
 
+const SIDEBAR_STORAGE_KEY = 'ph47_admin_sidebar_collapsed'
 const authReady = ref(false)
 const currentUser = ref(auth.currentUser)
 const sidebarOpen = ref(false)
+const sidebarCollapsed = ref(
+  typeof window !== 'undefined' && window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1',
+)
+
+function toggleDesktopSidebar() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarCollapsed.value ? '1' : '0')
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+function onAdminKeydown(ev) {
+  if (ev.key === 'Escape' && sidebarOpen.value) {
+    sidebarOpen.value = false
+  }
+}
 const initialTab = String(route.params.tab || 'pages')
 const activeTab = ref(initialTab === 'pricing' ? 'pages' : initialTab)
 const saving = ref(false)
 const seeding = ref(false)
+const presetSaving = ref(false)
 const toast = reactive({ text: '', type: 'ok' })
 
 const editingProduct = ref(null)
@@ -1468,6 +1541,12 @@ const contentTabs = computed(() => [
   { id: 'products', label: 'Sản phẩm', icon: Package, count: store.products.length },
   { id: 'projects', label: 'Dự án', icon: Building2, count: store.projects.length },
   { id: 'blog', label: 'Blog SEO', icon: FileText, count: store.blogPosts.length },
+  {
+    id: 'nen-hinh',
+    label: 'Nén ảnh & PDF',
+    icon: ImageDown,
+    count: store.imagePresets.length || undefined,
+  },
 ])
 
 const configTabs = computed(() => [
@@ -1529,6 +1608,7 @@ function switchTab(id) {
   editingPost.value = null
   router.replace(`/admin/${id}`)
   if (id === 'leads') refreshLeads()
+  if (id === 'nen-hinh') refreshImagePresets()
   if (['settings', 'contact', 'pages', 'pricing', 'zaloBot'].includes(id)) syncSettingsForm(store.settings)
 }
 
@@ -1554,12 +1634,15 @@ onMounted(() => {
       await loadCmsData(true)
       syncSettingsForm(store.settings)
       refreshLeads()
+      refreshImagePresets()
     }
   })
+  window.addEventListener('keydown', onAdminKeydown)
 })
 
 onUnmounted(() => {
   if (unsubAuth) unsubAuth()
+  window.removeEventListener('keydown', onAdminKeydown)
 })
 
 async function handleSeed() {
@@ -1579,6 +1662,46 @@ async function handleSeed() {
 async function handleLogout() {
   await signOut(auth)
   router.replace('/admin')
+}
+
+// ---------- PRIVATE ADMIN IMAGE PRESETS (Firebase /image_presets) ----------
+async function refreshImagePresets() {
+  try {
+    await loadImagePresets()
+  } catch {
+    // store.imagePresetsError handles UI notice gracefully
+  }
+}
+
+async function handleSaveImagePreset(payload, onDone) {
+  presetSaving.value = true
+  try {
+    const saved = await saveImagePreset(payload)
+    notify(`Đã lưu Preset "${saved.name}" vào Firebase!`)
+    if (typeof onDone === 'function') onDone(saved)
+  } catch (err) {
+    notify('Không thể lưu Preset: ' + (err?.message || 'Kiểm tra quyền Firebase Rules'), 'err')
+  } finally {
+    presetSaving.value = false
+  }
+}
+
+async function handleSetDefaultImagePreset(targetId) {
+  try {
+    await setDefaultImagePreset(targetId)
+    notify(targetId ? 'Đã đặt Preset mặc định mới.' : 'Đã bỏ chế độ Preset mặc định.')
+  } catch (err) {
+    notify('Không thể cập nhật mặc định: ' + (err?.message || 'Lỗi Firebase'), 'err')
+  }
+}
+
+async function handleDeleteImagePreset(id) {
+  try {
+    await deleteImagePreset(id)
+    notify('Đã xóa Preset khỏi Firebase.')
+  } catch (err) {
+    notify('Không thể xóa Preset: ' + (err?.message || 'Lỗi Firebase'), 'err')
+  }
 }
 
 // ---------- PRODUCTS ----------
@@ -2201,6 +2324,7 @@ async function submitSettings() {
   min-height: 100vh;
   background: var(--bg-cream);
   display: flex;
+  overflow-x: clip;
 }
 
 .admin-sidebar {
@@ -2216,7 +2340,17 @@ async function submitSettings() {
   bottom: 0;
   left: 0;
   z-index: 50;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease;
+  will-change: transform;
+}
+
+.admin-layout.is-sidebar-collapsed .admin-sidebar {
+  transform: translate3d(-100%, 0, 0);
+  pointer-events: none;
+  box-shadow: none;
 }
 
 .sidebar-brand {
@@ -2229,17 +2363,34 @@ async function submitSettings() {
   position: relative;
 }
 
+.sidebar-collapse-desktop,
 .sidebar-close-btn {
-  display: none;
   position: absolute;
   top: 16px;
   right: 14px;
-  background: transparent;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-dark);
-  color: var(--ink-on-dark);
-  border-radius: 4px;
-  padding: 5px;
+  color: var(--ink-on-dark-muted);
+  border-radius: 6px;
+  padding: 0;
   cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.sidebar-collapse-desktop:hover,
+.sidebar-close-btn:hover {
+  background: rgba(212, 176, 130, 0.16);
+  border-color: var(--border-bronze);
+  color: var(--ink-on-dark);
+}
+
+.sidebar-close-btn {
+  display: none;
 }
 
 .admin-badge {
@@ -2348,6 +2499,11 @@ async function submitSettings() {
   margin-left: 262px;
   display: flex;
   flex-direction: column;
+  transition: margin-left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-layout.is-sidebar-collapsed .admin-main {
+  margin-left: 0;
 }
 
 .admin-workspace-bar {
@@ -2373,13 +2529,32 @@ async function submitSettings() {
 }
 
 .sidebar-toggle-btn {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   background: var(--bg-cream-alt);
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  padding: 7px;
+  border-radius: 8px;
   color: var(--navy);
   cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.sidebar-toggle-btn:hover {
+  border-color: var(--bronze);
+  color: var(--taupe);
+  background: color-mix(in srgb, var(--bronze) 12%, var(--bg-surface));
+}
+
+.sidebar-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.sidebar-toggle-btn--mobile {
+  display: none;
 }
 
 .workspace-crumb {
@@ -2396,6 +2571,16 @@ async function submitSettings() {
 
 .sidebar-backdrop {
   display: none;
+}
+
+.sb-backdrop-enter-active,
+.sb-backdrop-leave-active {
+  transition: opacity 0.28s ease;
+}
+
+.sb-backdrop-enter-from,
+.sb-backdrop-leave-to {
+  opacity: 0;
 }
 
 .admin-body {
@@ -2522,14 +2707,23 @@ async function submitSettings() {
 }
 
 @media (max-width: 960px) {
-  .admin-sidebar {
-    transform: translateX(-100%);
+  .admin-sidebar,
+  .admin-layout.is-sidebar-collapsed .admin-sidebar {
+    transform: translate3d(-100%, 0, 0);
+    pointer-events: none;
   }
-  .admin-sidebar.is-open {
-    transform: translateX(0);
+  .admin-sidebar.is-open,
+  .admin-layout.is-sidebar-collapsed .admin-sidebar.is-open {
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    box-shadow: 12px 0 40px rgba(8, 13, 21, 0.42);
+  }
+  .sidebar-collapse-desktop,
+  .sidebar-toggle-btn--desktop {
+    display: none;
   }
   .sidebar-close-btn,
-  .sidebar-toggle-btn {
+  .sidebar-toggle-btn--mobile {
     display: inline-flex;
   }
   .sidebar-backdrop {
@@ -2537,9 +2731,12 @@ async function submitSettings() {
     position: fixed;
     inset: 0;
     z-index: 45;
-    background: rgba(17, 27, 42, 0.55);
+    background: rgba(13, 22, 34, 0.52);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
   }
-  .admin-main {
+  .admin-main,
+  .admin-layout.is-sidebar-collapsed .admin-main {
     margin-left: 0;
   }
   .admin-workspace-bar {

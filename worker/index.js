@@ -32,6 +32,7 @@ import {
 } from '../shared/zaloBot.js'
 import { buildSlimHydrationPayload } from '../shared/perfHelpers.js'
 import { FENG_SHUI_PURPOSES, resolveFengShuiRouteMeta } from '../shared/fengShuiPurposes.js'
+import { getImageCompressMeta } from '../shared/imageCompressContent.js'
 import { pickLang } from '../shared/fengShui.js'
 import {
   SEED_PROJECT_CATEGORIES,
@@ -56,6 +57,7 @@ import {
   buildProjectJsonLd,
   buildProductJsonLd,
   buildFengShuiJsonLd,
+  buildImageCompressJsonLd,
 } from '../shared/blogSeo.js'
 
 function mapToArray(val) {
@@ -417,6 +419,7 @@ function buildLlmsTxt(data, origin, full = false) {
     ...FENG_SHUI_PURPOSES.map(
       (fp) => `- [${pickLang(fp.title, 'vi')}](${origin}${fp.basePath}): ${pickLang(fp.subtitle, 'vi')}`,
     ),
+    `- [Nén Ảnh, PDF & Nhúng Metadata Photoshop](${origin}/nen-hinh): Công cụ nén ảnh JPEG/WebP/PNG, tối ưu file PDF, nhúng 16 trường Metadata XMP chuẩn Photoshop (WebP VP8X, PNG iTXt, JPEG APP1), gắn tọa độ GPS SEO, so sánh Trước/Sau và xuất ZIP 100% trên trình duyệt.`,
     `- [Liên hệ](${origin}/lien-he): Đặt lịch khảo sát và nhận khái toán thiết kế thi công.`,
     '',
     '## Dự án tiêu biểu (Featured Projects)',
@@ -843,6 +846,34 @@ function resolveRouteSeo(pathname, data, origin) {
         <h1>${escapeHtml(pageTitle)}</h1>
         <p>${escapeHtml(pageSubtitle)}</p>
         <ul>${siloLinksHtml}</ul>
+        ${faqHtml}
+        <p><strong>${escapeHtml(settings.brandName)}</strong> · ${escapeHtml(settings.address)}</p>
+      </div>`,
+    }
+  }
+
+  // Image & PDF Compression + XMP Metadata Tool (/nen-hinh)
+  if (basePath === '/nen-hinh') {
+    const icMeta = getImageCompressMeta(lang)
+    const specsHtml = (icMeta.specs || []).map((sp) => `<li>${escapeHtml(sp)}</li>`).join('')
+    const faqHtml = (icMeta.faqs || [])
+      .filter((f) => f && f.q && f.a)
+      .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
+      .join('')
+    return {
+      ...common,
+      hreflangLinks: buildHreflangLinks('/nen-hinh', origin),
+      title: icMeta.seoTitle,
+      description: icMeta.seoDescription,
+      canonical: `${origin}${lp('/nen-hinh')}`,
+      robots: 'index, follow',
+      ogType: 'website',
+      image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, origin),
+      jsonLd: buildImageCompressJsonLd(icMeta, settings, origin, lang),
+      ssrHtml: `<div class="seo-ssr-shell">
+        <h1>${escapeHtml(icMeta.title)}</h1>
+        <p>${escapeHtml(icMeta.subtitle)}</p>
+        <ul>${specsHtml}</ul>
         ${faqHtml}
         <p><strong>${escapeHtml(settings.brandName)}</strong> · ${escapeHtml(settings.address)}</p>
       </div>`,
@@ -1352,6 +1383,7 @@ export default {
         { base: '/gioi-thieu', priority: '0.7' },
         { base: '/phong-thuy', priority: '0.85' },
         ...FENG_SHUI_PURPOSES.map((fp) => ({ base: fp.basePath, priority: '0.8' })),
+        { base: '/nen-hinh', priority: '0.85' },
         { base: '/lien-he', priority: '0.7' },
       ]
       const pages = []

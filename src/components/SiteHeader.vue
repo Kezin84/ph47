@@ -12,6 +12,7 @@
         <RouterLink :to="lp('/blog')" active-class="is-active">{{ t('navBlog') }}</RouterLink>
         <RouterLink :to="lp('/gioi-thieu')" active-class="is-active">{{ t('navAbout') }}</RouterLink>
         <RouterLink :to="lp('/phong-thuy')" :class="{ 'is-active': isFengShuiRoute }">{{ t('navFengShui') }}</RouterLink>
+        <RouterLink :to="lp('/nen-hinh')" active-class="is-active">{{ t('navCompress') }}</RouterLink>
         <RouterLink :to="lp('/lien-he')" active-class="is-active">{{ t('navContact') }}</RouterLink>
       </nav>
 
@@ -152,7 +153,7 @@ onUnmounted(() => {
 .header-nav {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: clamp(12px, 1.35vw, 18px);
 }
 
 .header-nav a {

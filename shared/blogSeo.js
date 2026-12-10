@@ -752,3 +752,65 @@ export function buildFengShuiJsonLd(pageData, settings, origin, lang = DEFAULT_L
 
   return { '@context': 'https://schema.org', '@graph': graph }
 }
+
+export function buildImageCompressJsonLd(meta, settings, origin, lang = DEFAULT_LANG) {
+  const normLang = normalizeLang(lang)
+  const base = String(origin || '').replace(/\/+$/, '')
+  const canonical = `${base}${localizePath('/nen-hinh', normLang)}`
+  const inLanguage = LANG_META[normLang]?.htmlLang || 'vi'
+
+  const graph = [
+    {
+      '@type': 'WebApplication',
+      '@id': `${canonical}#app`,
+      name: meta?.title || 'Nén Ảnh, PDF & Nhúng Metadata Photoshop — PH_47 DESIGN',
+      description: meta?.seoDescription || meta?.subtitle || '',
+      url: canonical,
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'All',
+      browserRequirements: 'Requires HTML5 Canvas and JavaScript',
+      inLanguage,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'VND',
+      },
+      featureList: [
+        'JPEG, WebP, PNG image compression & resizing',
+        'PDF page optimization with configurable DPI & JPEG quality',
+        'Adobe Photoshop XMP metadata embedding (JPEG APP1, WebP VP8X, PNG iTXt)',
+        'EXIF & XMP GPS geotagging',
+        'Before/After split-slider comparison',
+        'Batch SEO filename normalization & ZIP export',
+      ],
+      provider: {
+        '@type': 'Organization',
+        '@id': `${base}/#organization`,
+        name: settings.brandName,
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${canonical}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: settings.brandName, item: `${base}${localizePath('/', normLang)}` },
+        { '@type': 'ListItem', position: 2, name: tUi(normLang, 'navCompress'), item: canonical },
+      ],
+    },
+  ]
+
+  const faqs = Array.isArray(meta?.faqs) ? meta.faqs.filter((f) => f && f.q && f.a) : []
+  if (faqs.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonical}#faq`,
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })
+  }
+
+  return { '@context': 'https://schema.org', '@graph': graph }
+}

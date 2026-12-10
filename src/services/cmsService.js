@@ -43,6 +43,9 @@ const state = reactive({
   blogCategories: [...SEED_BLOG_CATEGORIES],
   blogPosts: [...SEED_BLOG_POSTS],
   leads: [],
+  imagePresets: [],
+  imagePresetsLoading: false,
+  imagePresetsError: '',
   consultationModal: {
     open: false,
     subject: '',
@@ -484,4 +487,209 @@ export async function deleteLead(id) {
   const { db, ref: dbRef, remove } = await getAdminFirebaseDb()
   await remove(dbRef(db, `leads/${id}`))
   await loadLeads()
+}
+
+// ─── Private Admin Image/PDF Compression & Metadata Presets (Firebase RTDB: /image_presets) ─
+
+export function createEmptyImagePreset(overrides = {}) {
+  return {
+    id: '',
+    name: '',
+    note: '',
+    isDefault: false,
+    applyCompress: true,
+    applySeo: false,
+    applyMetadata: true,
+    applyWatermark: false,
+    // Image compression & resize
+    format: 'webp',
+    quality: 85,
+    resizeMode: 'none',
+    rW: 1920,
+    rH: 1080,
+    fitMode: 'cover',
+    pct: 50,
+    maxW: 1920,
+    maxH: 1080,
+    lockAspect: true,
+    stripMetadata: false,
+    // PDF compression
+    pdfDpi: 120,
+    pdfQ: 70,
+    // SEO batch rename
+    seoEnabled: false,
+    seoPrefix: '',
+    seoSuffix: '',
+    seoKeepOriginal: false,
+    // Brand Logo / Text Watermark
+    wmMode: 'none', // none | logo | text | tile
+    wmLogoDataUrl: '',
+    wmText: '',
+    wmTextColor: '#ffffff',
+    wmPosition: 'br',
+    wmX: null,
+    wmY: null,
+    wmScale: 18,
+    wmOpacity: 55,
+    wmMargin: 3,
+    wmRadius: 0,
+    // Photoshop XMP Metadata (16 fields + rating + GPS)
+    mTitle: '',
+    mAuthor: '',
+    mAuthorTitle: '',
+    mDesc: '',
+    mDescWriter: '',
+    mKeywords: '',
+    mCopyrightStatus: 'Copyrighted',
+    mDate: '', // Empty = keep/use today's date dynamically
+    mCopyright: '',
+    mCopyrightURL: '',
+    mCredit: '',
+    mSource: '',
+    mCity: '',
+    mCountry: '',
+    mJob: '',
+    rating: 0,
+    gpsLat: '',
+    gpsLng: '',
+    createdAt: 0,
+    updatedAt: 0,
+    ...overrides,
+  }
+}
+
+export function normalizeImagePreset(raw = {}) {
+  const base = createEmptyImagePreset()
+  const out = { ...base }
+  for (const key of Object.keys(base)) {
+    if (raw[key] !== undefined && raw[key] !== null) {
+      out[key] = raw[key]
+    }
+  }
+  out.id = String(out.id || raw._key || '').trim()
+  out.name = String(out.name || '').trim()
+  out.note = String(out.note || '').trim()
+  out.isDefault = Boolean(out.isDefault)
+  out.applyCompress = out.applyCompress !== false
+  out.applySeo = Boolean(out.applySeo)
+  out.applyMetadata = out.applyMetadata !== false
+  out.applyWatermark = Boolean(out.applyWatermark)
+  out.quality = Math.max(1, Math.min(100, Number(out.quality) || 85))
+  out.rW = Math.max(1, Number(out.rW) || 1920)
+  out.rH = Math.max(1, Number(out.rH) || 1080)
+  out.fitMode = ['cover', 'contain', 'stretch'].includes(out.fitMode) ? out.fitMode : 'cover'
+  out.pct = Math.max(5, Math.min(200, Number(out.pct) || 50))
+  out.maxW = Math.max(1, Number(out.maxW) || 1920)
+  out.maxH = Math.max(1, Number(out.maxH) || 1080)
+  out.lockAspect = out.lockAspect !== false
+  out.stripMetadata = Boolean(out.stripMetadata)
+  out.pdfDpi = Number(out.pdfDpi) || 120
+  out.pdfQ = Math.max(10, Math.min(100, Number(out.pdfQ) || 70))
+  out.seoEnabled = Boolean(out.seoEnabled)
+  out.seoKeepOriginal = Boolean(out.seoKeepOriginal)
+  out.wmMode = ['none', 'logo', 'text', 'tile'].includes(out.wmMode) ? out.wmMode : 'none'
+  out.wmLogoDataUrl = String(out.wmLogoDataUrl || '')
+  out.wmText = String(out.wmText || '')
+  out.wmTextColor = String(out.wmTextColor || '#ffffff')
+  out.wmPosition = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'].includes(out.wmPosition)
+    ? out.wmPosition
+    : 'br'
+  out.wmX =
+    raw.wmX !== null && raw.wmX !== undefined && Number.isFinite(Number(raw.wmX))
+      ? Math.max(0, Math.min(1, Number(raw.wmX)))
+      : null
+  out.wmY =
+    raw.wmY !== null && raw.wmY !== undefined && Number.isFinite(Number(raw.wmY))
+      ? Math.max(0, Math.min(1, Number(raw.wmY)))
+      : null
+  out.wmScale = Math.max(5, Math.min(60, Number(out.wmScale) || 18))
+  out.wmOpacity = Math.max(10, Math.min(100, Number(out.wmOpacity) || 55))
+  out.wmMargin = Math.max(0, Math.min(15, Number(out.wmMargin) ?? 3))
+  out.wmRadius = Math.max(0, Math.min(50, Number(out.wmRadius) || 0))
+  out.rating = Math.max(0, Math.min(5, Math.round(Number(out.rating) || 0)))
+  out.createdAt = Number(out.createdAt) || 0
+  out.updatedAt = Number(out.updatedAt) || 0
+  return out
+}
+
+function isPermissionDeniedError(err) {
+  const msg = String(err?.code || err?.message || '').toLowerCase()
+  return msg.includes('permission_denied') || msg.includes('permission denied')
+}
+
+export async function loadImagePresets() {
+  state.imagePresetsLoading = true
+  state.imagePresetsError = ''
+  try {
+    const { db, ref: dbRef, get } = await getAdminFirebaseDb()
+    const snap = await get(dbRef(db, 'image_presets'))
+    const rawArr = mapToArray(snap.exists() ? snap.val() : null)
+    state.imagePresets = rawArr
+      .map((item) => normalizeImagePreset(item))
+      .filter((item) => item.id && item.name)
+      .sort(
+        (a, b) =>
+          (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0) ||
+          (b.updatedAt || 0) - (a.updatedAt || 0) ||
+          a.name.localeCompare(b.name, 'vi'),
+      )
+    return state.imagePresets
+  } catch (err) {
+    state.imagePresetsError = isPermissionDeniedError(err)
+      ? 'PERMISSION_DENIED'
+      : String(err?.message || 'Không thể tải danh sách Preset từ Firebase.')
+    throw err
+  } finally {
+    state.imagePresetsLoading = false
+  }
+}
+
+export async function saveImagePreset(preset) {
+  const { db, ref: dbRef, update } = await getAdminFirebaseDb()
+  const now = Date.now()
+  const norm = normalizeImagePreset(preset)
+  if (!norm.name) throw new Error('Vui lòng nhập tên Preset.')
+
+  const id = norm.id || `PST-${now.toString(36).toUpperCase()}`
+  const payload = {
+    ...norm,
+    id,
+    createdAt: norm.createdAt || now,
+    updatedAt: now,
+  }
+
+  const updates = { [`image_presets/${id}`]: payload }
+  if (payload.isDefault) {
+    for (const existing of state.imagePresets) {
+      if (existing.id && existing.id !== id && existing.isDefault) {
+        updates[`image_presets/${existing.id}/isDefault`] = false
+      }
+    }
+  }
+
+  await update(dbRef(db), updates)
+  await loadImagePresets()
+  return payload
+}
+
+export async function setDefaultImagePreset(targetId = '') {
+  const { db, ref: dbRef, update } = await getAdminFirebaseDb()
+  const updates = {}
+  for (const existing of state.imagePresets) {
+    const shouldBeDefault = Boolean(targetId && existing.id === targetId)
+    if (Boolean(existing.isDefault) !== shouldBeDefault) {
+      updates[`image_presets/${existing.id}/isDefault`] = shouldBeDefault
+    }
+  }
+  if (Object.keys(updates).length) {
+    await update(dbRef(db), updates)
+    await loadImagePresets()
+  }
+  return state.imagePresets
+}
+
+export async function deleteImagePreset(id) {
+  const { db, ref: dbRef, remove } = await getAdminFirebaseDb()
+  await remove(dbRef(db, `image_presets/${id}`))
+  await loadImagePresets()
 }

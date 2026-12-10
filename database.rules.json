@@ -39,6 +39,10 @@
         ".write": "auth != null || !data.exists()",
         ".validate": "newData.hasChildren(['name', 'phone', 'createdAt'])"
       }
+    },
+    "image_presets": {
+      ".read": "auth != null",
+      ".write": "auth != null"
     }
   }
 }

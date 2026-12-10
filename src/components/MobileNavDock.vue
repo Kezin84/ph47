@@ -25,7 +25,7 @@
 <script setup>
 import { computed, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { Home, Building2, Armchair, BookOpen, Info, Compass } from 'lucide-vue-next'
+import { Home, Building2, Armchair, BookOpen, Info, Compass, ImageDown } from 'lucide-vue-next'
 import { useI18n } from '../composables/useI18n.js'
 import { useScrollDock } from '../composables/useScrollDock.js'
 import { extractLangAndPath } from '../../shared/i18n.js'
@@ -41,6 +41,7 @@ const navItems = computed(() => [
   { base: '/blog', label: t('navBlog'), icon: BookOpen },
   { base: '/gioi-thieu', label: t('navAbout'), icon: Info },
   { base: '/phong-thuy', label: t('navFengShui'), icon: Compass },
+  { base: '/nen-hinh', label: t('navCompress'), icon: ImageDown },
 ])
 
 const cleanPath = computed(() => extractLangAndPath(route.path || '/').basePath)
@@ -70,7 +71,7 @@ watch(
     left: 50%;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     z-index: 78;
-    width: min(calc(100vw - 16px), 460px);
+    width: min(calc(100vw - 12px), 520px);
     transform: translate3d(-50%, 0, 0) scale(1);
     opacity: 1;
     transition:
@@ -87,7 +88,7 @@ watch(
 
   .mobile-dock__pill {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: center;
     gap: 2px;
     padding: 6px 6px;

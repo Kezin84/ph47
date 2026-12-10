@@ -81,6 +81,7 @@
                 <li v-for="fp in FENG_SHUI_PURPOSES" :key="fp.key">
                   <RouterLink :to="lp(fp.basePath)">{{ pickLang(fp.shortLabel, lang) }}</RouterLink>
                 </li>
+                <li><RouterLink :to="lp('/nen-hinh')">{{ t('navCompress') }}</RouterLink></li>
                 <li><RouterLink :to="lp('/lien-he')">{{ t('footerContact') }}</RouterLink></li>
               </ul>
             </div>
