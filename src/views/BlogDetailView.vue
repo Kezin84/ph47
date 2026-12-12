@@ -168,10 +168,10 @@
         </section>
           </div>
 
-          <!-- RIGHT SIDEBAR (FEATURED POSTS + SHOWCASE CTA + SILO CATEGORIES + STICKY MINI TOC) -->
+          <!-- RIGHT SIDEBAR (FEATURED POSTS + SHOWCASE CTA + SILO CATEGORIES + STICKY MINI TOC + STICKY CTA) -->
           <aside v-if="hasSidebar" class="blog-right-sidebar" aria-label="Bài viết nổi bật và dịch vụ">
             <!-- 1. FEATURED POSTS -->
-            <section v-if="sidebarFeatured.visible" class="brs-card">
+            <section v-if="sidebarFeatured.visible && stickyFallbackBlock !== 'featured'" class="brs-card">
               <h2 class="brs-heading">{{ sidebarFeatured.title }}</h2>
               <ul class="brs-featured-list">
                 <li v-for="(fp, idx) in sidebarFeatured.items" :key="'brs-f-' + (fp.ID || fp.Slug)">
@@ -195,8 +195,8 @@
               </ul>
             </section>
 
-            <!-- 2. SHOWCASE PROJECTS/SERVICES + CTA (above Mini TOC when Mini TOC is shown) -->
-            <section v-if="effectiveSidebar.showcase.visible && showMiniTocWidget" class="brs-card">
+            <!-- 2. SHOWCASE PROJECTS/SERVICES + CTA -->
+            <section v-if="effectiveSidebar.showcase.visible && stickyFallbackBlock !== 'showcase'" class="brs-card">
               <h2 class="brs-heading">{{ effectiveSidebar.showcase.title }}</h2>
               <ul v-if="sidebarShowcaseItems.length" class="brs-showcase-list">
                 <li v-for="item in sidebarShowcaseItems" :key="'brs-sh-' + item.key">
@@ -221,7 +221,7 @@
 
             <!-- 3. BLOG CATEGORIES (SILO) -->
             <section
-              v-if="effectiveSidebar.categories.visible && sidebarBlogCategories.length"
+              v-if="effectiveSidebar.categories.visible && sidebarBlogCategories.length && stickyFallbackBlock !== 'categories'"
               class="brs-card"
             >
               <h2 class="brs-heading">{{ effectiveSidebar.categories.title }}</h2>
@@ -239,44 +239,94 @@
               </ul>
             </section>
 
-            <!-- 4. STICKY UNIT: MINI TOC (SCROLLSPY) OR FALLBACK SHOWCASE CTA -->
+            <!-- 4. STICKY UNIT: MINI TOC + CUSTOM STICKY CTA CARD (OR AUTO-FALLBACK SO SIDEBAR NEVER GOES EMPTY) -->
             <div class="brs-sticky-group">
-              <nav
-                v-if="showMiniTocWidget"
-                class="brs-card brs-mini-toc"
-                :aria-label="effectiveSidebar.miniToc.title"
-              >
-                <div class="brs-mtoc-head">
-                  <h2 class="brs-heading is-compact">{{ effectiveSidebar.miniToc.title }}</h2>
-                  <span class="brs-progress-pill">{{ readProgress }}%</span>
-                </div>
-                <div class="brs-progress-track" aria-hidden="true">
-                  <div class="brs-progress-fill" :style="{ width: readProgress + '%' }"></div>
-                </div>
-                <ol class="brs-mtoc-list">
-                  <li
-                    v-for="item in tocItems"
-                    :key="'brs-t-' + item.id"
-                    :class="[`lvl-${item.level}`, { active: activeTocId === item.id }]"
-                  >
-                    <a :href="`#${item.id}`" @click.prevent="scrollToHeading(item.id)">
-                      <span class="brs-mtoc-num">{{ item.number }}.</span>
-                      <span>{{ item.text }}</span>
-                    </a>
-                  </li>
-                </ol>
-                <button
-                  v-if="effectiveSidebar.showcase.visible"
-                  type="button"
-                  class="brs-mini-cta-btn"
-                  @click="openConsultation(`${t('ctaConsult')}: ${locTitle}`)"
+              <template v-if="stickyFallbackBlock === 'default'">
+                <nav
+                  v-if="showMiniTocWidget"
+                  class="brs-card brs-mini-toc"
+                  :aria-label="effectiveSidebar.miniToc.title"
                 >
-                  <span>{{ effectiveSidebar.showcase.ctaText }}</span>
-                  <ArrowRight :size="14" />
-                </button>
-              </nav>
+                  <div class="brs-mtoc-head">
+                    <h2 class="brs-heading is-compact">{{ effectiveSidebar.miniToc.title }}</h2>
+                    <span class="brs-progress-pill">{{ readProgress }}%</span>
+                  </div>
+                  <div class="brs-progress-track" aria-hidden="true">
+                    <div class="brs-progress-fill" :style="{ width: readProgress + '%' }"></div>
+                  </div>
+                  <ol class="brs-mtoc-list">
+                    <li
+                      v-for="item in tocItems"
+                      :key="'brs-t-' + item.id"
+                      :class="[`lvl-${item.level}`, { active: activeTocId === item.id }]"
+                    >
+                      <a :href="`#${item.id}`" @click.prevent="scrollToHeading(item.id)">
+                        <span class="brs-mtoc-num">{{ item.number }}.</span>
+                        <span>{{ item.text }}</span>
+                      </a>
+                    </li>
+                  </ol>
+                </nav>
 
-              <section v-else-if="effectiveSidebar.showcase.visible" class="brs-card">
+                <!-- 5. CUSTOMIZABLE STICKY CONVERSION CTA CARD -->
+                <section v-if="showStickyCtaCard" class="brs-card brs-sticky-cta-card">
+                  <span class="brs-scta-eyebrow">{{ store.settings?.brandName || 'PH47 DESIGN' }}</span>
+                  <h3 class="brs-scta-title">{{ effectiveSidebar.stickyCta.title }}</h3>
+                  <p v-if="effectiveSidebar.stickyCta.desc" class="brs-scta-desc">
+                    {{ effectiveSidebar.stickyCta.desc }}
+                  </p>
+                  <div class="brs-scta-actions">
+                    <RouterLink
+                      v-if="stickyPrimaryUrl && stickyPrimaryUrl.startsWith('/')"
+                      :to="lp(stickyPrimaryUrl)"
+                      class="brs-scta-primary"
+                    >
+                      <span>{{ effectiveSidebar.stickyCta.btnText }}</span>
+                      <ArrowRight :size="15" />
+                    </RouterLink>
+                    <a
+                      v-else-if="stickyPrimaryUrl"
+                      :href="stickyPrimaryUrl"
+                      :target="/^https?:\/\//i.test(stickyPrimaryUrl) ? '_blank' : undefined"
+                      :rel="/^https?:\/\//i.test(stickyPrimaryUrl) ? 'noopener noreferrer' : undefined"
+                      class="brs-scta-primary"
+                    >
+                      <span>{{ effectiveSidebar.stickyCta.btnText }}</span>
+                      <ArrowRight :size="15" />
+                    </a>
+                    <button
+                      v-else
+                      type="button"
+                      class="brs-scta-primary"
+                      @click="openConsultation(`${t('ctaConsult')}: ${locTitle}`)"
+                    >
+                      <span>{{ effectiveSidebar.stickyCta.btnText }}</span>
+                      <ArrowRight :size="15" />
+                    </button>
+
+                    <template v-if="effectiveSidebar.stickyCta.secondaryText">
+                      <RouterLink
+                        v-if="stickySecondaryUrl.startsWith('/')"
+                        :to="lp(stickySecondaryUrl)"
+                        class="brs-scta-secondary"
+                      >
+                        <span>{{ effectiveSidebar.stickyCta.secondaryText }}</span>
+                      </RouterLink>
+                      <a
+                        v-else
+                        :href="stickySecondaryUrl"
+                        :target="/^https?:\/\//i.test(stickySecondaryUrl) ? '_blank' : undefined"
+                        :rel="/^https?:\/\//i.test(stickySecondaryUrl) ? 'noopener noreferrer' : undefined"
+                        class="brs-scta-secondary"
+                      >
+                        <span>{{ effectiveSidebar.stickyCta.secondaryText }}</span>
+                      </a>
+                    </template>
+                  </div>
+                </section>
+              </template>
+
+              <section v-else-if="stickyFallbackBlock === 'showcase'" class="brs-card">
                 <h2 class="brs-heading">{{ effectiveSidebar.showcase.title }}</h2>
                 <ul v-if="sidebarShowcaseItems.length" class="brs-showcase-list">
                   <li v-for="item in sidebarShowcaseItems" :key="'brs-shs-' + item.key">
@@ -297,6 +347,46 @@
                 <p v-if="effectiveSidebar.showcase.ctaSub" class="brs-cta-sub">
                   {{ effectiveSidebar.showcase.ctaSub }}
                 </p>
+              </section>
+
+              <section v-else-if="stickyFallbackBlock === 'featured'" class="brs-card">
+                <h2 class="brs-heading">{{ sidebarFeatured.title }}</h2>
+                <ul class="brs-featured-list">
+                  <li v-for="(fp, idx) in sidebarFeatured.items" :key="'brs-fs-' + (fp.ID || fp.Slug)">
+                    <RouterLink :to="lp(`/blog/${fp.Slug}`)" class="brs-featured-link">
+                      <div class="brs-featured-thumb">
+                        <img
+                          v-if="fp.Featured_Image"
+                          :src="toCardThumbUrl(fp.Featured_Image, 220)"
+                          :alt="fp.Featured_Alt || field(fp, 'Title')"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <span v-else>{{ String(idx + 1).padStart(2, '0') }}</span>
+                      </div>
+                      <div class="brs-featured-meta">
+                        <span class="brs-featured-title">{{ field(fp, 'Title') }}</span>
+                        <span v-if="fp.Category_Name" class="brs-featured-cat">{{ fp.Category_Name }}</span>
+                      </div>
+                    </RouterLink>
+                  </li>
+                </ul>
+              </section>
+
+              <section v-else-if="stickyFallbackBlock === 'categories'" class="brs-card">
+                <h2 class="brs-heading">{{ effectiveSidebar.categories.title }}</h2>
+                <ul class="brs-cat-list">
+                  <li v-for="cat in sidebarBlogCategories" :key="'brs-cs-' + cat.Slug">
+                    <RouterLink
+                      :to="lp(`/blog/danh-muc/${cat.Slug}`)"
+                      class="brs-cat-link"
+                      :class="{ active: post.Category_Slug === cat.Slug }"
+                    >
+                      <span>{{ cat.Name }}</span>
+                      <span class="brs-cat-count">{{ cat.count }}</span>
+                    </RouterLink>
+                  </li>
+                </ul>
               </section>
             </div>
           </aside>
@@ -489,6 +579,25 @@ const showMiniTocWidget = computed(() =>
   ),
 )
 
+const showStickyCtaCard = computed(() =>
+  Boolean(effectiveSidebar.value.enabled && effectiveSidebar.value.stickyCta.visible),
+)
+
+const stickyPrimaryUrl = computed(() => String(effectiveSidebar.value.stickyCta.btnUrl || '').trim())
+const stickySecondaryUrl = computed(
+  () => String(effectiveSidebar.value.stickyCta.secondaryUrl || '').trim() || '/bang-gia',
+)
+
+const stickyFallbackBlock = computed(() => {
+  if (showMiniTocWidget.value || showStickyCtaCard.value) return 'default'
+  if (effectiveSidebar.value.showcase.visible) return 'showcase'
+  if (sidebarFeatured.value.visible) return 'featured'
+  if (effectiveSidebar.value.categories.visible && sidebarBlogCategories.value.length > 0) {
+    return 'categories'
+  }
+  return 'default'
+})
+
 const hasSidebar = computed(() =>
   Boolean(
     post.value &&
@@ -496,7 +605,8 @@ const hasSidebar = computed(() =>
       (sidebarFeatured.value.visible ||
         effectiveSidebar.value.showcase.visible ||
         (effectiveSidebar.value.categories.visible && sidebarBlogCategories.value.length > 0) ||
-        showMiniTocWidget.value),
+        showMiniTocWidget.value ||
+        showStickyCtaCard.value),
   ),
 )
 const readingMinutes = computed(() => estimateReadingMinutes(locContentHtml.value || ''))
@@ -644,11 +754,12 @@ watchEffect(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 32px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .blog-detail-main {
   min-width: 0;
+  align-self: start;
 }
 
 .blog-right-sidebar {
@@ -663,7 +774,7 @@ watchEffect(() => {
   top: calc(var(--header-h, 74px) + 16px);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
 }
 
 .brs-card {
@@ -922,7 +1033,8 @@ watchEffect(() => {
   list-style: none;
   margin: 0;
   padding: 0 6px 0 0;
-  max-height: min(54vh, 460px);
+  max-height: min(260px, calc(100vh - 380px));
+  min-height: 96px;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -1006,6 +1118,86 @@ watchEffect(() => {
   color: var(--taupe);
   font-weight: 700;
   flex-shrink: 0;
+}
+
+.brs-sticky-cta-card {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--ink-on-dark);
+}
+
+.brs-scta-eyebrow {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bronze-light, #d4af87);
+  margin-bottom: 6px;
+}
+
+.brs-scta-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: #fff;
+}
+
+.brs-scta-desc {
+  margin: 0 0 14px;
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.brs-scta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.brs-scta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bronze);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.16s ease, transform 0.16s ease;
+}
+
+.brs-scta-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.brs-scta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: transparent;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.brs-scta-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.6);
 }
 
 .brs-mini-cta-btn {
