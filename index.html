@@ -39,64 +39,134 @@
     />
     <meta name="twitter:image" content="/images/og-default.webp" />
 
-    <!-- Critical First-Paint Style (eliminates any flash of unstyled SSR skeleton on slow mobile) -->
+    <!-- Critical First-Paint Style (matches real Vue Header & Hero for seamless zero-FOUC hydration) -->
     <style id="ph47-critical">
       html, body {
         margin: 0;
         padding: 0;
-        background: #f4f0e8;
-        color: #1b2027;
-        font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: var(--bg-cream, #f4f0e8);
+        color: var(--ink, #1b2027);
+        font-family: var(--font-sans, 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
         -webkit-font-smoothing: antialiased;
+        overflow-x: clip;
+      }
+      .seo-ssr-shell,
+      .seo-ssr-shell *,
+      .seo-ssr-shell *::before,
+      .seo-ssr-shell *::after {
+        box-sizing: border-box;
       }
       .seo-ssr-shell {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
         min-height: 100vh;
-        background: #f4f0e8;
-        color: #1b2027;
+        background: var(--bg-cream, #f4f0e8);
+        color: var(--ink, #1b2027);
         line-height: 1.7;
       }
       .seo-ssr-shell.is-home {
-        background: #0d1622;
-        color: #f4f0e8;
+        background: var(--band-deep, #0d1622);
+        color: var(--ink-on-dark, #f4f0e8);
+      }
+      .seo-ssr-shell a {
+        color: var(--taupe, #73573d);
+        text-decoration: none;
       }
       .seo-ssr-header {
         position: sticky;
         top: 0;
-        z-index: 20;
+        z-index: 60;
+        height: 82px;
         background: rgba(13, 22, 34, 0.94);
         border-bottom: 1px solid rgba(212, 176, 130, 0.22);
       }
+      .seo-ssr-shell.is-home .seo-ssr-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: var(--header-top-grad, linear-gradient(180deg, rgba(13, 22, 34, 0.72) 0%, rgba(13, 22, 34, 0) 100%));
+        border-bottom-color: rgba(212, 176, 130, 0.14);
+      }
       .seo-ssr-header-inner {
-        max-width: 1204px;
+        width: 100%;
+        max-width: 1260px;
+        height: 100%;
         margin: 0 auto;
-        padding: 16px 28px;
+        padding: 0 28px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 20px;
-        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .seo-ssr-brand {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 1;
+        min-width: 0;
       }
       .seo-ssr-logo {
-        height: 30px;
+        height: 42px;
         width: auto;
         display: block;
       }
       .seo-ssr-nav {
         display: flex;
         align-items: center;
-        gap: 18px;
-        flex-wrap: wrap;
-        font-size: 13px;
-        font-weight: 600;
+        gap: clamp(12px, 1.35vw, 18px);
       }
-      .seo-ssr-nav a {
-        color: #f4f0e8;
+      .seo-ssr-shell .seo-ssr-nav a {
+        color: var(--ink-on-dark, #f4f0e8);
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        padding: 6px 0;
         text-decoration: none;
       }
+      .seo-ssr-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+      .seo-ssr-lang {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(212, 176, 130, 0.36);
+        background: rgba(13, 22, 34, 0.42);
+        color: var(--ink-on-dark, #f4f0e8);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        line-height: 1.2;
+      }
+      .seo-ssr-shell .seo-ssr-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        border-radius: 8px;
+        background: var(--bronze-grad, linear-gradient(135deg, #d8b588 0%, #b48857 52%, #8d6840 100%));
+        color: #fff;
+        border: 1px solid rgba(229, 201, 159, 0.38);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        text-decoration: none;
+        box-shadow: 0 12px 30px rgba(184, 142, 92, 0.32);
+      }
       .seo-ssr-main {
-        max-width: 1180px;
+        max-width: 1260px;
         margin: 0 auto;
-        padding: 40px 24px 64px;
+        padding: 40px 28px 64px;
       }
       .seo-ssr-shell.is-home .seo-ssr-main {
         max-width: none;
@@ -105,11 +175,12 @@
       .seo-ssr-hero {
         position: relative;
         overflow: hidden;
-        min-height: 82vh;
+        min-height: min(96vh, 940px);
         display: flex;
-        align-items: flex-end;
-        padding: 96px 28px 80px;
-        background: #0d1622;
+        align-items: center;
+        padding: calc(82px + 56px) 0 82px;
+        background: var(--band-deep, #0d1622);
+        color: var(--ink-on-dark, #f4f0e8);
       }
       .seo-ssr-hero-img {
         position: absolute;
@@ -117,60 +188,114 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: center 60%;
+        object-position: center 66%;
+        filter: brightness(0.78) saturate(0.88) contrast(1.06);
       }
       .seo-ssr-hero-scrim {
         position: absolute;
         inset: 0;
-        background: linear-gradient(106deg, rgba(11, 19, 30, 0.9) 0%, rgba(17, 28, 43, 0.72) 55%, rgba(17, 28, 43, 0.44) 100%);
+        background:
+          radial-gradient(circle at 74% 48%, rgba(184, 142, 92, 0.14) 0%, transparent 48%),
+          linear-gradient(
+            102deg,
+            rgba(10, 17, 27, 0.88) 0%,
+            rgba(13, 22, 34, 0.72) 42%,
+            rgba(14, 24, 38, 0.44) 70%,
+            rgba(14, 24, 38, 0.36) 100%
+          );
       }
       .seo-ssr-hero-inner {
         position: relative;
         z-index: 2;
-        max-width: 1204px;
+        max-width: 1260px;
         width: 100%;
         margin: 0 auto;
+        padding: 0 28px;
       }
       .seo-ssr-eyebrow {
-        font-size: 12px;
-        letter-spacing: 0.24em;
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 0.72rem;
+        letter-spacing: 0.28em;
         text-transform: uppercase;
-        color: #e5c99f;
-        margin-bottom: 16px;
+        color: var(--bronze-bright, #e5c99f);
+        margin-bottom: 22px;
         font-weight: 600;
       }
-      .seo-ssr-shell h1 {
-        font-family: 'Playfair Display', Georgia, serif;
-        font-weight: 500;
-        font-size: clamp(2rem, 4.4vw, 3.6rem);
-        line-height: 1.14;
-        margin: 0 0 18px;
-        max-width: 740px;
+      .seo-ssr-eyebrow::before {
+        content: '';
+        width: 44px;
+        height: 1px;
+        background: var(--bronze-grad, linear-gradient(135deg, #d8b588 0%, #b48857 52%, #8d6840 100%));
       }
-      .seo-ssr-shell.is-home .seo-ssr-hero h1,
-      .seo-ssr-shell.is-home .seo-ssr-hero p { color: #f4f0e8; }
-      .seo-ssr-shell p { max-width: 680px; margin: 0 0 18px; opacity: 0.9; }
+      .seo-ssr-shell h1 {
+        font-family: var(--font-display, 'Playfair Display', Georgia, serif);
+        font-weight: 500;
+        font-size: clamp(2rem, 4.3vw, 3.65rem);
+        line-height: 1.15;
+        letter-spacing: -0.014em;
+        margin: 0 0 22px;
+        max-width: 740px;
+        color: var(--navy, #142030);
+      }
+      .seo-ssr-shell.is-home .seo-ssr-hero h1 {
+        color: var(--ink-on-dark, #f4f0e8);
+        max-width: 560px;
+        text-shadow: 0 12px 40px rgba(8, 14, 22, 0.55);
+      }
+      .seo-ssr-shell p {
+        max-width: 680px;
+        margin: 0 0 18px;
+      }
+      .seo-ssr-shell.is-home .seo-ssr-hero p {
+        max-width: 470px;
+        font-size: 1rem;
+        font-weight: 300;
+        color: rgba(244, 240, 232, 0.84);
+        margin: 0 0 38px;
+        line-height: 1.8;
+      }
       .seo-ssr-hero-actions {
         display: flex;
         gap: 14px;
         flex-wrap: wrap;
-        margin-top: 22px;
       }
-      .seo-ssr-hero-actions a {
-        padding: 11px 22px;
-        border-radius: 6px;
-        background: #b88e5c;
+      .seo-ssr-shell .seo-ssr-hero-actions a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 14px 28px;
+        border-radius: 8px;
+        background: var(--bronze-grad, linear-gradient(135deg, #d8b588 0%, #b48857 52%, #8d6840 100%));
         color: #fff;
-        font-size: 13px;
+        border: 1px solid rgba(229, 201, 159, 0.38);
+        font-size: 0.8rem;
         font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
         text-decoration: none;
+        box-shadow: 0 12px 30px rgba(184, 142, 92, 0.32);
+      }
+      .seo-ssr-shell .seo-ssr-hero-actions a + a,
+      .seo-ssr-shell .seo-ssr-hero-actions a.seo-ssr-btn--outline {
+        background: rgba(244, 240, 232, 0.06);
+        color: var(--ink-on-dark, #f4f0e8);
+        border-color: rgba(212, 176, 130, 0.48);
+        box-shadow: none;
+        backdrop-filter: blur(8px);
       }
       .seo-ssr-links {
-        max-width: 1204px;
+        max-width: 1260px;
         margin: 0 auto;
         padding: 48px 28px;
-        background: #f4f0e8;
-        color: #142030;
+        background: var(--bg-cream, #f4f0e8);
+        color: var(--navy, #142030);
+      }
+      .seo-ssr-shell.is-home .seo-ssr-links {
+        max-width: none;
+        padding: 48px max(28px, calc((100% - 1204px) / 2));
       }
       .seo-ssr-breadcrumb,
       .seo-ssr-cats {
@@ -178,7 +303,6 @@
         margin-bottom: 18px;
         color: #6d645b;
       }
-      .seo-ssr-shell a { color: #73573d; text-decoration: none; }
       .seo-ssr-cards {
         list-style: none;
         padding: 0;
@@ -188,7 +312,7 @@
         gap: 18px;
       }
       .seo-ssr-card {
-        background: #faf7f2;
+        background: var(--bg-surface, #faf7f2);
         border: 1px solid #dfd7cb;
         border-radius: 10px;
         overflow: hidden;
@@ -217,12 +341,12 @@
       .seo-ssr-cover { margin: 0 0 18px; }
       .seo-ssr-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
       .seo-ssr-footer {
-        background: #0d1622;
+        background: var(--band-deep, #0d1622);
         color: #e8e1d6;
         border-top: 1px solid rgba(212, 176, 130, 0.22);
       }
       .seo-ssr-footer-inner {
-        max-width: 1204px;
+        max-width: 1260px;
         margin: 0 auto;
         padding: 36px 28px;
         display: grid;
@@ -230,8 +354,36 @@
         gap: 24px;
         font-size: 13px;
       }
-      .seo-ssr-footer a { color: #e5c99f; }
+      .seo-ssr-shell .seo-ssr-footer a { color: var(--bronze-bright, #e5c99f); }
       .seo-ssr-footer ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+      @media (max-width: 1120px) {
+        .seo-ssr-nav { display: none; }
+      }
+      @media (max-width: 960px) {
+        .seo-ssr-hero {
+          min-height: 84vh;
+          padding: calc(82px + 46px) 0 104px;
+        }
+        .seo-ssr-hero-scrim {
+          background: linear-gradient(180deg, rgba(10, 17, 27, 0.72) 0%, rgba(12, 21, 33, 0.56) 44%, rgba(10, 17, 27, 0.84) 100%);
+        }
+      }
+      @media (max-width: 720px) {
+        .seo-ssr-header { height: 68px; }
+        .seo-ssr-hero { padding: calc(68px + 46px) 0 104px; }
+        .seo-ssr-eyebrow { gap: 10px; font-size: 0.68rem; letter-spacing: 0.14em; margin-bottom: 16px; }
+        .seo-ssr-eyebrow::before { width: 22px; flex-shrink: 0; }
+        .seo-ssr-hero-actions { flex-direction: column; align-items: stretch; }
+        .seo-ssr-shell .seo-ssr-hero-actions a { width: 100%; padding: 12px 18px; letter-spacing: 0.09em; }
+      }
+      @media (max-width: 560px) {
+        .seo-ssr-header-inner,
+        .seo-ssr-hero-inner { padding: 0 18px; }
+        .seo-ssr-logo { height: 34px; }
+        .seo-ssr-header-actions { gap: 7px; }
+        .seo-ssr-lang { padding: 6px 8px; font-size: 0.7rem; }
+        .seo-ssr-shell .seo-ssr-cta { padding: 8px 11px; font-size: 0.66rem; letter-spacing: 0.06em; }
+      }
     </style>
 
     <!-- Google Fonts: Playfair Display (Interior Architecture Editorial Serif) + Manrope (Architectural Geometric Sans) -->

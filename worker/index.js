@@ -36,6 +36,7 @@ import {
   sendZaloMessageToRecipients,
 } from '../shared/zaloBot.js'
 import { buildSlimHydrationPayload } from '../shared/perfHelpers.js'
+import { buildImageFrameStyle } from '../shared/imageFraming.js'
 import { FENG_SHUI_PURPOSES, resolveFengShuiRouteMeta } from '../shared/fengShuiPurposes.js'
 import { getImageCompressMeta } from '../shared/imageCompressContent.js'
 import { pickLang } from '../shared/fengShui.js'
@@ -583,6 +584,14 @@ function buildLlmsTxt(data, origin, full = false) {
   return lines.join('\n')
 }
 
+function styleObjToInlineCss(styleObj) {
+  if (!styleObj || typeof styleObj !== 'object') return ''
+  return Object.entries(styleObj)
+    .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+    .map(([k, v]) => `${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}:${String(v)}`)
+    .join(';')
+}
+
 function renderSsrImg(rawUrl, alt, origin, opts = {}) {
   const src = normalizeImageUrl(rawUrl, origin)
   if (!src) return ''
@@ -590,8 +599,10 @@ function renderSsrImg(rawUrl, alt, origin, opts = {}) {
   const dims =
     (opts.width ? ` width="${escapeHtml(String(opts.width))}"` : '') +
     (opts.height ? ` height="${escapeHtml(String(opts.height))}"` : '')
+  const styleStr = typeof opts.style === 'string' ? opts.style : styleObjToInlineCss(opts.style)
+  const styleAttr = styleStr ? ` style="${escapeHtml(styleStr)}"` : ''
   const loading = opts.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy" decoding="async"'
-  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt || 'PH47 DESIGN')}"${cls}${dims}${loading} />`
+  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt || 'PH47 DESIGN')}"${cls}${dims}${styleAttr}${loading} />`
 }
 
 function buildSsrBreadcrumb(items = []) {
@@ -609,8 +620,8 @@ function buildSsrHeader(settings, lang, lp, origin) {
   const logoSrc = resolveBrandLogoUrl(settings, true)
   const logoImg = renderSsrImg(logoSrc, settings.logoAlt || settings.brandName || 'PH47 DESIGN', origin, {
     className: 'seo-ssr-logo',
-    width: 120,
-    height: 32,
+    width: 140,
+    height: 42,
     eager: true,
   })
   const navItems = [
@@ -626,7 +637,9 @@ function buildSsrHeader(settings, lang, lp, origin) {
   const linksHtml = navItems
     .map((n) => `<a href="${escapeHtml(lp(n.path))}">${escapeHtml(n.label)}</a>`)
     .join('')
-  return `<header class="seo-ssr-header"><div class="seo-ssr-header-inner"><a class="seo-ssr-brand" href="${escapeHtml(lp('/'))}">${logoImg || escapeHtml(settings.brandName)}</a><nav class="seo-ssr-nav" aria-label="Primary Navigation">${linksHtml}</nav></div></header>`
+  const langShort = (LANG_META[lang] || LANG_META[DEFAULT_LANG]).short
+  const actionsHtml = `<div class="seo-ssr-header-actions"><span class="seo-ssr-lang" aria-hidden="true">${escapeHtml(langShort)}</span><a class="seo-ssr-cta" href="${escapeHtml(lp('/lien-he'))}">${escapeHtml(tUi(lang, 'ctaConsult'))}</a></div>`
+  return `<header class="seo-ssr-header"><div class="seo-ssr-header-inner"><a class="seo-ssr-brand" href="${escapeHtml(lp('/'))}">${logoImg || escapeHtml(settings.brandName)}</a><nav class="seo-ssr-nav" aria-label="Primary Navigation">${linksHtml}</nav>${actionsHtml}</div></header>`
 }
 
 function buildSsrFooter(data, lang, lp, basePath, origin) {
@@ -1606,7 +1619,11 @@ function resolveRouteSeo(pathname, data, origin) {
       settings.heroImage || '/images/mau-nha-dep-villa-bien-hoa-01.webp',
       settings.heroImageAlt || pg.home.heroTitle || settings.brandName,
       origin,
-      { className: 'seo-ssr-hero-img', eager: true },
+      {
+        className: 'seo-ssr-hero-img',
+        style: buildImageFrameStyle(settings.heroImageFocal, { includeHeroFilter: true }),
+        eager: true,
+      },
     )
     const projectsGridHtml = renderSsrCardList(
       projects.slice(0, 12).map((p) => ({
@@ -1641,8 +1658,12 @@ function resolveRouteSeo(pathname, data, origin) {
         <h1>${escapeHtml(pg.home.heroTitle)}</h1>
         <p>${escapeHtml(pg.home.heroSubtitle || description)}</p>
         <div class="seo-ssr-hero-actions">
-          <a href="${escapeHtml(lp(pg.home.heroPrimaryLink || '/du-an'))}">${escapeHtml(pg.home.heroPrimaryBtn || tUi(lang, 'ctaExploreProjects'))}</a>
-          <a href="${escapeHtml(lp(pg.home.heroSecondaryLink || '/lien-he'))}">${escapeHtml(pg.home.heroSecondaryBtn || tUi(lang, 'navContact'))}</a>
+          <a class="seo-ssr-btn seo-ssr-btn--primary" href="${escapeHtml(lp(pg.home.heroPrimaryLink || '/du-an'))}">${escapeHtml(pg.home.heroPrimaryBtn || tUi(lang, 'ctaExploreProjects'))}</a>
+          ${
+            pg.home.heroSecondaryBtn
+              ? `<a class="seo-ssr-btn seo-ssr-btn--outline" href="${escapeHtml(lp(pg.home.heroSecondaryLink || '/san-pham'))}">${escapeHtml(pg.home.heroSecondaryBtn)}</a>`
+              : ''
+          }
         </div>
       </div>
     </section>
