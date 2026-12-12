@@ -55,8 +55,8 @@
         </div>
       </div>
 
-      <!-- Depth & Default Open State -->
-      <div class="form-grid-2" style="margin-bottom: 14px">
+      <!-- Depth, Count Label & Default Open State -->
+      <div class="form-grid-3" style="margin-bottom: 14px">
         <div class="field" style="margin-bottom: 0">
           <label>Cấp độ Heading đưa vào Mục lục</label>
           <select
@@ -67,6 +67,25 @@
             <option :value="3">H2 &amp; H3 (Khuyên dùng)</option>
             <option :value="4">H2, H3 &amp; H4 (Chi tiết)</option>
           </select>
+        </div>
+        <div class="field" style="margin-bottom: 0">
+          <div class="toc-label-row">
+            <label>Nhãn đếm mục</label>
+            <label class="toc-mini-check">
+              <input
+                :checked="post.TOC_Show_Count !== false"
+                type="checkbox"
+                style="width: auto"
+                @change="post.TOC_Show_Count = $event.target.checked"
+              />
+              <span>Hiện</span>
+            </label>
+          </div>
+          <input
+            v-model="post.TOC_Count_Label"
+            :disabled="post.TOC_Show_Count === false"
+            placeholder="mục (VD: phần, bước...)"
+          />
         </div>
         <div class="field" style="margin-bottom: 0">
           <label>Trạng thái khi khách mở bài</label>
@@ -80,8 +99,8 @@
         </div>
       </div>
 
-      <!-- Per-Heading Custom Row Labels -->
-      <div v-if="tocItems.length" class="toc-rows-panel">
+      <!-- Per-Heading Custom Row Labels & Hide Toggle -->
+      <div v-if="allTocItems.length" class="toc-rows-panel">
         <div class="toc-rows-head">
           <button
             type="button"
@@ -90,15 +109,15 @@
           >
             <ListTree :size="15" />
             <span>
-              Tùy chỉnh tên từng mục trong bảng ({{ tocItems.length }} mục{{ customCount ? ` · ${customCount} đã đổi tên` : '' }})
+              Tùy chỉnh từng mục ({{ tocItems.length }}/{{ allTocItems.length }} hiện{{ customCount ? ` · ${customCount} đã đổi tên` : '' }}{{ hiddenCount ? ` · ${hiddenCount} đang ẩn` : '' }})
             </span>
             <ChevronDown :size="15" :class="{ 'is-rotated': rowsEditorOpen }" />
           </button>
           <button
-            v-if="customCount > 0"
+            v-if="customCount > 0 || hiddenCount > 0"
             type="button"
             class="mini-ctrl"
-            title="Khôi phục toàn bộ tên mục về đúng tiêu đề gốc trong bài"
+            title="Khôi phục toàn bộ tên mục & hiện lại các mục đã ẩn"
             @click="resetAllLabels"
           >
             <RotateCcw :size="12" /> Đặt lại tất cả
@@ -107,31 +126,42 @@
 
         <div v-show="rowsEditorOpen" class="toc-rows-list">
           <div
-            v-for="item in tocItems"
+            v-for="item in allTocItems"
             :key="item.id"
             class="toc-row-item"
-            :class="`is-lvl-${item.level}`"
+            :class="[`is-lvl-${item.level}`, { 'is-hidden': item.hidden }]"
           >
             <div class="toc-row-orig">
               <span class="toc-lvl-tag">H{{ item.level }}</span>
-              <span class="toc-row-num">{{ item.number }}.</span>
+              <span class="toc-row-num">{{ item.hidden ? 'Ẩn' : `${item.number}.` }}</span>
               <span class="toc-row-src" :title="item.originalText">{{ item.originalText }}</span>
             </div>
             <div class="toc-row-input-wrap">
               <input
                 :value="getCustomLabel(item.id)"
                 type="text"
+                :disabled="item.hidden"
                 :placeholder="item.originalText"
                 @input="setCustomLabel(item.id, $event.target.value)"
               />
               <button
-                v-if="item.isCustom"
+                v-if="!item.hidden && item.isCustom"
                 type="button"
                 class="toc-row-reset"
                 title="Dùng lại tiêu đề gốc"
                 @click="setCustomLabel(item.id, '')"
               >
                 <RotateCcw :size="12" />
+              </button>
+              <button
+                type="button"
+                class="toc-row-reset"
+                :class="{ 'is-eye-off': item.hidden }"
+                :title="item.hidden ? 'Hiện lại mục này trong Mục lục' : 'Ẩn mục này khỏi Mục lục'"
+                @click="toggleHidden(item.id)"
+              >
+                <EyeOff v-if="item.hidden" :size="13" />
+                <Eye v-else :size="13" />
               </button>
             </div>
           </div>
@@ -149,7 +179,8 @@
           <button type="button" class="toc-preview-head" @click="previewExpanded = !previewExpanded">
             <span class="toc-preview-title">
               <ListTree :size="15" />
-              {{ resolvedPreviewTitle }}
+              <span>{{ resolvedPreviewTitle }}</span>
+              <span v-if="previewCountBadge" class="toc-preview-count">{{ previewCountBadge }}</span>
             </span>
             <ChevronDown :size="15" :class="{ 'is-rotated': previewExpanded }" />
           </button>
@@ -172,11 +203,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { ListTree, ChevronDown, RotateCcw } from 'lucide-vue-next'
+import { ListTree, ChevronDown, RotateCcw, Eye, EyeOff } from 'lucide-vue-next'
 import {
   sanitizeBlogHtml,
   extractTocAndInjectHeadingIds,
   resolveBlogTocTitle,
+  formatTocCountBadge,
+  normalizeIdList,
 } from '../../shared/blogSeo.js'
 
 const props = defineProps({
@@ -188,18 +221,29 @@ const previewExpanded = ref(true)
 
 const isTocEnabled = computed(() => props.post?.TOC_Enabled !== false)
 
-const tocItems = computed(() => {
+const extractedToc = computed(() => {
   const clean = sanitizeBlogHtml(props.post?.Content_HTML || '')
-  const { tocItems: items } = extractTocAndInjectHeadingIds(clean, {
+  return extractTocAndInjectHeadingIds(clean, {
     maxLevel: Number(props.post?.TOC_Max_Level) || 3,
     customLabels: props.post?.TOC_Custom_Labels || {},
+    hiddenIds: props.post?.TOC_Hidden_Ids || [],
   })
-  return items
 })
 
-const customCount = computed(() => tocItems.value.filter((x) => x.isCustom).length)
+const tocItems = computed(() => extractedToc.value.tocItems)
+const allTocItems = computed(() => extractedToc.value.allTocItems || extractedToc.value.tocItems)
+
+const customCount = computed(() => allTocItems.value.filter((x) => x.isCustom && !x.hidden).length)
+const hiddenCount = computed(() => allTocItems.value.filter((x) => x.hidden).length)
 
 const resolvedPreviewTitle = computed(() => resolveBlogTocTitle(props.post, 'vi'))
+const previewCountBadge = computed(() =>
+  formatTocCountBadge(
+    tocItems.value.length,
+    props.post?.TOC_Count_Label,
+    props.post?.TOC_Show_Count !== false,
+  ),
+)
 
 const titleSuggestions = computed(() => {
   const list = []
@@ -239,8 +283,17 @@ function setCustomLabel(id, val) {
   }
 }
 
+function toggleHidden(id) {
+  const current = normalizeIdList(props.post?.TOC_Hidden_Ids)
+  const idx = current.indexOf(id)
+  if (idx >= 0) current.splice(idx, 1)
+  else current.push(id)
+  props.post.TOC_Hidden_Ids = current
+}
+
 function resetAllLabels() {
   props.post.TOC_Custom_Labels = {}
+  props.post.TOC_Hidden_Ids = []
 }
 </script>
 
@@ -376,6 +429,45 @@ function resetAllLabels() {
 
 .toc-row-item.is-lvl-4 {
   padding-left: 30px;
+}
+
+.toc-row-item.is-hidden {
+  opacity: 0.56;
+}
+
+.toc-row-item.is-hidden input {
+  text-decoration: line-through;
+}
+
+.toc-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toc-mini-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-subtle);
+  cursor: pointer;
+}
+
+.toc-row-reset.is-eye-off {
+  opacity: 0.72;
+  background: var(--bg-greige-soft);
+}
+
+.toc-preview-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(180, 136, 91, 0.16);
+  color: #7a5228;
 }
 
 .toc-row-orig {

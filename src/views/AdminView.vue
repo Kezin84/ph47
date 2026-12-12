@@ -632,6 +632,7 @@
           </div>
 
           <AdminBlogAuthorsBox @notify="notify" />
+          <AdminBlogSidebarBox mode="global" @notify="notify" />
         </div>
 
         <!-- Blog SEO Editor with Live 100/100 Sidebar -->
@@ -730,6 +731,9 @@
 
             <!-- Blog Table of Contents Customizer (Title + Depth + Row Labels + Live Preview) -->
             <AdminBlogTocBox :post="editingPost" />
+
+            <!-- Per-post Right Sidebar Featured Posts Override -->
+            <AdminBlogSidebarBox mode="post" :post="editingPost" />
 
             <!-- FAQ Repeater -->
             <div class="sub-card">
@@ -1436,6 +1440,7 @@ const AdminBrandIdentityBox = defineAsyncComponent(() => import('../components/A
 const AdminZaloBotPanel = defineAsyncComponent(() => import('../components/AdminZaloBotPanel.vue'))
 const AdminBlogAuthorsBox = defineAsyncComponent(() => import('../components/AdminBlogAuthorsBox.vue'))
 const AdminBlogTocBox = defineAsyncComponent(() => import('../components/AdminBlogTocBox.vue'))
+const AdminBlogSidebarBox = defineAsyncComponent(() => import('../components/AdminBlogSidebarBox.vue'))
 const AdminTranslationsBox = defineAsyncComponent(() => import('../components/AdminTranslationsBox.vue'))
 const AdminHtmlEditor = defineAsyncComponent(() => import('../components/AdminHtmlEditor.vue'))
 const ImageForgeWorkspace = defineAsyncComponent(() => import('../components/ImageForgeWorkspace.vue'))
@@ -1469,6 +1474,8 @@ import {
   auditSeoPost,
   sanitizeBlogHtml,
   extractTocAndInjectHeadingIds,
+  normalizePostSidebarOverride,
+  compactPostSidebarOverride,
 } from '../../shared/blogSeo.js'
 import {
   DEFAULT_SITE_SETTINGS,
@@ -2224,7 +2231,14 @@ function openNewPost() {
     TOC_Max_Level: 3,
     TOC_Default_Open: true,
     TOC_Title: 'Mục lục bài viết',
+    TOC_Count_Label: 'mục',
+    TOC_Show_Count: true,
     TOC_Custom_Labels: {},
+    TOC_Hidden_Ids: [],
+    Sidebar_Featured_Mode: 'global',
+    Sidebar_Featured_Title: '',
+    Sidebar_Featured_Ids: [],
+    Sidebar_Override: normalizePostSidebarOverride({}),
     Pinned: false,
     SEO_Score: 0,
     translations: {},
@@ -2248,10 +2262,19 @@ function editPost(post) {
     TOC_Max_Level: Number(post.TOC_Max_Level) || 3,
     TOC_Default_Open: post.TOC_Default_Open !== false,
     TOC_Title: post.TOC_Title ?? 'Mục lục bài viết',
+    TOC_Count_Label: post.TOC_Count_Label ?? 'mục',
+    TOC_Show_Count: post.TOC_Show_Count !== false,
     TOC_Custom_Labels:
       post.TOC_Custom_Labels && typeof post.TOC_Custom_Labels === 'object'
         ? deepClone(post.TOC_Custom_Labels)
         : {},
+    TOC_Hidden_Ids: Array.isArray(post.TOC_Hidden_Ids) ? [...post.TOC_Hidden_Ids] : [],
+    Sidebar_Featured_Mode: post.Sidebar_Featured_Mode || 'global',
+    Sidebar_Featured_Title: post.Sidebar_Featured_Title || '',
+    Sidebar_Featured_Ids: Array.isArray(post.Sidebar_Featured_Ids)
+      ? [...post.Sidebar_Featured_Ids]
+      : [],
+    Sidebar_Override: normalizePostSidebarOverride(post),
     FAQ_Items: Array.isArray(post.FAQ_Items) ? post.FAQ_Items.map((x) => ({ ...x })) : [],
     translations: post.translations ? deepClone(post.translations) : {},
   }
@@ -2313,10 +2336,12 @@ async function submitPost() {
     p.TOC_Max_Level = Number(p.TOC_Max_Level) || 3
     p.TOC_Default_Open = p.TOC_Default_Open !== false
     p.TOC_Title = String(p.TOC_Title || '').trim()
-    // Keep only non-empty custom TOC labels matching current headings in Content_HTML
-    const { tocItems: currentToc } = extractTocAndInjectHeadingIds(
+    p.TOC_Count_Label = String(p.TOC_Count_Label || '').trim() || 'mục'
+    p.TOC_Show_Count = p.TOC_Show_Count !== false
+    // Keep only non-empty custom TOC labels & hidden IDs matching current headings in Content_HTML
+    const { allTocItems: currentToc } = extractTocAndInjectHeadingIds(
       sanitizeBlogHtml(p.Content_HTML || ''),
-      { maxLevel: p.TOC_Max_Level },
+      { maxLevel: 4 },
     )
     const validIds = new Set(currentToc.map((x) => x.id))
     const cleanedTocLabels = {}
@@ -2327,6 +2352,27 @@ async function submitPost() {
       }
     }
     p.TOC_Custom_Labels = cleanedTocLabels
+    p.TOC_Hidden_Ids = Array.isArray(p.TOC_Hidden_Ids)
+      ? p.TOC_Hidden_Ids.filter((id) => validIds.has(id))
+      : []
+    const compactOv = compactPostSidebarOverride(p.Sidebar_Override)
+    p.Sidebar_Override = compactOv
+    if (compactOv.featured?.mode === 'hidden') {
+      p.Sidebar_Featured_Mode = 'hidden'
+      p.Sidebar_Featured_Title = ''
+      p.Sidebar_Featured_Ids = []
+    } else if (compactOv.featured?.mode === 'custom') {
+      p.Sidebar_Featured_Mode = compactOv.featured.source === 'manual' ? 'manual' : 'auto'
+      p.Sidebar_Featured_Title = compactOv.featured.title || ''
+      p.Sidebar_Featured_Ids =
+        compactOv.featured.source === 'manual' && Array.isArray(compactOv.featured.postIds)
+          ? [...compactOv.featured.postIds]
+          : []
+    } else {
+      p.Sidebar_Featured_Mode = 'global'
+      p.Sidebar_Featured_Title = ''
+      p.Sidebar_Featured_Ids = []
+    }
     p.SEO_Score = auditSeoPost(p).score
     await saveBlogPost(p)
     editingPost.value = null
@@ -3279,6 +3325,11 @@ async function submitSettings() {
   grid-template-columns: minmax(0, 1fr) 390px;
   gap: 26px;
   align-items: start;
+}
+
+.blog-editor-layout > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .brand-settings-split {

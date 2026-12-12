@@ -50,6 +50,9 @@ import {
   extractTocAndInjectHeadingIds,
   resolveBlogTocTitle,
   resolveBlogTocCustomLabels,
+  normalizeBlogSidebarConfig,
+  resolveEffectiveBlogSidebar,
+  resolveSidebarBlogCategories,
   normalizeImageUrl,
   formatPriceVnd,
   parseFaqItems,
@@ -221,34 +224,30 @@ async function handleMediaRequest(request, env, ctx, mediaId) {
 }
 
 function buildRobotsTxt(origin) {
-  return `User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /login
-Disallow: /api/
+  const aiBots = [
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'GPTBot',
+    'PerplexityBot',
+    'Perplexity-User',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'anthropic-ai',
+    'Google-Extended',
+    'Applebot-Extended',
+    'Meta-ExternalAgent',
+    'Amazonbot',
+  ]
+  const commonRules = [
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /login',
+    'Disallow: /api/',
+  ].join('\n')
 
-# Explicit allow for AI Search & Citation Crawlers (GEO)
-User-agent: OAI-SearchBot
-Allow: /
-User-agent: ChatGPT-User
-Allow: /
-User-agent: GPTBot
-Allow: /
-User-agent: PerplexityBot
-Allow: /
-User-agent: Perplexity-User
-Allow: /
-User-agent: ClaudeBot
-Allow: /
-User-agent: Claude-SearchBot
-Allow: /
-User-agent: Google-Extended
-Allow: /
-User-agent: Applebot-Extended
-Allow: /
-
-Sitemap: ${origin}/sitemap_index.xml
-`
+  const botBlocks = aiBots.map((bot) => `User-agent: ${bot}\n${commonRules}`).join('\n\n')
+  return `# Explicit allow for AI Search & Citation Crawlers (GEO + RFC 9309 compliant)\n${botBlocks}\n\nUser-agent: *\n${commonRules}\n\nSitemap: ${origin}/sitemap_index.xml\n`
 }
 
 function toIsoDate(ts) {
@@ -528,6 +527,7 @@ function resolveRouteSeo(pathname, data, origin) {
       const { htmlWithIds, tocItems } = extractTocAndInjectHeadingIds(cleanHtml, {
         maxLevel: Number(post.TOC_Max_Level) || 3,
         customLabels,
+        hiddenIds: post.TOC_Hidden_Ids,
       })
       const faqs = parseFaqItems(post.FAQ_Items)
       const refs = parseReferences(post.References)
@@ -552,6 +552,35 @@ function resolveRouteSeo(pathname, data, origin) {
         post.Author_Role || '',
       )}</p><p>${escapeHtml(post.Author_Bio || '')}</p></section>`
 
+      const sbCfg = normalizeBlogSidebarConfig(settings?.blogSidebarConfig)
+      const effectiveSb = resolveEffectiveBlogSidebar(post, blogPosts, sbCfg)
+      const featuredAsideHtml = effectiveSb.featured.visible
+        ? `<section><h2>${escapeHtml(effectiveSb.featured.title)}</h2><ul>${effectiveSb.featured.items
+            .map(
+              (fp) =>
+                `<li><a href="${escapeHtml(lp(`/blog/${fp.Slug}`))}">${escapeHtml(pickLocalized(fp, 'Title', lang))}</a></li>`,
+            )
+            .join('')}</ul></section>`
+        : ''
+      const resolvedBlogCats = resolveSidebarBlogCategories(
+        effectiveSb.categories,
+        blogCategories,
+        blogPosts,
+      )
+      const catsAsideHtml =
+        effectiveSb.categories.visible && resolvedBlogCats.length
+          ? `<section><h2>${escapeHtml(effectiveSb.categories.title)}</h2><ul>${resolvedBlogCats
+              .map(
+                (c) =>
+                  `<li><a href="${escapeHtml(lp(`/blog/danh-muc/${c.Slug}`))}">${escapeHtml(c.Name)}</a></li>`,
+              )
+              .join('')}</ul></section>`
+          : ''
+      const asideHtml =
+        featuredAsideHtml || catsAsideHtml
+          ? `<aside aria-label="Bài viết nổi bật và chuyên mục">${featuredAsideHtml}${catsAsideHtml}</aside>`
+          : ''
+
       return {
         ...common,
         title: locSeoTitle,
@@ -562,6 +591,8 @@ function resolveRouteSeo(pathname, data, origin) {
             : `${origin}${lp(`/blog/${post.Slug}`)}`,
         robots: post.Robots || 'index, follow',
         ogType: 'article',
+        articlePublishedTime: toIsoDate(post.Published_at || post.Created_at),
+        articleModifiedTime: toIsoDate(post.Updated_at || post.Published_at || post.Created_at),
         image: normalizeImageUrl(post.Featured_Image || settings.defaultShareImage, origin),
         jsonLd: buildBlogJsonLd(
           { ...post, Title: locTitle, Excerpt: locExcerpt, SEO_Title: locSeoTitle, SEO_Description: locSeoDesc },
@@ -575,8 +606,22 @@ function resolveRouteSeo(pathname, data, origin) {
           lp(`/blog/danh-muc/${post.Category_Slug}`),
         )}">${escapeHtml(post.Category_Name)}</a></nav><h1>${escapeHtml(locTitle)}</h1><p>${escapeHtml(
           locExcerpt,
-        )}</p>${tocHtml}${htmlWithIds}${faqHtml}${refHtml}${authorHtml}</article></div>`,
+        )}</p>${tocHtml}${htmlWithIds}${faqHtml}${refHtml}${authorHtml}</article>${asideHtml}</div>`,
       }
+    }
+    return {
+      ...common,
+      status: 404,
+      noIndexHeader: true,
+      hreflangLinks: [],
+      title: `404 — Không tìm thấy bài viết | ${settings.brandName}`,
+      description: `Bài viết bạn truy cập không tồn tại hoặc đã bị gỡ trên ${settings.brandName}.`,
+      canonical: `${origin}${lp('/blog')}`,
+      robots: 'noindex, nofollow',
+      ogType: 'website',
+      image: normalizeImageUrl(settings.defaultShareImage, origin),
+      jsonLd: null,
+      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy bài viết</h1><p><a href="${escapeHtml(lp('/blog'))}">Quay lại Blog ${escapeHtml(settings.brandName)}</a></p></div>`,
     }
   }
 
@@ -619,6 +664,20 @@ function resolveRouteSeo(pathname, data, origin) {
           )
           .join('')}</ul></div>`,
       }
+    }
+    return {
+      ...common,
+      status: 404,
+      noIndexHeader: true,
+      hreflangLinks: [],
+      title: `404 — Không tìm thấy chuyên mục | ${settings.brandName}`,
+      description: `Chuyên mục bài viết không tồn tại trên ${settings.brandName}.`,
+      canonical: `${origin}${lp('/blog')}`,
+      robots: 'noindex, nofollow',
+      ogType: 'website',
+      image: normalizeImageUrl(settings.defaultShareImage, origin),
+      jsonLd: null,
+      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy chuyên mục</h1><p><a href="${escapeHtml(lp('/blog'))}">Quay lại Blog ${escapeHtml(settings.brandName)}</a></p></div>`,
     }
   }
 
@@ -687,14 +746,45 @@ function resolveRouteSeo(pathname, data, origin) {
         )}</p>${sanitizeBlogHtml(locDescHtml || '')}</article></div>`,
       }
     }
+    return {
+      ...common,
+      status: 404,
+      noIndexHeader: true,
+      hreflangLinks: [],
+      title: `404 — Không tìm thấy dự án | ${settings.brandName}`,
+      description: `Dự án không tồn tại trên ${settings.brandName}.`,
+      canonical: `${origin}${lp('/du-an')}`,
+      robots: 'noindex, nofollow',
+      ogType: 'website',
+      image: normalizeImageUrl(settings.defaultShareImage, origin),
+      jsonLd: null,
+      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy dự án</h1><p><a href="${escapeHtml(lp('/du-an'))}">Xem danh sách dự án</a></p></div>`,
+    }
   }
 
   // Project Category or List
   if (basePath === '/du-an' || basePath.startsWith('/du-an/danh-muc/')) {
+    const isCatPath = basePath.startsWith('/du-an/danh-muc/')
     const cSlug = basePath.replace('/du-an/danh-muc/', '')
-    const cat = basePath.startsWith('/du-an/danh-muc/')
+    const cat = isCatPath
       ? projectCategories.find((c) => c.slug === decodeURIComponent(cSlug))
       : null
+    if (isCatPath && !cat) {
+      return {
+        ...common,
+        status: 404,
+        noIndexHeader: true,
+        hreflangLinks: [],
+        title: `404 — Không tìm thấy danh mục dự án | ${settings.brandName}`,
+        description: `Danh mục dự án không tồn tại trên ${settings.brandName}.`,
+        canonical: `${origin}${lp('/du-an')}`,
+        robots: 'noindex, nofollow',
+        ogType: 'website',
+        image: normalizeImageUrl(settings.defaultShareImage, origin),
+        jsonLd: null,
+        ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy danh mục dự án</h1><p><a href="${escapeHtml(lp('/du-an'))}">Xem tất cả dự án</a></p></div>`,
+      }
+    }
     const list = cat ? projects.filter((p) => p.categorySlug === cat.slug) : projects
     const title = cat ? `${pickLocalized(cat, 'name', lang)} | ${settings.brandName}` : pg.projectsPage.seoTitle || pg.projectsPage.title
     const description = cat ? pickLocalized(cat, 'description', lang) : pg.projectsPage.seoDescription || pg.projectsPage.subtitle
@@ -763,14 +853,45 @@ function resolveRouteSeo(pathname, data, origin) {
         )}</article></div>`,
       }
     }
+    return {
+      ...common,
+      status: 404,
+      noIndexHeader: true,
+      hreflangLinks: [],
+      title: `404 — Không tìm thấy sản phẩm | ${settings.brandName}`,
+      description: `Sản phẩm không tồn tại trên ${settings.brandName}.`,
+      canonical: `${origin}${lp('/san-pham')}`,
+      robots: 'noindex, nofollow',
+      ogType: 'website',
+      image: normalizeImageUrl(settings.defaultShareImage, origin),
+      jsonLd: null,
+      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy sản phẩm</h1><p><a href="${escapeHtml(lp('/san-pham'))}">Xem danh sách sản phẩm</a></p></div>`,
+    }
   }
 
   // Product Category or List
   if (basePath === '/san-pham' || basePath.startsWith('/san-pham/danh-muc/')) {
+    const isCatPath = basePath.startsWith('/san-pham/danh-muc/')
     const cSlug = basePath.replace('/san-pham/danh-muc/', '')
-    const cat = basePath.startsWith('/san-pham/danh-muc/')
+    const cat = isCatPath
       ? productCategories.find((c) => c.slug === decodeURIComponent(cSlug))
       : null
+    if (isCatPath && !cat) {
+      return {
+        ...common,
+        status: 404,
+        noIndexHeader: true,
+        hreflangLinks: [],
+        title: `404 — Không tìm thấy danh mục sản phẩm | ${settings.brandName}`,
+        description: `Danh mục sản phẩm không tồn tại trên ${settings.brandName}.`,
+        canonical: `${origin}${lp('/san-pham')}`,
+        robots: 'noindex, nofollow',
+        ogType: 'website',
+        image: normalizeImageUrl(settings.defaultShareImage, origin),
+        jsonLd: null,
+        ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy danh mục sản phẩm</h1><p><a href="${escapeHtml(lp('/san-pham'))}">Xem tất cả sản phẩm</a></p></div>`,
+      }
+    }
     const list = cat ? products.filter((p) => p.categorySlug === cat.slug) : products
     const title = cat ? `${pickLocalized(cat, 'name', lang)} | ${settings.brandName}` : pg.productsPage.seoTitle || pg.productsPage.title
     const description = cat ? pickLocalized(cat, 'description', lang) : pg.productsPage.seoDescription || pg.productsPage.subtitle
@@ -890,9 +1011,26 @@ function resolveRouteSeo(pathname, data, origin) {
     }
   }
 
-  // About / Contact / Home
+  // About / Contact / Home (strict route check to eliminate Soft 404 on unknown top-level paths)
   const isAbout = basePath === '/gioi-thieu'
   const isContact = basePath === '/lien-he'
+  const isHome = basePath === '/' || basePath === ''
+  if (!isAbout && !isContact && !isHome) {
+    return {
+      ...common,
+      status: 404,
+      noIndexHeader: true,
+      hreflangLinks: [],
+      title: `404 — Trang không tồn tại | ${settings.brandName}`,
+      description: `Đường dẫn bạn truy cập không tồn tại trên ${settings.brandName}.`,
+      canonical: `${origin}${lp('/')}`,
+      robots: 'noindex, nofollow',
+      ogType: 'website',
+      image: normalizeImageUrl(settings.defaultShareImage, origin),
+      jsonLd: null,
+      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Trang không tồn tại</h1><p><a href="${escapeHtml(lp('/'))}">Về trang chủ ${escapeHtml(settings.brandName)}</a></p></div>`,
+    }
+  }
   const title = isAbout
     ? pg.about.title
     : isContact
@@ -908,7 +1046,6 @@ function resolveRouteSeo(pathname, data, origin) {
         ? settings.seoDescription
         : pg.home.heroSubtitle
 
-  const isHome = !isAbout && !isContact
   const targetBase = isAbout ? '/gioi-thieu' : isContact ? '/lien-he' : '/'
   const ssrHtml = isHome
     ? `<div class="seo-ssr-shell is-home">
@@ -1704,6 +1841,15 @@ export default {
       .on('meta[property="og:type"]', {
         element(el) {
           el.setAttribute('content', seo.ogType)
+          if (seo.ogType === 'article' && seo.articlePublishedTime) {
+            el.after(
+              `\n    <meta property="article:published_time" content="${escapeHtml(seo.articlePublishedTime)}" />` +
+                (seo.articleModifiedTime
+                  ? `\n    <meta property="article:modified_time" content="${escapeHtml(seo.articleModifiedTime)}" />`
+                  : ''),
+              { html: true },
+            )
+          }
         },
       })
       .on('meta[property="og:title"]', {
@@ -1794,7 +1940,7 @@ export default {
           }
           if (seo.jsonLd) {
             el.append(
-              `<script type="application/ld+json" id="ph47-jsonld">${JSON.stringify(seo.jsonLd)}</script>`,
+              `<script type="application/ld+json" id="ph47-jsonld">${JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c')}</script>`,
               { html: true },
             )
           }
@@ -1816,11 +1962,29 @@ export default {
     const transformed = rewriter.transform(indexResp)
     const headers = new Headers(transformed.headers)
     headers.set('Content-Type', 'text/html; charset=utf-8')
-    headers.set('Cache-Control', seo.noIndexHeader ? 'private, no-store' : 'public, max-age=60')
-    if (seo.noIndexHeader) headers.set('X-Robots-Tag', 'noindex, nofollow')
+    headers.set('X-Content-Type-Options', 'nosniff')
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+    if (url.protocol === 'https:') {
+      headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    }
 
-    return new Response(transformed.body, {
-      status: transformed.status,
+    // Protect staging *.workers.dev / *.pages.dev host from duplicate indexing when custom domain is configured
+    const configuredCustomOrigin = normalizeOriginValue(data.settings?.siteOrigin || env?.SITE_ORIGIN)
+    const configuredHost = configuredCustomOrigin
+      ? new URL(configuredCustomOrigin).hostname.toLowerCase()
+      : ''
+    const isStagingHost =
+      Boolean(configuredHost) &&
+      url.hostname.toLowerCase() !== configuredHost &&
+      /\.(?:workers|pages)\.dev$/i.test(url.hostname)
+
+    const shouldNoIndex = Boolean(seo.noIndexHeader || isStagingHost)
+    headers.set('Cache-Control', shouldNoIndex ? 'private, no-store' : 'public, max-age=60')
+    if (shouldNoIndex) headers.set('X-Robots-Tag', 'noindex, nofollow')
+
+    const status = seo.status || transformed.status
+    return new Response(request.method === 'HEAD' ? null : transformed.body, {
+      status,
       headers,
     })
   },

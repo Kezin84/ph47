@@ -4,6 +4,7 @@ import {
   FIREBASE_RTDB_URL,
   mergeSiteSettings,
   normalizeBlogAuthors,
+  normalizeBlogSidebarConfig,
 } from '../../shared/siteDefaults.js'
 import {
   SEED_PROJECT_CATEGORIES,
@@ -379,6 +380,20 @@ export async function saveBlogAuthors(authorsList) {
     ...state.settings,
     blogAuthors: cleaned,
     blogAuthorsManaged: true,
+  })
+  state.usingSeedFallback = false
+  return cleaned
+}
+
+export async function saveBlogSidebarConfig(config) {
+  const { db, ref: dbRef, update } = await getAdminFirebaseDb()
+  const cleaned = normalizeBlogSidebarConfig(config)
+  await update(dbRef(db, 'settings'), {
+    blogSidebarConfig: cleaned,
+  })
+  state.settings = mergeSiteSettings({
+    ...state.settings,
+    blogSidebarConfig: cleaned,
   })
   state.usingSeedFallback = false
   return cleaned

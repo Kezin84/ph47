@@ -2,7 +2,7 @@
   <div v-if="post" class="blog-detail-page">
     <article class="blog-article">
       <header class="blog-header">
-        <div class="container blog-narrow">
+        <div class="container" :class="hasSidebar ? 'blog-wide' : 'blog-narrow'">
           <nav class="breadcrumb breadcrumb--detail" aria-label="Breadcrumb">
             <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
             <span class="sep">›</span>
@@ -33,7 +33,9 @@
         </div>
       </header>
 
-      <div class="container blog-narrow blog-body-wrap">
+      <div class="container blog-body-wrap" :class="hasSidebar ? 'blog-wide' : 'blog-narrow'">
+        <div class="blog-detail-grid" :class="{ 'has-sidebar': hasSidebar }">
+          <div ref="articleColRef" class="blog-detail-main">
         <figure v-if="post.Featured_Image" class="article-cover">
           <img
             :src="post.Featured_Image"
@@ -53,7 +55,8 @@
           <button type="button" class="toc-toggle" @click="tocOpen = !tocOpen">
             <span class="toc-title">
               <ListTree :size="17" />
-              {{ tocHeadingTitle }}
+              <span>{{ tocHeadingTitle }}</span>
+              <span v-if="tocCountBadge" class="toc-count-pill">{{ tocCountBadge }}</span>
             </span>
             <ChevronDown :size="18" :class="{ 'is-rotated': tocOpen }" />
           </button>
@@ -163,6 +166,141 @@
             <p v-if="resolvedAuthor.bio" class="author-bio">{{ resolvedAuthor.bio }}</p>
           </div>
         </section>
+          </div>
+
+          <!-- RIGHT SIDEBAR (FEATURED POSTS + SHOWCASE CTA + SILO CATEGORIES + STICKY MINI TOC) -->
+          <aside v-if="hasSidebar" class="blog-right-sidebar" aria-label="Bài viết nổi bật và dịch vụ">
+            <!-- 1. FEATURED POSTS -->
+            <section v-if="sidebarFeatured.visible" class="brs-card">
+              <h2 class="brs-heading">{{ sidebarFeatured.title }}</h2>
+              <ul class="brs-featured-list">
+                <li v-for="(fp, idx) in sidebarFeatured.items" :key="'brs-f-' + (fp.ID || fp.Slug)">
+                  <RouterLink :to="lp(`/blog/${fp.Slug}`)" class="brs-featured-link">
+                    <div class="brs-featured-thumb">
+                      <img
+                        v-if="fp.Featured_Image"
+                        :src="toCardThumbUrl(fp.Featured_Image, 220)"
+                        :alt="fp.Featured_Alt || field(fp, 'Title')"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span v-else>{{ String(idx + 1).padStart(2, '0') }}</span>
+                    </div>
+                    <div class="brs-featured-meta">
+                      <span class="brs-featured-title">{{ field(fp, 'Title') }}</span>
+                      <span v-if="fp.Category_Name" class="brs-featured-cat">{{ fp.Category_Name }}</span>
+                    </div>
+                  </RouterLink>
+                </li>
+              </ul>
+            </section>
+
+            <!-- 2. SHOWCASE PROJECTS/SERVICES + CTA (above Mini TOC when Mini TOC is shown) -->
+            <section v-if="effectiveSidebar.showcase.visible && showMiniTocWidget" class="brs-card">
+              <h2 class="brs-heading">{{ effectiveSidebar.showcase.title }}</h2>
+              <ul v-if="sidebarShowcaseItems.length" class="brs-showcase-list">
+                <li v-for="item in sidebarShowcaseItems" :key="'brs-sh-' + item.key">
+                  <RouterLink :to="lp(item.path)" class="brs-showcase-link">
+                    <span>{{ item.label }}</span>
+                    <ArrowRight :size="14" />
+                  </RouterLink>
+                </li>
+              </ul>
+              <button
+                type="button"
+                class="brs-cta-btn"
+                @click="openConsultation(`${t('ctaConsult')}: ${locTitle}`)"
+              >
+                <span>{{ effectiveSidebar.showcase.ctaText }}</span>
+                <ArrowRight :size="15" />
+              </button>
+              <p v-if="effectiveSidebar.showcase.ctaSub" class="brs-cta-sub">
+                {{ effectiveSidebar.showcase.ctaSub }}
+              </p>
+            </section>
+
+            <!-- 3. BLOG CATEGORIES (SILO) -->
+            <section
+              v-if="effectiveSidebar.categories.visible && sidebarBlogCategories.length"
+              class="brs-card"
+            >
+              <h2 class="brs-heading">{{ effectiveSidebar.categories.title }}</h2>
+              <ul class="brs-cat-list">
+                <li v-for="cat in sidebarBlogCategories" :key="'brs-c-' + cat.Slug">
+                  <RouterLink
+                    :to="lp(`/blog/danh-muc/${cat.Slug}`)"
+                    class="brs-cat-link"
+                    :class="{ active: post.Category_Slug === cat.Slug }"
+                  >
+                    <span>{{ cat.Name }}</span>
+                    <span class="brs-cat-count">{{ cat.count }}</span>
+                  </RouterLink>
+                </li>
+              </ul>
+            </section>
+
+            <!-- 4. STICKY UNIT: MINI TOC (SCROLLSPY) OR FALLBACK SHOWCASE CTA -->
+            <div class="brs-sticky-group">
+              <nav
+                v-if="showMiniTocWidget"
+                class="brs-card brs-mini-toc"
+                :aria-label="effectiveSidebar.miniToc.title"
+              >
+                <div class="brs-mtoc-head">
+                  <h2 class="brs-heading is-compact">{{ effectiveSidebar.miniToc.title }}</h2>
+                  <span class="brs-progress-pill">{{ readProgress }}%</span>
+                </div>
+                <div class="brs-progress-track" aria-hidden="true">
+                  <div class="brs-progress-fill" :style="{ width: readProgress + '%' }"></div>
+                </div>
+                <ol class="brs-mtoc-list">
+                  <li
+                    v-for="item in tocItems"
+                    :key="'brs-t-' + item.id"
+                    :class="[`lvl-${item.level}`, { active: activeTocId === item.id }]"
+                  >
+                    <a :href="`#${item.id}`" @click.prevent="scrollToHeading(item.id)">
+                      <span class="brs-mtoc-num">{{ item.number }}.</span>
+                      <span>{{ item.text }}</span>
+                    </a>
+                  </li>
+                </ol>
+                <button
+                  v-if="effectiveSidebar.showcase.visible"
+                  type="button"
+                  class="brs-mini-cta-btn"
+                  @click="openConsultation(`${t('ctaConsult')}: ${locTitle}`)"
+                >
+                  <span>{{ effectiveSidebar.showcase.ctaText }}</span>
+                  <ArrowRight :size="14" />
+                </button>
+              </nav>
+
+              <section v-else-if="effectiveSidebar.showcase.visible" class="brs-card">
+                <h2 class="brs-heading">{{ effectiveSidebar.showcase.title }}</h2>
+                <ul v-if="sidebarShowcaseItems.length" class="brs-showcase-list">
+                  <li v-for="item in sidebarShowcaseItems" :key="'brs-shs-' + item.key">
+                    <RouterLink :to="lp(item.path)" class="brs-showcase-link">
+                      <span>{{ item.label }}</span>
+                      <ArrowRight :size="14" />
+                    </RouterLink>
+                  </li>
+                </ul>
+                <button
+                  type="button"
+                  class="brs-cta-btn"
+                  @click="openConsultation(`${t('ctaConsult')}: ${locTitle}`)"
+                >
+                  <span>{{ effectiveSidebar.showcase.ctaText }}</span>
+                  <ArrowRight :size="15" />
+                </button>
+                <p v-if="effectiveSidebar.showcase.ctaSub" class="brs-cta-sub">
+                  {{ effectiveSidebar.showcase.ctaSub }}
+                </p>
+              </section>
+            </div>
+          </aside>
+        </div>
       </div>
     </article>
 
@@ -216,9 +354,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, watchEffect } from 'vue'
+import { ref, computed, watch, watchEffect, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { User, Calendar, Clock, ListTree, ChevronDown, ExternalLink } from 'lucide-vue-next'
+import { User, Calendar, Clock, ListTree, ChevronDown, ExternalLink, ArrowRight } from 'lucide-vue-next'
 import { useSiteStore, openConsultation, ensureBlogPostFull } from '../services/cmsService.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
@@ -229,6 +367,9 @@ import {
   extractTocAndInjectHeadingIds,
   resolveBlogTocTitle,
   resolveBlogTocCustomLabels,
+  formatTocCountBadge,
+  resolveEffectiveBlogSidebar,
+  resolveSidebarBlogCategories,
   wrapResponsiveTables,
   estimateReadingMinutes,
   formatDateVi,
@@ -241,6 +382,9 @@ const store = useSiteStore()
 const { lang, pageContent, t, lp, field } = useI18n()
 const tocOpen = ref(true)
 const openFaqIdx = ref(0)
+const activeTocId = ref('')
+const readProgress = ref(0)
+const articleColRef = ref(null)
 
 const post = computed(
   () => store.blogPosts.find((p) => p.Slug === String(route.params.slug || '')) || null,
@@ -276,6 +420,7 @@ const processedContent = computed(() => {
   const { htmlWithIds, tocItems } = extractTocAndInjectHeadingIds(clean, {
     maxLevel: Number(post.value.TOC_Max_Level) || 3,
     customLabels,
+    hiddenIds: post.value.TOC_Hidden_Ids || [],
   })
   return {
     htmlWithIds: wrapResponsiveTables(htmlWithIds),
@@ -285,6 +430,75 @@ const processedContent = computed(() => {
 
 const renderedHtml = computed(() => processedContent.value.htmlWithIds)
 const tocItems = computed(() => processedContent.value.tocItems)
+const tocCountBadge = computed(() =>
+  formatTocCountBadge(
+    tocItems.value.length,
+    post.value?.TOC_Count_Label,
+    post.value?.TOC_Show_Count !== false,
+  ),
+)
+
+const effectiveSidebar = computed(() =>
+  resolveEffectiveBlogSidebar(post.value, store.blogPosts || [], store.settings?.blogSidebarConfig),
+)
+
+const sidebarFeatured = computed(() => effectiveSidebar.value.featured)
+
+const sidebarShowcaseItems = computed(() => {
+  const sh = effectiveSidebar.value.showcase
+  if (!sh.visible) return []
+  const allItems = []
+  for (const cat of store.projectCategories || []) {
+    if (!cat?.slug) continue
+    allItems.push({
+      key: `pc-${cat.slug}`,
+      label: field(cat, 'name') || cat.name,
+      path: `/du-an/danh-muc/${cat.slug}`,
+    })
+  }
+  for (const prj of store.projects || []) {
+    if (!prj?.slug || prj.status === 'draft' || prj.status === 'hidden') continue
+    allItems.push({
+      key: `p-${prj.slug}`,
+      label: field(prj, 'title') || prj.title,
+      path: `/du-an/${prj.slug}`,
+    })
+  }
+  if (sh.source === 'manual' && sh.itemKeys.length > 0) {
+    const byKey = new Map(allItems.map((x) => [x.key, x]))
+    const picked = sh.itemKeys.map((k) => byKey.get(k)).filter(Boolean)
+    if (picked.length > 0) return picked
+  }
+  return allItems.slice(0, sh.maxCount)
+})
+
+const sidebarBlogCategories = computed(() =>
+  resolveSidebarBlogCategories(
+    effectiveSidebar.value.categories,
+    store.blogCategories || [],
+    store.blogPosts || [],
+  ),
+)
+
+const showMiniTocWidget = computed(() =>
+  Boolean(
+    effectiveSidebar.value.enabled &&
+      effectiveSidebar.value.miniToc.visible &&
+      post.value?.TOC_Enabled !== false &&
+      tocItems.value.length > 0,
+  ),
+)
+
+const hasSidebar = computed(() =>
+  Boolean(
+    post.value &&
+      effectiveSidebar.value.enabled &&
+      (sidebarFeatured.value.visible ||
+        effectiveSidebar.value.showcase.visible ||
+        (effectiveSidebar.value.categories.visible && sidebarBlogCategories.value.length > 0) ||
+        showMiniTocWidget.value),
+  ),
+)
 const readingMinutes = computed(() => estimateReadingMinutes(locContentHtml.value || ''))
 const faqItems = computed(() => parseFaqItems(post.value?.FAQ_Items))
 
@@ -327,9 +541,66 @@ const relatedPosts = computed(() => {
 })
 
 function scrollToHeading(id) {
+  activeTocId.value = id
   const el = document.getElementById(id)
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
+
+let scrollRafId = 0
+function updateScrollSpy() {
+  scrollRafId = 0
+  const items = tocItems.value || []
+  if (items.length) {
+    let current = items[0].id
+    for (const item of items) {
+      const el = document.getElementById(item.id)
+      if (!el) continue
+      if (el.getBoundingClientRect().top <= 136) {
+        current = item.id
+      } else {
+        break
+      }
+    }
+    activeTocId.value = current
+  } else {
+    activeTocId.value = ''
+  }
+
+  const colEl = articleColRef.value
+  if (colEl) {
+    const rect = colEl.getBoundingClientRect()
+    const totalScrollable = Math.max(1, rect.height - window.innerHeight * 0.55)
+    const scrolled = Math.max(0, -rect.top + 96)
+    readProgress.value = Math.min(100, Math.max(0, Math.round((scrolled / totalScrollable) * 100)))
+  } else {
+    readProgress.value = 0
+  }
+}
+
+function onWindowScroll() {
+  if (scrollRafId) return
+  scrollRafId = window.requestAnimationFrame(updateScrollSpy)
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', onWindowScroll, { passive: true })
+  nextTick(updateScrollSpy)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onWindowScroll)
+  if (scrollRafId) {
+    window.cancelAnimationFrame(scrollRafId)
+    scrollRafId = 0
+  }
+})
+
+watch(
+  () => [post.value?.ID, tocItems.value.length],
+  () => {
+    nextTick(updateScrollSpy)
+  },
+)
 
 watchEffect(() => {
   if (!post.value) return
@@ -359,6 +630,414 @@ watchEffect(() => {
 <style scoped>
 .blog-narrow {
   max-width: 860px;
+}
+
+.blog-wide {
+  max-width: 1180px;
+}
+
+.blog-detail-grid {
+  display: block;
+}
+
+.blog-detail-grid.has-sidebar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: start;
+}
+
+.blog-detail-main {
+  min-width: 0;
+}
+
+.blog-right-sidebar {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.brs-sticky-group {
+  position: sticky;
+  top: calc(var(--header-h, 74px) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.brs-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.brs-heading {
+  margin: 0 0 14px;
+  padding-bottom: 9px;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--navy);
+  position: relative;
+}
+
+.brs-heading::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 34px;
+  height: 2px;
+  background: var(--bronze);
+}
+
+.brs-heading.is-compact {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.brs-heading.is-compact::after {
+  display: none;
+}
+
+.brs-featured-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.brs-featured-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+}
+
+.brs-featured-list li:last-child .brs-featured-link {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.brs-featured-thumb {
+  width: 64px;
+  height: 46px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--bronze);
+}
+
+.brs-featured-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.brs-featured-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.brs-featured-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--navy);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.16s;
+}
+
+.brs-featured-link:hover .brs-featured-title {
+  color: var(--bronze);
+}
+
+.brs-featured-cat {
+  font-size: 0.74rem;
+  color: var(--ink-subtle);
+}
+
+.brs-showcase-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.brs-showcase-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color 0.16s, padding-left 0.16s;
+}
+
+.brs-showcase-list li:last-child .brs-showcase-link {
+  border-bottom: none;
+}
+
+.brs-showcase-link:hover {
+  color: var(--navy);
+  padding-left: 4px;
+}
+
+.brs-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--ink-on-dark);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s, transform 0.16s;
+}
+
+.brs-cta-btn:hover {
+  background: var(--bronze);
+  transform: translateY(-1px);
+}
+
+.brs-cta-sub {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--ink-subtle);
+  line-height: 1.45;
+}
+
+.brs-cat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brs-cat-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.brs-cat-link:hover,
+.brs-cat-link.active {
+  background: var(--bg-cream);
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.brs-cat-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-greige-soft);
+  color: var(--taupe);
+}
+
+.brs-cat-link.active .brs-cat-count {
+  background: var(--navy);
+  color: var(--ink-on-dark);
+}
+
+.brs-mini-toc {
+  border-left: 3px solid var(--bronze);
+}
+
+.brs-mtoc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.brs-progress-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(180, 136, 91, 0.16);
+  color: var(--taupe);
+}
+
+.brs-progress-track {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.brs-progress-fill {
+  height: 100%;
+  background: var(--bronze);
+  border-radius: 999px;
+  transition: width 0.12s linear;
+}
+
+.brs-mtoc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px 0 0;
+  max-height: min(54vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .brs-mtoc-list {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(115, 87, 61, 0.35) transparent;
+  }
+}
+
+.brs-mtoc-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.brs-mtoc-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.brs-mtoc-list::-webkit-scrollbar-thumb {
+  background: rgba(115, 87, 61, 0.28);
+  border-radius: 999px;
+}
+
+.brs-mtoc-list:hover::-webkit-scrollbar-thumb {
+  background: rgba(115, 87, 61, 0.48);
+}
+
+.brs-mtoc-list::-webkit-scrollbar-thumb:hover {
+  background: var(--bronze);
+}
+
+.brs-mtoc-list::-webkit-scrollbar-button {
+  display: none;
+}
+
+.brs-mtoc-list li a {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 8px;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--ink-subtle);
+  text-decoration: none;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.brs-mtoc-list li.lvl-2 a {
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.brs-mtoc-list li.lvl-3 a {
+  padding-left: 16px;
+}
+
+.brs-mtoc-list li.lvl-4 a {
+  padding-left: 24px;
+  font-size: 0.78rem;
+}
+
+.brs-mtoc-list li a:hover {
+  color: var(--navy);
+  background: var(--bg-cream);
+}
+
+.brs-mtoc-list li.active a {
+  border-left-color: var(--bronze);
+  background: var(--bg-cream);
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.brs-mtoc-num {
+  color: var(--taupe);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.brs-mini-cta-btn {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-bronze);
+  background: var(--bg-cream);
+  color: var(--navy);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.brs-mini-cta-btn:hover {
+  background: var(--navy);
+  color: var(--ink-on-dark);
+}
+
+.toc-count-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(180, 136, 91, 0.16);
+  color: var(--taupe);
 }
 
 .blog-header {
@@ -681,6 +1360,22 @@ watchEffect(() => {
   margin: 0;
   font-size: 0.9rem;
   color: var(--ink-muted);
+}
+
+@media (max-width: 1080px) {
+  .blog-wide {
+    max-width: 860px;
+  }
+  .blog-detail-grid.has-sidebar {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .brs-sticky-group {
+    position: static;
+  }
+  .brs-mini-toc {
+    display: none;
+  }
 }
 
 @media (max-width: 720px) {

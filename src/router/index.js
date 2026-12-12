@@ -103,4 +103,18 @@ const router = createRouter({
   ],
 })
 
+// Single centralized GA4 SPA page_view tracking (skips /admin & /login)
+router.afterEach((to) => {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  const p = String(to.path || '')
+  if (p === '/admin' || p.startsWith('/admin/') || p === '/login' || to.meta?.hideChrome) return
+  window.requestAnimationFrame(() => {
+    window.gtag('event', 'page_view', {
+      page_title: document.title || 'PH47 DESIGN',
+      page_location: window.location.href,
+      page_path: to.fullPath || p,
+    })
+  })
+})
+
 export default router
