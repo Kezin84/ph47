@@ -94,8 +94,9 @@ function ph47DevMediaProxy(env) {
               })
             }
 
+            const preserveFormat = Boolean(body?.preserveFormat)
             return sendJson(res, 200, {
-              url: buildOptimizedCloudinaryUrl(data.secure_url),
+              url: preserveFormat ? data.secure_url : buildOptimizedCloudinaryUrl(data.secure_url),
               rawUrl: data.secure_url,
               publicId: data.public_id,
               width: data.width,

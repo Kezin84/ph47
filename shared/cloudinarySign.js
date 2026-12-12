@@ -29,6 +29,23 @@ export function buildOptimizedCloudinaryUrl(secureUrl = '') {
   return clean.replace('/image/upload/', '/image/upload/f_auto,q_auto:good,w_1600,c_limit/')
 }
 
+/**
+ * Transforms any Cloudinary image URL into a crisp square 1:1 PNG at exact pixel size
+ * (Google Search Favicon strictly prefers PNG/ICO and does NOT support WebP/f_auto).
+ */
+export function buildCloudinaryPngFaviconUrl(url = '', size = 48) {
+  const clean = String(url || '').trim()
+  if (!clean || !clean.includes('res.cloudinary.com') || !clean.includes('/image/upload/')) {
+    return clean
+  }
+  const sz = Math.max(16, Math.min(512, Math.round(Number(size) || 48)))
+  const [prefix, restRaw = ''] = clean.split('/image/upload/')
+  // Strip any existing transformation segment(s) before /v12345/ or folder/publicId
+  const stripped = restRaw.replace(/^(?:[^/]*[,_][^/]*\/)+/, '')
+  const withoutExt = stripped.replace(/\.[a-z0-9]+(\?.*)?$/i, '')
+  return `${prefix}/image/upload/f_png,q_auto:best,w_${sz},h_${sz},c_pad,b_transparent/${withoutExt}.png`
+}
+
 export function extractCloudinaryPublicId(url = '') {
   const clean = String(url || '').trim()
   if (!clean.includes('res.cloudinary.com')) return ''

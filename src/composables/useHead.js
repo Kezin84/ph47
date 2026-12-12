@@ -1,4 +1,5 @@
 import { normalizeImageUrl } from '../../shared/blogSeo.js'
+import { resolveFaviconPreviewUrl } from '../../shared/siteDefaults.js'
 import {
   DEFAULT_LANG,
   LANG_META,
@@ -123,4 +124,66 @@ export function applyPageHead({
   setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedImage)
 
   setJsonLd(jsonLd)
+}
+
+/**
+ * Syncs browser tab & touch favicon tags in real time when settings.faviconUrl is customized in CMS.
+ * Static SSR/crawlers always get clean same-origin URLs (/favicon.ico, /favicon-48x48.png, etc.).
+ */
+export function applyDocumentFavicon(settings = null) {
+  if (typeof document === 'undefined') return
+  const customRaw = String(settings?.faviconUrl || '').trim()
+  const isCustom = Boolean(customRaw)
+  const isCustomSvg = isCustom && /\.svg(\?.*)?$/i.test(customRaw)
+
+  const upsertIcon = (selector, attrs) => {
+    let el = document.head.querySelector(selector)
+    if (!el) {
+      el = document.createElement('link')
+      document.head.appendChild(el)
+    }
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, v)
+    }
+  }
+
+  const href48 = isCustom ? resolveFaviconPreviewUrl(settings, 48) : '/favicon-48x48.png'
+  const href96 = isCustom ? resolveFaviconPreviewUrl(settings, 96) : '/favicon-96x96.png'
+  const href192 = isCustom ? resolveFaviconPreviewUrl(settings, 192) : '/favicon-192x192.png'
+  const hrefApple = isCustom ? resolveFaviconPreviewUrl(settings, 180) : '/apple-touch-icon.png'
+
+  upsertIcon('link[rel="icon"][sizes="48x48"][type="image/png"]', {
+    rel: 'icon',
+    type: 'image/png',
+    sizes: '48x48',
+    href: href48,
+  })
+  upsertIcon('link[rel="icon"][sizes="96x96"][type="image/png"]', {
+    rel: 'icon',
+    type: 'image/png',
+    sizes: '96x96',
+    href: href96,
+  })
+  upsertIcon('link[rel="icon"][sizes="192x192"][type="image/png"]', {
+    rel: 'icon',
+    type: 'image/png',
+    sizes: '192x192',
+    href: href192,
+  })
+  upsertIcon('link[rel="apple-touch-icon"]', {
+    rel: 'apple-touch-icon',
+    sizes: '180x180',
+    href: hrefApple,
+  })
+
+  const svgLink = document.head.querySelector('link[rel="icon"][type="image/svg+xml"]')
+  if (isCustom && !isCustomSvg) {
+    if (svgLink) svgLink.remove()
+  } else {
+    upsertIcon('link[rel="icon"][type="image/svg+xml"]', {
+      rel: 'icon',
+      type: 'image/svg+xml',
+      href: isCustomSvg ? customRaw : '/favicon.svg',
+    })
+  }
 }

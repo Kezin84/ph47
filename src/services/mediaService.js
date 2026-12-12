@@ -124,6 +124,145 @@ export async function uploadWebPImage(file, { folder = 'general', alt = '' } = {
   }
 }
 
+/**
+ * Renders any image (PNG/SVG/JPG/WebP/ICO) into a crisp centered 1:1 square lossless PNG (512x512)
+ * and uploads to Cloudinary with `preserveFormat: true` so Google Search Favicon receives genuine PNG/ICO.
+ */
+export async function uploadFaviconPng(file, { folder = 'brand', size = 512 } = {}) {
+  const user = auth.currentUser
+  if (!user) throw new Error('Vui lòng đăng nhập Admin để tải Favicon lên.')
+  const idToken = await user.getIdToken()
+
+  const img = await loadImageElement(file)
+  const targetSize = Math.max(192, Math.min(512, Math.round(Number(size) || 512)))
+  const canvas = document.createElement('canvas')
+  canvas.width = targetSize
+  canvas.height = targetSize
+  const ctx = canvas.getContext('2d')
+  ctx.clearRect(0, 0, targetSize, targetSize)
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+
+  const natW = img.naturalWidth || targetSize
+  const natH = img.naturalHeight || targetSize
+  const scale = Math.min(targetSize / natW, targetSize / natH)
+  const drawW = Math.max(1, Math.round(natW * scale))
+  const drawH = Math.max(1, Math.round(natH * scale))
+  const dx = Math.floor((targetSize - drawW) / 2)
+  const dy = Math.floor((targetSize - drawH) / 2)
+  ctx.drawImage(img, dx, dy, drawW, drawH)
+
+  const pngBlob = await canvasToBlob(canvas, 'image/png', 1)
+  const dataUrl = await blobToDataUrl(pngBlob)
+
+  const resp = await fetch('/api/upload-image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      dataUrl,
+      folder,
+      preserveFormat: true,
+    }),
+  })
+
+  const data = await resp.json().catch(() => ({}))
+  if (!resp.ok || !data.url) {
+    throw new Error(data?.error || 'Không thể tải Favicon lên Cloudinary.')
+  }
+
+  return {
+    id: data.publicId || `fav-${Date.now().toString(36)}`,
+    publicId: data.publicId || '',
+    url: data.rawUrl || data.url,
+    width: targetSize,
+    height: targetSize,
+    sizeBytes: data.sizeBytes || pngBlob.size,
+    format: 'png',
+  }
+}
+
+/**
+ * Uploads a Brand Logo preserving SVG vector crispness or transparent lossless PNG (never WebP).
+ */
+export async function uploadBrandLogo(file, { folder = 'brand', maxWidth = 1200, maxHeight = 420 } = {}) {
+  const user = auth.currentUser
+  if (!user) throw new Error('Vui lòng đăng nhập Admin để tải Logo lên.')
+  const idToken = await user.getIdToken()
+
+  const isSvg =
+    file.type === 'image/svg+xml' || /\.svg$/i.test(String(file.name || ''))
+
+  let dataUrl = ''
+  let outW = 0
+  let outH = 0
+  let sizeBytes = file.size
+
+  if (isSvg) {
+    dataUrl = await blobToDataUrl(file)
+    if (!/^data:image\/svg\+xml;base64,/i.test(dataUrl)) {
+      const text = await file.text()
+      const utf8Bytes = new TextEncoder().encode(text)
+      let bin = ''
+      for (let i = 0; i < utf8Bytes.length; i += 1) bin += String.fromCharCode(utf8Bytes[i])
+      dataUrl = `data:image/svg+xml;base64,${btoa(bin)}`
+    }
+  } else {
+    const img = await loadImageElement(file)
+    let w = img.naturalWidth || maxWidth
+    let h = img.naturalHeight || maxHeight
+    if (w > maxWidth || h > maxHeight) {
+      const ratio = Math.min(maxWidth / w, maxHeight / h)
+      w = Math.max(1, Math.round(w * ratio))
+      h = Math.max(1, Math.round(h * ratio))
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, w, h)
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, 0, 0, w, h)
+
+    const pngBlob = await canvasToBlob(canvas, 'image/png', 1)
+    dataUrl = await blobToDataUrl(pngBlob)
+    outW = w
+    outH = h
+    sizeBytes = pngBlob.size
+  }
+
+  const resp = await fetch('/api/upload-image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      dataUrl,
+      folder,
+      preserveFormat: true,
+    }),
+  })
+
+  const data = await resp.json().catch(() => ({}))
+  if (!resp.ok || !data.url) {
+    throw new Error(data?.error || 'Không thể tải Logo lên Cloudinary.')
+  }
+
+  return {
+    id: data.publicId || `logo-${Date.now().toString(36)}`,
+    publicId: data.publicId || '',
+    url: data.rawUrl || data.url,
+    width: data.width || outW,
+    height: data.height || outH,
+    sizeBytes: data.sizeBytes || sizeBytes,
+    format: isSvg ? 'svg' : 'png',
+  }
+}
+
 export async function deleteUploadedMedia(url = '', publicId = '', resourceType = 'image') {
   const cleanUrl = String(url || '').trim()
 

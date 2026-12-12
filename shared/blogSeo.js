@@ -1,5 +1,5 @@
 import { DEFAULT_LANG, LANG_META, localizePath, normalizeLang, tUi } from './i18n.js'
-import { getActiveSocialLinks, resolvePostAuthor } from './siteDefaults.js'
+import { getActiveSocialLinks, resolvePostAuthor, resolveOrganizationLogoUrl } from './siteDefaults.js'
 
 export function normalizeVi(raw = '') {
   return String(raw || '')
@@ -97,9 +97,42 @@ export function wrapResponsiveTables(html = '') {
   )
 }
 
-export function extractTocAndInjectHeadingIds(html = '', { maxLevel = 3 } = {}) {
+/**
+ * Resolves the localized Table of Contents heading title for a blog post.
+ * Falls back to the language's default "Mục lục bài viết" / "Table of Contents" if blank.
+ */
+export function resolveBlogTocTitle(post = {}, lang = DEFAULT_LANG) {
+  const normLang = normalizeLang(lang)
+  if (normLang === DEFAULT_LANG) {
+    const customVi = String(post?.TOC_Title || '').trim()
+    return customVi || tUi(normLang, 'tocDefaultTitle')
+  }
+  const trVal = String(post?.translations?.[normLang]?.TOC_Title || '').trim()
+  if (trVal) return trVal
+  return tUi(normLang, 'tocDefaultTitle')
+}
+
+/**
+ * Resolves the per-heading custom TOC label map ({ [headingId]: shortLabel }) for a post & language.
+ */
+export function resolveBlogTocCustomLabels(post = {}, lang = DEFAULT_LANG) {
+  const normLang = normalizeLang(lang)
+  if (normLang !== DEFAULT_LANG) {
+    const trMap = post?.translations?.[normLang]?.TOC_Custom_Labels
+    if (trMap && typeof trMap === 'object') return trMap
+    // Non-VI content has translated headings (different slug IDs), so don't force VI overrides onto foreign HTML
+    const hasForeignHtml = Boolean(String(post?.translations?.[normLang]?.Content_HTML || '').trim())
+    if (hasForeignHtml) return {}
+  }
+  return post?.TOC_Custom_Labels && typeof post.TOC_Custom_Labels === 'object'
+    ? post.TOC_Custom_Labels
+    : {}
+}
+
+export function extractTocAndInjectHeadingIds(html = '', { maxLevel = 3, customLabels = null } = {}) {
   const used = new Map()
   const tocItems = []
+  const labelMap = customLabels && typeof customLabels === 'object' ? customLabels : {}
   let c2 = 0
   let c3 = 0
   let c4 = 0
@@ -108,10 +141,10 @@ export function extractTocAndInjectHeadingIds(html = '', { maxLevel = 3 } = {}) 
     /<h([2-4])(\b[^>]*)>([\s\S]*?)<\/h\1>/gi,
     (full, lvlStr, attrs, inner) => {
       const level = Number(lvlStr)
-      const text = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-      if (!text) return full
+      const originalText = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      if (!originalText) return full
 
-      const base = slugifyVi(text) || `muc-${tocItems.length + 1}`
+      const base = slugifyVi(originalText) || `muc-${tocItems.length + 1}`
       const n = (used.get(base) || 0) + 1
       used.set(base, n)
       const id = n === 1 ? base : `${base}-${n}`
@@ -131,7 +164,15 @@ export function extractTocAndInjectHeadingIds(html = '', { maxLevel = 3 } = {}) 
           c4 += 1
           number = `${Math.max(1, c2)}.${Math.max(1, c3)}.${c4}`
         }
-        tocItems.push({ id, level, text, number })
+        const customText = String(labelMap[id] || '').trim()
+        tocItems.push({
+          id,
+          level,
+          text: customText || originalText,
+          originalText,
+          isCustom: Boolean(customText && customText !== originalText),
+          number,
+        })
       }
 
       const cleanAttrs = attrs.replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
@@ -391,7 +432,7 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
   const normLang = normalizeLang(lang)
   const inLang = (LANG_META[normLang]?.ogLocale || 'vi_VN').replace('_', '-')
   const pageUrl = `${base}${localizePath('/', normLang)}`
-  const logoUrl = normalizeImageUrl(settings.logoUrl || '/images/ph47-logo.svg', base)
+  const logoUrl = resolveOrganizationLogoUrl(settings, base)
   const socialUrls = getActiveSocialLinks(settings).map((x) => x.url)
   const sameAs = [
     ...new Set(socialUrls.filter((u) => /^https?:\/\//i.test(String(u || '')))),
@@ -540,7 +581,7 @@ export function buildBlogJsonLd(post, settings, origin, lang = DEFAULT_LANG) {
       '@type': 'Organization',
       name: settings.brandName,
       url: base,
-      logo: { '@type': 'ImageObject', url: normalizeImageUrl(settings.logoUrl, base) },
+      logo: { '@type': 'ImageObject', url: resolveOrganizationLogoUrl(settings, base) },
     },
     ...(post.Focus_Keyword ? { keywords: post.Tags || post.Focus_Keyword } : {}),
   }

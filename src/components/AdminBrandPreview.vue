@@ -91,11 +91,18 @@
             <span class="bp-win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <div
               class="bp-browser__tab bp-click"
-              :class="{ 'is-field-hl': activeField === 'seoTitle' || activeField === 'brand' }"
-              title="Bấm để đi tới: SEO Title Trang chủ"
+              :class="{ 'is-field-hl': activeField === 'seoTitle' || activeField === 'brand' || activeField === 'favicon' }"
+              title="Bấm để đi tới: Favicon / SEO Title Trang chủ"
               @click.stop="selectField('seoTitle')"
             >
-              <img src="/favicon.svg" alt="" class="bp-favicon" />
+              <img
+                :src="resolvedFaviconSmall"
+                alt=""
+                class="bp-favicon"
+                title="Bấm để đi tới: Favicon Google SERP"
+                @click.stop="selectField('favicon')"
+                @error="onImgError($event, '/favicon-48x48.png')"
+              />
               <span>{{ resolvedSeoTitle }}</span>
             </div>
           </div>
@@ -134,10 +141,16 @@
             <div class="bp-mini-header">
               <span
                 class="bp-mini-logo bp-click-dark"
-                title="Bấm để đi tới: Tên thương hiệu"
-                @click.stop="selectField('brand')"
+                :class="{ 'is-field-hl-dark': activeField === 'logoLightUrl' }"
+                title="Bấm để đi tới: Logo nền tối (Hero / Footer)"
+                @click.stop="selectField('logoLightUrl')"
               >
-                <BrandLogo :light="true" :height="heroViewport === 'mobile' ? 20 : 24" :alt="resolvedBrandName" />
+                <BrandLogo
+                  :light="true"
+                  :src="resolvedLogoLightUrl"
+                  :height="heroViewport === 'mobile' ? 20 : 24"
+                  :alt="resolvedBrandName"
+                />
               </span>
               <div v-if="heroViewport === 'desktop'" class="bp-mini-nav" aria-hidden="true">
                 <span class="is-curr">Trang chủ</span>
@@ -206,32 +219,53 @@
             <Search :size="14" />
             <span>Kết quả Tìm kiếm Google (SERP)</span>
           </div>
-          <div class="bp-seg">
-            <button
-              type="button"
-              :class="{ 'is-active': serpViewport === 'desktop' }"
-              @click="serpViewport = 'desktop'"
-            >
-              <Monitor :size="12" /> Desktop
-            </button>
-            <button
-              type="button"
-              :class="{ 'is-active': serpViewport === 'mobile' }"
-              @click="serpViewport = 'mobile'"
-            >
-              <Smartphone :size="12" /> Mobile
-            </button>
+          <div class="bp-serp-controls">
+            <div class="bp-seg">
+              <button
+                type="button"
+                :class="{ 'is-active': serpTheme === 'light' }"
+                title="Xem Google SERP nền sáng"
+                @click="serpTheme = 'light'"
+              >
+                <Sun :size="12" /> Sáng
+              </button>
+              <button
+                type="button"
+                :class="{ 'is-active': serpTheme === 'dark' }"
+                title="Xem Google SERP nền tối (Dark Mode)"
+                @click="serpTheme = 'dark'"
+              >
+                <Moon :size="12" /> Tối
+              </button>
+            </div>
+            <div class="bp-seg">
+              <button
+                type="button"
+                :class="{ 'is-active': serpViewport === 'desktop' }"
+                @click="serpViewport = 'desktop'"
+              >
+                <Monitor :size="12" /> Desktop
+              </button>
+              <button
+                type="button"
+                :class="{ 'is-active': serpViewport === 'mobile' }"
+                @click="serpViewport = 'mobile'"
+              >
+                <Smartphone :size="12" /> Mobile
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="bp-serp-box" :class="`is-${serpViewport}`">
+        <div class="bp-serp-box" :class="[`is-${serpViewport}`, `is-theme-${serpTheme}`]">
           <div class="bp-serp-site">
             <span
               class="bp-serp-ico bp-click"
-              title="Bấm để đi tới: Tên thương hiệu"
-              @click.stop="selectField('brand')"
+              :class="{ 'is-field-hl': activeField === 'favicon' }"
+              title="Bấm để đi tới: Favicon Google SERP"
+              @click.stop="selectField('favicon')"
             >
-              <img src="/favicon.svg" alt="" />
+              <img :src="resolvedFaviconUrl" alt="" @error="onImgError($event, '/favicon-48x48.png')" />
             </span>
             <div class="bp-serp-site-meta">
               <strong
@@ -524,19 +558,21 @@
           <div class="bp-logo-pair">
             <div
               class="bp-logo-swatch bp-logo-swatch--dark bp-click-dark"
-              title="Bấm để đi tới: Tên thương hiệu (Brand Name)"
-              @click.stop="selectField('brand')"
+              :class="{ 'is-field-hl-dark': activeField === 'logoLightUrl' }"
+              title="Bấm để đi tới: Logo nền tối (Hero / Footer)"
+              @click.stop="selectField('logoLightUrl')"
             >
-              <BrandLogo :light="true" :height="26" :alt="resolvedBrandName" />
+              <BrandLogo :light="true" :src="resolvedLogoLightUrl" :height="26" :alt="resolvedBrandName" />
               <span :class="{ 'is-field-hl-dark': activeField === 'brand' }">{{ resolvedBrandName }}</span>
               <small>Logo trên nền tối (Hero / Footer)</small>
             </div>
             <div
               class="bp-logo-swatch bp-logo-swatch--light bp-click"
-              title="Bấm để đi tới: Tên thương hiệu (Brand Name)"
-              @click.stop="selectField('brand')"
+              :class="{ 'is-field-hl': activeField === 'logoUrl' }"
+              title="Bấm để đi tới: Logo nền sáng (Header)"
+              @click.stop="selectField('logoUrl')"
             >
-              <BrandLogo :light="false" :height="26" :alt="resolvedBrandName" />
+              <BrandLogo :light="false" :src="resolvedLogoUrl" :height="26" :alt="resolvedBrandName" />
               <span :class="{ 'is-field-hl': activeField === 'brand' }">{{ resolvedBrandName }}</span>
               <small>Logo trên nền sáng (Header)</small>
             </div>
@@ -547,10 +583,10 @@
             <div class="bp-footer-strip__top">
               <span
                 class="bp-mini-logo bp-click-dark"
-                title="Bấm để đi tới: Tên thương hiệu (Brand Name)"
-                @click.stop="selectField('brand')"
+                title="Bấm để đi tới: Logo nền tối (Hero / Footer)"
+                @click.stop="selectField('logoLightUrl')"
               >
-                <BrandLogo :light="true" :height="24" :alt="resolvedBrandName" />
+                <BrandLogo :light="true" :src="resolvedLogoLightUrl" :height="24" :alt="resolvedBrandName" />
               </span>
               <p
                 class="bp-click-dark"
@@ -591,9 +627,15 @@ import {
   Award,
   Image as ImageIcon,
   MousePointerClick,
+  Sun,
+  Moon,
 } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
-import { DEFAULT_SITE_SETTINGS } from '../../shared/siteDefaults.js'
+import {
+  DEFAULT_SITE_SETTINGS,
+  resolveBrandLogoUrl,
+  resolveFaviconPreviewUrl,
+} from '../../shared/siteDefaults.js'
 import { DEFAULT_PAGE_CONTENT_BY_LANG } from '../../shared/i18n.js'
 import { resolveThemeConfig } from '../../shared/themes.js'
 import { getEffectiveOrigin } from '../composables/useHead.js'
@@ -641,6 +683,7 @@ const PREVIEW_TABS = [
 const previewTab = ref('all')
 const heroViewport = ref('desktop')
 const serpViewport = ref('desktop')
+const serpTheme = ref('light')
 const socialPlatform = ref('facebook')
 
 const scrollBodyRef = ref(null)
@@ -659,6 +702,11 @@ const viHome = computed(() => props.settings?.pageContent?.vi?.home || {})
 const resolvedBrandName = computed(
   () => String(props.settings?.brandName || '').trim() || DEFAULT_SITE_SETTINGS.brandName,
 )
+
+const resolvedFaviconUrl = computed(() => resolveFaviconPreviewUrl(props.settings, 96))
+const resolvedFaviconSmall = computed(() => resolveFaviconPreviewUrl(props.settings, 48))
+const resolvedLogoUrl = computed(() => resolveBrandLogoUrl(props.settings, false))
+const resolvedLogoLightUrl = computed(() => resolveBrandLogoUrl(props.settings, true))
 
 const hasCustomOrigin = computed(() => Boolean(String(props.settings?.siteOrigin || '').trim()))
 
@@ -781,6 +829,9 @@ const descMeter = computed(() => {
 
 const FIELD_TO_CARDS = {
   brand: ['brand', 'seo'],
+  favicon: ['seo', 'hero'],
+  logoUrl: ['brand'],
+  logoLightUrl: ['brand', 'hero'],
   origin: ['seo', 'social', 'hero'],
   pricing: ['brand'],
   seoTitle: ['seo', 'social', 'hero'],
@@ -1427,13 +1478,46 @@ watch(
 }
 
 /* 2. Google SERP Preview */
+.bp-serp-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .bp-serp-box {
   background: #fff;
   border: 1px solid #dfe1e5;
   border-radius: 8px;
   padding: 13px 14px;
   font-family: Arial, -apple-system, BlinkMacSystemFont, sans-serif;
-  transition: max-width 0.22s ease;
+  transition: max-width 0.22s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.bp-serp-box.is-theme-dark {
+  background: #202124;
+  border-color: #3c4043;
+}
+
+.bp-serp-box.is-theme-dark .bp-serp-ico {
+  background: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.bp-serp-box.is-theme-dark .bp-serp-site-meta strong {
+  color: #dadce0;
+}
+
+.bp-serp-box.is-theme-dark .bp-serp-site-meta span {
+  color: #bdc1c6;
+}
+
+.bp-serp-box.is-theme-dark .bp-serp-title {
+  color: #c58af9;
+}
+
+.bp-serp-box.is-theme-dark .bp-serp-desc {
+  color: #bdc1c6;
 }
 
 .bp-serp-box.is-mobile {

@@ -19,6 +19,7 @@ import {
 import {
   signCloudinaryParams,
   buildOptimizedCloudinaryUrl,
+  buildCloudinaryPngFaviconUrl,
   extractCloudinaryPublicId,
   verifyFirebaseAdminToken,
 } from '../shared/cloudinarySign.js'
@@ -47,6 +48,8 @@ import {
   stripHtml,
   sanitizeBlogHtml,
   extractTocAndInjectHeadingIds,
+  resolveBlogTocTitle,
+  resolveBlogTocCustomLabels,
   normalizeImageUrl,
   formatPriceVnd,
   parseFaqItems,
@@ -521,16 +524,20 @@ function resolveRouteSeo(pathname, data, origin) {
       const locSeoTitle = pickLocalized(post, 'SEO_Title', lang) || locTitle
       const locSeoDesc = pickLocalized(post, 'SEO_Description', lang) || locExcerpt
       const cleanHtml = sanitizeBlogHtml(locContent || '')
+      const customLabels = resolveBlogTocCustomLabels(post, lang)
       const { htmlWithIds, tocItems } = extractTocAndInjectHeadingIds(cleanHtml, {
         maxLevel: Number(post.TOC_Max_Level) || 3,
+        customLabels,
       })
       const faqs = parseFaqItems(post.FAQ_Items)
       const refs = parseReferences(post.References)
-      const tocHtml = tocItems.length
-        ? `<nav aria-label="${escapeHtml(tUi(lang, 'tocDefaultTitle'))}"><ol>${tocItems
-            .map((t) => `<li><a href="#${escapeHtml(t.id)}">${t.number}. ${escapeHtml(t.text)}</a></li>`)
-            .join('')}</ol></nav>`
-        : ''
+      const tocTitle = resolveBlogTocTitle(post, lang)
+      const tocHtml =
+        post.TOC_Enabled !== false && tocItems.length
+          ? `<nav aria-label="${escapeHtml(tocTitle)}"><p><strong>${escapeHtml(tocTitle)}</strong></p><ol>${tocItems
+              .map((t) => `<li><a href="#${escapeHtml(t.id)}">${t.number}. ${escapeHtml(t.text)}</a></li>`)
+              .join('')}</ol></nav>`
+          : ''
       const faqHtml = faqs.length
         ? `<section><h2>${escapeHtml(tUi(lang, 'faqHeading'))}</h2>${faqs
             .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
@@ -1032,8 +1039,9 @@ async function handleCloudinaryUpload(request, env) {
     )
   }
 
+  const preserveFormat = Boolean(body?.preserveFormat)
   return jsonResp({
-    url: buildOptimizedCloudinaryUrl(uploadJson.secure_url),
+    url: preserveFormat ? uploadJson.secure_url : buildOptimizedCloudinaryUrl(uploadJson.secure_url),
     rawUrl: uploadJson.secure_url,
     publicId: uploadJson.public_id,
     width: uploadJson.width,
@@ -1285,10 +1293,156 @@ async function handleZaloBotNotifyLead(request, env) {
   })
 }
 
+const FAVICON_ROUTES = {
+  '/favicon.ico': { size: 48, format: 'ico' },
+  '/favicon-48x48.png': { size: 48, format: 'png' },
+  '/favicon-96x96.png': { size: 96, format: 'png' },
+  '/favicon-192x192.png': { size: 192, format: 'png' },
+  '/favicon-512x512.png': { size: 512, format: 'png' },
+  '/apple-touch-icon.png': { size: 180, format: 'png' },
+  '/favicon.svg': { size: 64, format: 'svg' },
+}
+
+function isPngBytes(bytes) {
+  return (
+    bytes &&
+    bytes.length >= 24 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  )
+}
+
+function buildSinglePngIco(pngBytes) {
+  const view = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength)
+  const w = view.getUint32(16, false)
+  const h = view.getUint32(20, false)
+  const out = new Uint8Array(22 + pngBytes.length)
+  const outView = new DataView(out.buffer)
+  outView.setUint16(0, 0, true) // reserved
+  outView.setUint16(2, 1, true) // type = ICO
+  outView.setUint16(4, 1, true) // image count = 1
+  out[6] = w >= 256 ? 0 : w
+  out[7] = h >= 256 ? 0 : h
+  out[8] = 0 // color palette
+  out[9] = 0 // reserved
+  outView.setUint16(10, 1, true) // color planes
+  outView.setUint16(12, 32, true) // bits per pixel
+  outView.setUint32(14, pngBytes.length, true) // image data size
+  outView.setUint32(18, 22, true) // image data offset
+  out.set(pngBytes, 22)
+  return out
+}
+
+async function handleFaviconRequest(request, env, pathname) {
+  const spec = FAVICON_ROUTES[pathname]
+  const staticFallback = async () => {
+    const resp = await env.ASSETS.fetch(request)
+    const headers = new Headers(resp.headers)
+    headers.set('Cache-Control', 'public, max-age=86400')
+    return new Response(resp.body, { status: resp.status, headers })
+  }
+
+  try {
+    const rtdbUrl = String(env?.FIREBASE_RTDB_URL || FIREBASE_RTDB_URL).replace(/\/+$/, '')
+    const settingsVal = await fetchRtdbJson(rtdbUrl, 'settings')
+    const customFavicon = String(settingsVal?.faviconUrl || '').trim()
+    if (!customFavicon) {
+      return staticFallback()
+    }
+
+    if (spec.format === 'svg') {
+      if (!/\.svg(\?.*)?$/i.test(customFavicon)) {
+        return staticFallback()
+      }
+      const absUrl = /^https?:\/\//i.test(customFavicon)
+        ? customFavicon
+        : new URL(customFavicon, request.url).toString()
+      const upstream = await fetch(absUrl, { cf: { cacheTtl: 3600, cacheEverything: true } })
+      if (!upstream.ok) return staticFallback()
+      return new Response(upstream.body, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+        },
+      })
+    }
+
+    // PNG / ICO delivery: transform Cloudinary URL to exact square PNG (never WebP!)
+    const sourceUrl = customFavicon.includes('res.cloudinary.com')
+      ? buildCloudinaryPngFaviconUrl(customFavicon, spec.size)
+      : /^https?:\/\//i.test(customFavicon)
+        ? customFavicon
+        : new URL(customFavicon, request.url).toString()
+
+    const upstream = await fetch(sourceUrl, { cf: { cacheTtl: 3600, cacheEverything: true } })
+    if (!upstream.ok) return staticFallback()
+
+    const bytes = new Uint8Array(await upstream.arrayBuffer())
+    if (spec.format === 'ico') {
+      if (isPngBytes(bytes)) {
+        const icoBytes = buildSinglePngIco(bytes)
+        return new Response(icoBytes, {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/x-icon',
+            'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+          },
+        })
+      }
+      // If upstream itself is already a valid .ico file
+      if (bytes.length >= 6 && bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 1 && bytes[3] === 0) {
+        return new Response(bytes, {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/x-icon',
+            'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+          },
+        })
+      }
+      return staticFallback()
+    }
+
+    const upstreamCt = upstream.headers.get('content-type') || 'image/png'
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': isPngBytes(bytes) ? 'image/png' : upstreamCt,
+        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+      },
+    })
+  } catch {
+    return staticFallback()
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const pathname = url.pathname
+
+    // Canonical www -> apex 301 redirect (unifies Google SERP Favicon & Site Name signals)
+    const isGetOrHead = request.method === 'GET' || request.method === 'HEAD'
+    if (
+      isGetOrHead &&
+      /^www\./i.test(url.hostname) &&
+      !/\.workers\.dev$/i.test(url.hostname)
+    ) {
+      const envOrigin = normalizeOriginValue(env?.SITE_ORIGIN)
+      const envHost = envOrigin ? new URL(envOrigin).hostname.toLowerCase() : ''
+      if (!envHost || !envHost.startsWith('www.')) {
+        const apexUrl = new URL(request.url)
+        apexUrl.hostname = url.hostname.replace(/^www\./i, '')
+        apexUrl.protocol = 'https:'
+        return Response.redirect(apexUrl.toString(), 301)
+      }
+    }
 
     // 0. Authenticated Admin Media API (Signed Cloudinary Upload, Sign & Delete)
     if (pathname === '/api/upload-image') {
@@ -1315,13 +1469,13 @@ export default {
       return handleZaloBotNotifyLead(request, env)
     }
 
-    // 1. Static asset direct passthrough & XSL sitemap stylesheet (zero Firebase calls)
-    if (
-      pathname.startsWith('/assets/') ||
-      pathname.startsWith('/images/') ||
-      pathname === '/favicon.svg' ||
-      pathname === '/favicon.ico'
-    ) {
+    // 1. Dynamic & Fallback Favicons (same-origin stable URLs for Google SERP + Apple + Browsers)
+    if (Object.prototype.hasOwnProperty.call(FAVICON_ROUTES, pathname)) {
+      return handleFaviconRequest(request, env, pathname)
+    }
+
+    // 1a. Static asset direct passthrough (zero Firebase calls)
+    if (pathname.startsWith('/assets/') || pathname.startsWith('/images/')) {
       return env.ASSETS.fetch(request)
     }
 
@@ -1587,6 +1741,17 @@ export default {
           el.setAttribute('content', seo.image)
         },
       })
+
+    // When Admin uploads a custom raster favicon (PNG/JPG), omit default SVG favicon tag
+    // so modern browsers prefer the custom same-origin PNG favicons instead of the old PH47 SVG.
+    const customFavicon = String(data.settings?.faviconUrl || '').trim()
+    if (customFavicon && !/\.svg(\?.*)?$/i.test(customFavicon)) {
+      rewriter = rewriter.on('link[rel="icon"][type="image/svg+xml"]', {
+        element(el) {
+          el.remove()
+        },
+      })
+    }
 
     // Inject slim, route-aware CMS payload into <head> for instant 0ms client hydration
     // (keeps active detail item full while stripping heavy HTML/galleries from all other cards)

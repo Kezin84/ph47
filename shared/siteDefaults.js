@@ -1,6 +1,7 @@
 import { DEFAULT_PRICING_CONFIG, DEFAULT_PAGE_CONTENT_BY_LANG } from './i18n.js'
 import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from './themes.js'
 import { DEFAULT_ZALO_BOT_CONFIG, normalizeZaloBotConfig } from './zaloBot.js'
+import { buildCloudinaryPngFaviconUrl } from './cloudinarySign.js'
 
 export const FIREBASE_RTDB_URL =
   'https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app'
@@ -292,6 +293,8 @@ export const DEFAULT_SITE_SETTINGS = {
   defaultShareImageAlt: 'PH47 DESIGN | Tư vấn thiết kế kiến trúc, nội thất và nhà ở',
   logoUrl: '/images/ph47-logo.svg',
   logoLightUrl: '/images/ph47-logo-light.svg',
+  logoAlt: 'PH47 DESIGN — Kiến trúc & Nội thất',
+  faviconUrl: '',
   designPricingRange: '100.000 đến 200.000 đ / m²',
   pricingConfig: DEFAULT_PRICING_CONFIG,
   pageContent: DEFAULT_PAGE_CONTENT_BY_LANG,
@@ -308,4 +311,52 @@ export const DEFAULT_SITE_SETTINGS = {
     { value: '100%', label: 'Bản vẽ 3D khớp thực tế thi công' },
     { value: '24/7', label: 'Đồng hành giám sát tác giả' },
   ],
+}
+
+export const DEFAULT_FAVICON_FALLBACK = '/favicon-192x192.png'
+
+/**
+ * Resolves brand logo URL for light or dark background surfaces with clean default fallbacks.
+ */
+export function resolveBrandLogoUrl(settings = {}, light = false) {
+  if (light) {
+    return (
+      String(settings?.logoLightUrl || '').trim() ||
+      String(settings?.logoUrl || '').trim() ||
+      DEFAULT_SITE_SETTINGS.logoLightUrl
+    )
+  }
+  return String(settings?.logoUrl || '').trim() || DEFAULT_SITE_SETTINGS.logoUrl
+}
+
+/**
+ * Resolves a crisp square PNG preview URL for the site favicon (falls back to built-in PNG).
+ */
+export function resolveFaviconPreviewUrl(settings = {}, size = 96) {
+  const raw = String(settings?.faviconUrl || '').trim()
+  if (!raw) {
+    return size <= 48 ? '/favicon-48x48.png' : size <= 96 ? '/favicon-96x96.png' : '/favicon-192x192.png'
+  }
+  if (raw.includes('res.cloudinary.com')) {
+    return buildCloudinaryPngFaviconUrl(raw, size)
+  }
+  return raw
+}
+
+/**
+ * Resolves the Organization.logo URL for JSON-LD structured data (Google recommends >= 112x112 PNG/JPG/WebP).
+ */
+export function resolveOrganizationLogoUrl(settings = {}, origin = '') {
+  const base = String(origin || '').replace(/\/+$/, '')
+  const makeAbs = (u) => {
+    if (!u) return ''
+    if (/^https?:\/\//i.test(u)) return u
+    return base ? (u.startsWith('/') ? `${base}${u}` : `${base}/${u}`) : u
+  }
+  const customLogo = String(settings?.logoUrl || '').trim()
+  if (customLogo && customLogo !== DEFAULT_SITE_SETTINGS.logoUrl && !/\.svg(\?.*)?$/i.test(customLogo)) {
+    return makeAbs(customLogo)
+  }
+  // Default /favicon-512x512.png is dynamically served by Worker (uses custom favicon if set, or built-in 512x512 PNG)
+  return makeAbs('/favicon-512x512.png')
 }

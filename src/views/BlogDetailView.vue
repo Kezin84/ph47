@@ -48,12 +48,12 @@
         <nav
           v-if="post.TOC_Enabled !== false && tocItems.length > 0"
           class="toc-box"
-          :aria-label="t('tocDefaultTitle')"
+          :aria-label="tocHeadingTitle"
         >
           <button type="button" class="toc-toggle" @click="tocOpen = !tocOpen">
             <span class="toc-title">
               <ListTree :size="17" />
-              {{ lang === 'vi' ? post.TOC_Title || t('tocDefaultTitle') : t('tocDefaultTitle') }}
+              {{ tocHeadingTitle }}
             </span>
             <ChevronDown :size="18" :class="{ 'is-rotated': tocOpen }" />
           </button>
@@ -227,6 +227,8 @@ import { resolvePostAuthor } from '../../shared/siteDefaults.js'
 import {
   sanitizeBlogHtml,
   extractTocAndInjectHeadingIds,
+  resolveBlogTocTitle,
+  resolveBlogTocCustomLabels,
   wrapResponsiveTables,
   estimateReadingMinutes,
   formatDateVi,
@@ -265,11 +267,15 @@ watch(
   { immediate: true },
 )
 
+const tocHeadingTitle = computed(() => resolveBlogTocTitle(post.value || {}, lang.value))
+
 const processedContent = computed(() => {
   if (!post.value) return { htmlWithIds: '', tocItems: [] }
   const clean = sanitizeBlogHtml(locContentHtml.value || '')
+  const customLabels = resolveBlogTocCustomLabels(post.value, lang.value)
   const { htmlWithIds, tocItems } = extractTocAndInjectHeadingIds(clean, {
     maxLevel: Number(post.value.TOC_Max_Level) || 3,
+    customLabels,
   })
   return {
     htmlWithIds: wrapResponsiveTables(htmlWithIds),

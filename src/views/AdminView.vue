@@ -728,6 +728,9 @@
               />
             </div>
 
+            <!-- Blog Table of Contents Customizer (Title + Depth + Row Labels + Live Preview) -->
+            <AdminBlogTocBox :post="editingPost" />
+
             <!-- FAQ Repeater -->
             <div class="sub-card">
               <div class="sub-card__head">
@@ -1228,6 +1231,14 @@
                 <input v-model="settingsForm.designPricingRange" placeholder="100.000 – 200.000 ₫ / m²" />
               </div>
 
+              <!-- Brand Logo & Favicon (Google SERP + Browser Tab + Light/Dark Header/Footer) -->
+              <AdminBrandIdentityBox
+                :settings="settingsForm"
+                :jump-highlight="brandJumpHighlight"
+                @focus-field="brandPreviewFocus = $event"
+                @notify="notify"
+              />
+
               <!-- Quick Shortcut to Page Content & Pricing CMS -->
               <div class="sub-card" style="margin-bottom: 22px">
                 <div class="sub-card__head" style="margin-bottom: 0">
@@ -1421,8 +1432,10 @@ import {
 const BlogSeoSidebar = defineAsyncComponent(() => import('../components/BlogSeoSidebar.vue'))
 const AdminPagesPanel = defineAsyncComponent(() => import('../components/AdminPagesPanel.vue'))
 const AdminBrandPreview = defineAsyncComponent(() => import('../components/AdminBrandPreview.vue'))
+const AdminBrandIdentityBox = defineAsyncComponent(() => import('../components/AdminBrandIdentityBox.vue'))
 const AdminZaloBotPanel = defineAsyncComponent(() => import('../components/AdminZaloBotPanel.vue'))
 const AdminBlogAuthorsBox = defineAsyncComponent(() => import('../components/AdminBlogAuthorsBox.vue'))
+const AdminBlogTocBox = defineAsyncComponent(() => import('../components/AdminBlogTocBox.vue'))
 const AdminTranslationsBox = defineAsyncComponent(() => import('../components/AdminTranslationsBox.vue'))
 const AdminHtmlEditor = defineAsyncComponent(() => import('../components/AdminHtmlEditor.vue'))
 const ImageForgeWorkspace = defineAsyncComponent(() => import('../components/ImageForgeWorkspace.vue'))
@@ -1449,7 +1462,14 @@ import {
   deleteImagePreset,
 } from '../services/cmsService.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
-import { slugifyVi, formatPriceVnd, formatDateVi, auditSeoPost } from '../../shared/blogSeo.js'
+import {
+  slugifyVi,
+  formatPriceVnd,
+  formatDateVi,
+  auditSeoPost,
+  sanitizeBlogHtml,
+  extractTocAndInjectHeadingIds,
+} from '../../shared/blogSeo.js'
 import {
   DEFAULT_SITE_SETTINGS,
   SOCIAL_PLATFORM_OPTIONS,
@@ -1570,6 +1590,7 @@ const PROJECT_TR_FIELDS = [
 
 const BLOG_TR_FIELDS = [
   { key: 'Title', label: 'Tiêu đề H1 bài viết', type: 'input' },
+  { key: 'TOC_Title', label: 'Tên bảng mục lục (TOC)', type: 'input' },
   { key: 'Excerpt', label: 'Tóm tắt Excerpt', type: 'textarea', rows: 2 },
   { key: 'Content_HTML', label: 'Nội dung bài viết (HTML)', type: 'html', rows: 7 },
   { key: 'SEO_Title', label: 'SEO Title', type: 'input' },
@@ -1579,6 +1600,10 @@ const BLOG_TR_FIELDS = [
 const settingsForm = reactive({
   ...store.settings,
   heroImage: store.settings.heroImage || DEFAULT_SITE_SETTINGS.heroImage,
+  logoUrl: store.settings.logoUrl || DEFAULT_SITE_SETTINGS.logoUrl,
+  logoLightUrl: store.settings.logoLightUrl || DEFAULT_SITE_SETTINGS.logoLightUrl,
+  logoAlt: store.settings.logoAlt || DEFAULT_SITE_SETTINGS.logoAlt,
+  faviconUrl: store.settings.faviconUrl || '',
   themeId: store.settings.themeId || DEFAULT_THEME_ID,
   fontPreset: store.settings.fontPreset || DEFAULT_FONT_PRESET_ID,
   customAccent: store.settings.customAccent || '',
@@ -1718,6 +1743,10 @@ function syncSettingsForm(val) {
   ).map((x) => ({ ...x, enabled: x.enabled !== false }))
   Object.assign(settingsForm, val || {}, {
     heroImage: val?.heroImage || DEFAULT_SITE_SETTINGS.heroImage,
+    logoUrl: val?.logoUrl || DEFAULT_SITE_SETTINGS.logoUrl,
+    logoLightUrl: val?.logoLightUrl || DEFAULT_SITE_SETTINGS.logoLightUrl,
+    logoAlt: val?.logoAlt || DEFAULT_SITE_SETTINGS.logoAlt,
+    faviconUrl: val?.faviconUrl || '',
     themeId: val?.themeId || DEFAULT_THEME_ID,
     fontPreset: val?.fontPreset || DEFAULT_FONT_PRESET_ID,
     customAccent: val?.customAccent || '',
@@ -2195,6 +2224,7 @@ function openNewPost() {
     TOC_Max_Level: 3,
     TOC_Default_Open: true,
     TOC_Title: 'Mục lục bài viết',
+    TOC_Custom_Labels: {},
     Pinned: false,
     SEO_Score: 0,
     translations: {},
@@ -2214,6 +2244,14 @@ function editPost(post) {
   editingPost.value = {
     ...post,
     Author_ID: matched?.id || post.Author_ID || '',
+    TOC_Enabled: post.TOC_Enabled !== false,
+    TOC_Max_Level: Number(post.TOC_Max_Level) || 3,
+    TOC_Default_Open: post.TOC_Default_Open !== false,
+    TOC_Title: post.TOC_Title ?? 'Mục lục bài viết',
+    TOC_Custom_Labels:
+      post.TOC_Custom_Labels && typeof post.TOC_Custom_Labels === 'object'
+        ? deepClone(post.TOC_Custom_Labels)
+        : {},
     FAQ_Items: Array.isArray(post.FAQ_Items) ? post.FAQ_Items.map((x) => ({ ...x })) : [],
     translations: post.translations ? deepClone(post.translations) : {},
   }
@@ -2271,6 +2309,24 @@ async function submitPost() {
     syncBlogCat()
     p.Slug = slugifyVi(p.Slug || p.Title)
     p.FAQ_Items = (p.FAQ_Items || []).filter((f) => f.q?.trim() && f.a?.trim())
+    p.TOC_Enabled = p.TOC_Enabled !== false
+    p.TOC_Max_Level = Number(p.TOC_Max_Level) || 3
+    p.TOC_Default_Open = p.TOC_Default_Open !== false
+    p.TOC_Title = String(p.TOC_Title || '').trim()
+    // Keep only non-empty custom TOC labels matching current headings in Content_HTML
+    const { tocItems: currentToc } = extractTocAndInjectHeadingIds(
+      sanitizeBlogHtml(p.Content_HTML || ''),
+      { maxLevel: p.TOC_Max_Level },
+    )
+    const validIds = new Set(currentToc.map((x) => x.id))
+    const cleanedTocLabels = {}
+    if (p.TOC_Custom_Labels && typeof p.TOC_Custom_Labels === 'object') {
+      for (const [k, v] of Object.entries(p.TOC_Custom_Labels)) {
+        const cleanVal = String(v || '').trim()
+        if (cleanVal && validIds.has(k)) cleanedTocLabels[k] = cleanVal
+      }
+    }
+    p.TOC_Custom_Labels = cleanedTocLabels
     p.SEO_Score = auditSeoPost(p).score
     await saveBlogPost(p)
     editingPost.value = null
@@ -2508,6 +2564,10 @@ async function submitSettings() {
     const ytEntry = activeEnabledLinks.find((x) => x.platform === 'youtube')
     const payload = {
       ...settingsForm,
+      faviconUrl: String(settingsForm.faviconUrl || '').trim(),
+      logoUrl: String(settingsForm.logoUrl || '').trim() || DEFAULT_SITE_SETTINGS.logoUrl,
+      logoLightUrl: String(settingsForm.logoLightUrl || '').trim() || DEFAULT_SITE_SETTINGS.logoLightUrl,
+      logoAlt: String(settingsForm.logoAlt || '').trim() || DEFAULT_SITE_SETTINGS.logoAlt,
       themeId: settingsForm.themeId || DEFAULT_THEME_ID,
       fontPreset: settingsForm.fontPreset || DEFAULT_FONT_PRESET_ID,
       customAccent: String(settingsForm.customAccent || '').trim(),
