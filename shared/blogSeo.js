@@ -669,7 +669,7 @@ export function buildBrandAlternateNames(brandName = 'PH47 DESIGN') {
   )
 }
 
-export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
+export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG, options = {}) {
   const base = String(origin || '').replace(/\/+$/, '')
   const normLang = normalizeLang(lang)
   const inLang = (LANG_META[normLang]?.ogLocale || 'vi_VN').replace('_', '-')
@@ -680,76 +680,102 @@ export function buildHomeJsonLd(settings, origin, lang = DEFAULT_LANG) {
     ...new Set(socialUrls.filter((u) => /^https?:\/\//i.test(String(u || '')))),
   ]
   const alternateName = buildBrandAlternateNames(settings.brandName)
+  const legalName = String(settings.legalEntityName || '').trim()
+  const taxID = String(settings.taxId || '').trim()
+  const founderName = String(settings.legalRepresentative || '').trim()
+
+  const graph = [
+    {
+      '@type': 'Organization',
+      '@id': `${base}/#organization`,
+      name: settings.brandName,
+      ...(legalName ? { legalName } : {}),
+      ...(taxID ? { taxID } : {}),
+      ...(founderName ? { founder: { '@type': 'Person', name: founderName } } : {}),
+      ...(alternateName.length ? { alternateName } : {}),
+      url: base,
+      logo: { '@type': 'ImageObject', url: logoUrl },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: settings.hotline,
+        contactType: 'customer service',
+        areaServed: 'VN',
+        availableLanguage: ['Vietnamese', 'English', 'Chinese', 'Korean', 'Japanese', 'German'],
+      },
+      ...(sameAs.length ? { sameAs } : {}),
+    },
+    {
+      '@type': ['LocalBusiness', 'HomeAndConstructionBusiness'],
+      '@id': `${base}/#localbusiness`,
+      name: settings.brandName,
+      ...(legalName ? { legalName } : {}),
+      ...(taxID ? { taxID } : {}),
+      ...(alternateName.length ? { alternateName } : {}),
+      description: settings.seoDescription,
+      url: pageUrl,
+      image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, base),
+      telephone: settings.hotline,
+      email: settings.email,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: settings.address,
+        ...(/tuy\s*h[oò]a/i.test(String(settings.address || '')) ? { addressLocality: 'Tuy Hòa' } : {}),
+        ...(/[đd][ắa]k\s*l[ắa]k/i.test(String(settings.address || '')) ? { addressRegion: 'Đắk Lắk' } : {}),
+        addressCountry: 'VN',
+      },
+      ...(settings.mapLink && /^https?:\/\//i.test(settings.mapLink) ? { hasMap: settings.mapLink } : {}),
+      areaServed: [
+        { '@type': 'City', name: 'Tuy Hòa' },
+        { '@type': 'AdministrativeArea', name: 'Phú Yên' },
+        { '@type': 'AdministrativeArea', name: 'Đắk Lắk' },
+        { '@type': 'Country', name: 'Việt Nam' },
+      ],
+      serviceType: [
+        'Tư vấn thiết kế kiến trúc',
+        'Thiết kế nội thất',
+        'Tư vấn thiết kế nhà ở',
+        'Thi công nội thất trọn gói',
+      ],
+      knowsAbout: [
+        'Tư vấn thiết kế kiến trúc nhà ở',
+        'Thiết kế nội thất nhà phố và biệt thự',
+        'Thiết kế nhà ở Tuy Hòa, Phú Yên, Đắk Lắk',
+        'Thiết kế thi công trọn gói toàn quốc',
+      ],
+      openingHours: 'Mo-Su 00:00-24:00',
+      priceRange: '$$$',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${base}/#website`,
+      url: pageUrl,
+      name: settings.brandName,
+      ...(alternateName.length ? { alternateName } : {}),
+      description: settings.tagline,
+      inLanguage: inLang,
+      publisher: { '@id': `${base}/#organization` },
+    },
+  ]
+
+  const rawFaqs = Array.isArray(options?.faqs) ? options.faqs : []
+  const validFaqs = rawFaqs
+    .map((f) => ({ q: String(f?.q || '').trim(), a: String(f?.a || '').trim() }))
+    .filter((f) => f.q && f.a)
+  if (validFaqs.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${pageUrl}#faq`,
+      mainEntity: validFaqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })
+  }
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': `${base}/#organization`,
-        name: settings.brandName,
-        ...(alternateName.length ? { alternateName } : {}),
-        url: base,
-        logo: { '@type': 'ImageObject', url: logoUrl },
-        contactPoint: {
-          '@type': 'ContactPoint',
-          telephone: settings.hotline,
-          contactType: 'customer service',
-          areaServed: 'VN',
-          availableLanguage: ['Vietnamese', 'English', 'Chinese', 'Korean', 'Japanese', 'German'],
-        },
-        ...(sameAs.length ? { sameAs } : {}),
-      },
-      {
-        '@type': ['LocalBusiness', 'HomeAndConstructionBusiness'],
-        '@id': `${base}/#localbusiness`,
-        name: settings.brandName,
-        ...(alternateName.length ? { alternateName } : {}),
-        description: settings.seoDescription,
-        url: pageUrl,
-        image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, base),
-        telephone: settings.hotline,
-        email: settings.email,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: settings.address,
-          ...(/tuy\s*h[oò]a/i.test(String(settings.address || '')) ? { addressLocality: 'Tuy Hòa' } : {}),
-          ...(/[đd][ắa]k\s*l[ắa]k/i.test(String(settings.address || '')) ? { addressRegion: 'Đắk Lắk' } : {}),
-          addressCountry: 'VN',
-        },
-        ...(settings.mapLink && /^https?:\/\//i.test(settings.mapLink) ? { hasMap: settings.mapLink } : {}),
-        areaServed: [
-          { '@type': 'City', name: 'Tuy Hòa' },
-          { '@type': 'AdministrativeArea', name: 'Phú Yên' },
-          { '@type': 'AdministrativeArea', name: 'Đắk Lắk' },
-          { '@type': 'Country', name: 'Việt Nam' },
-        ],
-        serviceType: [
-          'Tư vấn thiết kế kiến trúc',
-          'Thiết kế nội thất',
-          'Tư vấn thiết kế nhà ở',
-          'Thi công nội thất trọn gói',
-        ],
-        knowsAbout: [
-          'Tư vấn thiết kế kiến trúc nhà ở',
-          'Thiết kế nội thất nhà phố và biệt thự',
-          'Thiết kế nhà ở Tuy Hòa, Phú Yên, Đắk Lắk',
-          'Thiết kế thi công trọn gói toàn quốc',
-        ],
-        openingHours: 'Mo-Sa 08:00-18:00',
-        priceRange: '$$$',
-      },
-      {
-        '@type': 'WebSite',
-        '@id': `${base}/#website`,
-        url: pageUrl,
-        name: settings.brandName,
-        ...(alternateName.length ? { alternateName } : {}),
-        description: settings.tagline,
-        inLanguage: inLang,
-        publisher: { '@id': `${base}/#organization` },
-      },
-    ],
+    '@graph': graph,
   }
 }
 

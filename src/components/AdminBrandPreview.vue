@@ -668,7 +668,7 @@ function onLiveElementClick(payload = {}) {
   if (sectionId === 'pricing') return selectField('pricing')
 }
 
-const DEFAULT_HERO_IMG = DEFAULT_SITE_SETTINGS.heroImage || '/images/project-modern-kitchen-living.webp'
+const DEFAULT_HERO_IMG = DEFAULT_SITE_SETTINGS.heroImage || '/images/mau-nha-dep-villa-bien-hoa-01.webp'
 const DEFAULT_SHARE_IMG = DEFAULT_SITE_SETTINGS.defaultShareImage || '/images/og-default.webp'
 const DEFAULT_VI_HOME = DEFAULT_PAGE_CONTENT_BY_LANG.vi.home
 

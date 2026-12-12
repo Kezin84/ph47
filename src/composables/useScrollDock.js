@@ -1,6 +1,11 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 const dockVisible = ref(true)
+const dockSheetOpen = ref(false)
+
+export function setDockSheetOpen(val) {
+  dockSheetOpen.value = Boolean(val)
+}
 
 let activeSubscribers = 0
 let lastY = 0
@@ -79,6 +84,8 @@ export function useScrollDock() {
 
   return {
     dockVisible,
+    dockSheetOpen,
     showDockNow,
+    setDockSheetOpen,
   }
 }

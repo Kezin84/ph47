@@ -45,9 +45,12 @@
         @drop.prevent="onSingleReplaceDrop"
       >
         <div class="single-preview">
-          <img :src="items[0].url" :alt="items[0].alt || ''" />
+          <img :src="items[0].url" :alt="items[0].alt || ''" :style="thumbFrameStyle(items[0])" />
           <span v-if="items[0].sizeBytes" class="size-tag">
             WebP {{ Math.round(items[0].sizeBytes / 1024) }}KB
+          </span>
+          <span v-if="allowFraming && hasCustomFocal(items[0])" class="focal-tag">
+            {{ focalBadgeText(items[0]) }}
           </span>
 
           <div v-if="uploading" class="single-overlay is-visible">
@@ -77,6 +80,15 @@
               @click="triggerReplace(0)"
             >
               <RefreshCw :size="14" /> {{ uploading ? 'Đang tải...' : replaceLabel }}
+            </button>
+            <button
+              v-if="allowFraming"
+              type="button"
+              class="btn btn--outline btn--sm"
+              :disabled="uploading"
+              @click="openFrameModal(0)"
+            >
+              <Crosshair :size="14" /> Căn khung ảnh
             </button>
             <button
               type="button"
@@ -196,10 +208,13 @@
       <div v-if="items.length" class="img-grid">
         <div v-for="(img, idx) in items" :key="img.url + idx" class="img-card">
           <div class="img-thumb">
-            <img :src="img.url" :alt="img.alt || ''" />
+            <img :src="img.url" :alt="img.alt || ''" :style="thumbFrameStyle(img)" />
             <span v-if="idx === 0 && multiple" class="cover-tag">Ảnh bìa</span>
             <span v-if="img.sizeBytes" class="size-tag">
               WebP {{ Math.round(img.sizeBytes / 1024) }}KB
+            </span>
+            <span v-if="allowFraming && hasCustomFocal(img)" class="focal-tag">
+              {{ focalBadgeText(img) }}
             </span>
           </div>
 
@@ -218,6 +233,16 @@
               @input="updateAlt(idx, $event.target.value)"
             />
             <div class="img-actions">
+              <button
+                v-if="allowFraming"
+                type="button"
+                class="mini-btn"
+                title="Căn khung & điểm nhìn ảnh"
+                :disabled="uploading"
+                @click="openFrameModal(idx)"
+              >
+                <Crosshair :size="12" /> Căn khung
+              </button>
               <button
                 type="button"
                 class="mini-btn"
@@ -267,13 +292,43 @@
         </div>
       </div>
     </template>
+
+    <!-- Visual Focal Point & Framing Modal -->
+    <ImageFrameModal
+      v-if="allowFraming"
+      :open="frameModalOpen"
+      :image-url="frameTargetItem?.url || ''"
+      :image-alt="frameTargetItem?.alt || ''"
+      :focal="frameTargetItem?.focal || null"
+      :aspect-hint="aspectHint"
+      @close="frameModalOpen = false"
+      @save="onFrameSaved"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import { UploadCloud, Star, ArrowLeft, ArrowRight, Trash2, RefreshCw, Link2, RotateCcw } from 'lucide-vue-next'
+import {
+  UploadCloud,
+  Star,
+  ArrowLeft,
+  ArrowRight,
+  Trash2,
+  RefreshCw,
+  Link2,
+  RotateCcw,
+  Crosshair,
+} from 'lucide-vue-next'
+import ImageFrameModal from './ImageFrameModal.vue'
 import { uploadWebPImage, deleteUploadedMedia } from '../services/mediaService.js'
+import {
+  DEFAULT_IMAGE_FOCAL,
+  DEFAULT_HERO_IMAGE_FOCAL,
+  isCustomFocal,
+  formatFocalSummary,
+  buildImageFrameStyle,
+} from '../../shared/imageFraming.js'
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
@@ -283,6 +338,8 @@ const props = defineProps({
   multiple: { type: Boolean, default: true },
   defaultImage: { type: String, default: '' },
   replaceLabel: { type: String, default: 'Thay thế ảnh' },
+  aspectHint: { type: String, default: 'landscape' }, // 'hero' | 'landscape' | 'square' | 'portrait' | 'avatar'
+  allowFraming: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -297,12 +354,47 @@ const errorMsg = ref('')
 const manualUrl = ref('')
 const manualAlt = ref('')
 const showUrlBox = ref(false)
+const frameModalOpen = ref(false)
+const frameTargetIdx = ref(0)
 
 const items = computed(() =>
   Array.isArray(props.modelValue)
     ? props.modelValue.map((x) => (typeof x === 'string' ? { url: x, alt: '' } : { ...x }))
     : [],
 )
+
+const frameTargetItem = computed(() => items.value[frameTargetIdx.value] || null)
+
+const focalDefaults = computed(() =>
+  props.aspectHint === 'hero' ? DEFAULT_HERO_IMAGE_FOCAL : DEFAULT_IMAGE_FOCAL,
+)
+
+function hasCustomFocal(img) {
+  return isCustomFocal(img?.focal, focalDefaults.value)
+}
+
+function focalBadgeText(img) {
+  return formatFocalSummary(img?.focal, focalDefaults.value)
+}
+
+function thumbFrameStyle(img) {
+  return buildImageFrameStyle(img?.focal, {
+    includeHeroFilter: props.aspectHint === 'hero',
+    defaults: focalDefaults.value,
+  })
+}
+
+function openFrameModal(idx) {
+  frameTargetIdx.value = idx
+  frameModalOpen.value = true
+}
+
+function onFrameSaved(nextFocal) {
+  const idx = frameTargetIdx.value
+  const next = items.value.map((x, i) => (i === idx ? { ...x, focal: { ...nextFocal } } : x))
+  emitList(next)
+  frameModalOpen.value = false
+}
 
 const missingAltCount = computed(
   () => items.value.filter((x) => !String(x?.alt || '').trim()).length,
@@ -473,6 +565,21 @@ async function removeAt(idx) {
 .uploader-hint {
   font-size: 0.76rem;
   color: var(--taupe);
+}
+
+.focal-tag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(13, 22, 34, 0.84);
+  color: var(--bronze-bright);
+  border: 1px solid rgba(212, 176, 130, 0.45);
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Single Image Replace Card */

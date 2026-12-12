@@ -11,7 +11,10 @@
             <li v-if="store.settings.address"><MapPin :size="15" /> <span>{{ store.settings.address }}</span></li>
             <li v-if="store.settings.hotline">
               <Phone :size="15" />
-              <a :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`">{{ store.settings.hotline }}</a>
+              <a
+                :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`"
+                @click="trackEvent('click_call', { source: 'footer' })"
+              >{{ store.settings.hotline }}</a>
             </li>
             <li v-if="store.settings.email">
               <Mail :size="15" />
@@ -32,6 +35,7 @@
               rel="noopener noreferrer"
               class="footer-social-pill"
               :title="item.label"
+              @click="item.platform === 'zalo' && trackEvent('click_zalo', { source: 'footer' })"
             >
               <span
                 class="footer-social-icon"
@@ -122,6 +126,7 @@
 
       <div class="footer-bottom">
         <p>© {{ year }} {{ store.settings.brandName }}. {{ t('footerRights') }}</p>
+        <p v-if="footerLegalLine" class="footer-legal">{{ footerLegalLine }}</p>
       </div>
     </div>
   </footer>
@@ -134,6 +139,7 @@ import { MapPin, Phone, Mail, Clock, ExternalLink } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import SocialPlatformIcon from './SocialPlatformIcon.vue'
 import { useSiteStore } from '../services/cmsService.js'
+import { trackEvent } from '../utils/tracking.js'
 import { useI18n } from '../composables/useI18n.js'
 import {
   getActiveSocialLinks,
@@ -149,6 +155,14 @@ const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
 const showMap = computed(() => store.settings.showFooterMap !== false && Boolean(mapEmbedSrc.value))
 const year = new Date().getFullYear()
+const footerLegalLine = computed(() => {
+  const parts = []
+  if (String(store.settings.legalEntityName || '').trim()) parts.push(store.settings.legalEntityName.trim())
+  if (String(store.settings.taxId || '').trim()) parts.push(`MST: ${store.settings.taxId.trim()}`)
+  if (String(store.settings.legalRepresentative || '').trim()) parts.push(`Đại diện: ${store.settings.legalRepresentative.trim()}`)
+  if (String(store.settings.practiceLicense || '').trim()) parts.push(`CCHN: ${store.settings.practiceLicense.trim()}`)
+  return parts.join(' · ')
+})
 
 const footerRef = ref(null)
 const mapInView = ref(false)
@@ -391,6 +405,12 @@ onUnmounted(() => {
 
 .footer-bottom p {
   margin: 0;
+}
+
+.footer-legal {
+  font-size: 0.78rem;
+  color: var(--ink-on-dark-muted);
+  opacity: 0.88;
 }
 
 @media (max-width: 1120px) {

@@ -120,18 +120,19 @@ function startAnimation() {
     return
   }
 
+  // Never reset down to 0+ (prevents Googlebot or slow mobile devices from seeing "0+ công trình").
+  // Instead, perform a subtle editorial roll from 72% -> 100% starting only after the element enters view.
   hasAnimated = true
-  displayText.value = renderProgress(tokens, 0)
+  const startFloor = 0.72
 
   const run = () => {
     const start = performance.now()
-    const dur = Math.max(400, Number(props.duration) || 1450)
+    const dur = Math.max(380, Math.min(900, Number(props.duration) || 820))
 
     const tick = (now) => {
       const elapsed = now - start
       const linear = Math.min(1, Math.max(0, elapsed / dur))
-      // Smooth easeOutQuart deceleration
-      const eased = 1 - Math.pow(1 - linear, 4)
+      const eased = startFloor + (1 - startFloor) * (1 - Math.pow(1 - linear, 3))
       displayText.value = renderProgress(tokens, eased)
       if (linear < 1) {
         rafId = requestAnimationFrame(tick)

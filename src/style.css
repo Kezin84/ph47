@@ -54,12 +54,13 @@
   --header-bg: rgba(244, 240, 232, 0.96);
   --header-top-grad: linear-gradient(180deg, rgba(13, 22, 34, 0.72) 0%, rgba(13, 22, 34, 0) 100%);
   --hero-scrim: radial-gradient(circle at 76% 48%, rgba(184, 142, 92, 0.14) 0%, transparent 46%), linear-gradient(104deg, rgba(10, 17, 27, 0.96) 0%, rgba(14, 23, 36, 0.88) 46%, rgba(16, 26, 40, 0.56) 100%);
-  --metrics-bg: rgba(250, 247, 242, 0.92);
+  --metrics-bg: rgba(250, 247, 242, 0.94);
   --sec-cream-bg: rgba(244, 240, 232, 0.62);
-  --sec-greige-bg: rgba(234, 228, 218, 0.68);
-  --card-bg: rgba(250, 247, 242, 0.96);
+  --sec-greige-bg: rgba(226, 217, 203, 0.78);
+  --sec-mist-bg: rgba(252, 250, 246, 0.84);
+  --card-bg: rgba(252, 250, 246, 0.96);
   --process-card-bg: rgba(13, 22, 34, 0.78);
-  --cta-band-bg: rgba(234, 228, 218, 0.86);
+  --cta-band-bg: rgba(224, 214, 198, 0.9);
   --badge-bg: rgba(13, 22, 34, 0.88);
 
   /* Typography Colors */
@@ -228,6 +229,15 @@ h4 {
 
 .section--alt {
   background-color: var(--bg-cream-alt);
+  background: color-mix(in srgb, var(--bg-greige) 56%, var(--bg-cream));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.section--mist {
+  background: var(--sec-mist-bg, color-mix(in srgb, var(--bg-surface) 84%, transparent));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .section--dark {
@@ -672,6 +682,7 @@ h4 {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background-image:
     linear-gradient(to right, rgba(212, 176, 130, 0.12) 1px, transparent 1px),
@@ -679,6 +690,22 @@ h4 {
   background-size: 46px 46px;
   -webkit-mask-image: radial-gradient(ellipse 64% 92% at 84% 48%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 52%, transparent 86%);
   mask-image: radial-gradient(ellipse 64% 92% at 84% 48%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 52%, transparent 86%);
+}
+
+.page-banner.has-banner-bg {
+  padding: calc(var(--header-h) + 52px) 0 50px;
+}
+
+.page-banner.has-banner-bg.page-banner--detail {
+  padding: calc(var(--header-h) + 40px) 0 38px;
+}
+
+.page-banner.has-banner-bg::before {
+  opacity: 0.45;
+}
+
+.page-banner.has-banner-bg::after {
+  display: none;
 }
 
 .page-banner::after {
@@ -1112,6 +1139,11 @@ h4 {
   scroll-margin-top: calc(var(--header-h) + 22px);
 }
 
+.prose > h2:first-child,
+.prose > h3:first-child {
+  margin-top: 0;
+}
+
 .prose h3 {
   font-size: 1.35rem;
   margin: 1.55em 0 0.55em;
@@ -1434,8 +1466,9 @@ h4 {
   .pill.is-active {
     box-shadow: 0 4px 12px rgba(20, 32, 48, 0.14);
   }
-  .page-banner {
-    padding: calc(var(--header-h) + 22px) 0 24px;
+  .page-banner,
+  .page-banner.has-banner-bg {
+    padding: calc(var(--header-h) + 26px) 0 28px;
   }
   .page-banner::after {
     display: none;
@@ -1443,8 +1476,9 @@ h4 {
   .page-banner h1 {
     font-size: clamp(1.8rem, 7vw, 2.35rem);
   }
-  .page-banner.page-banner--detail {
-    padding: calc(var(--header-h) + 12px) 0 16px;
+  .page-banner.page-banner--detail,
+  .page-banner.has-banner-bg.page-banner--detail {
+    padding: calc(var(--header-h) + 14px) 0 18px;
   }
   .page-banner.page-banner--detail .eyebrow {
     display: none;

@@ -1,23 +1,21 @@
 <template>
   <div>
-    <section class="page-banner">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
-          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+    <PageBanner :image="bannerMedia.image" :image-focal="bannerMedia.focal">
+      <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
+        <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+        <span class="sep">›</span>
+        <RouterLink v-if="activeCategory" :to="lp('/san-pham')">{{ t('navProducts') }}</RouterLink>
+        <span v-else>{{ t('navProducts') }}</span>
+        <template v-if="activeCategory">
           <span class="sep">›</span>
-          <RouterLink v-if="activeCategory" :to="lp('/san-pham')">{{ t('navProducts') }}</RouterLink>
-          <span v-else>{{ t('navProducts') }}</span>
-          <template v-if="activeCategory">
-            <span class="sep">›</span>
-            <span>{{ field(activeCategory, 'name') }}</span>
-          </template>
-        </nav>
+          <span>{{ field(activeCategory, 'name') }}</span>
+        </template>
+      </nav>
 
-        <span class="eyebrow" data-cms-field="productsPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
-        <h1 data-cms-field="productsPage.title" v-reveal="{ delay: 130, y: 16 }">{{ activeCategory ? field(activeCategory, 'name') : pg.title }}</h1>
-        <p data-cms-field="productsPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ activeCategory ? field(activeCategory, 'description') : pg.subtitle }}</p>
-      </div>
-    </section>
+      <span class="eyebrow" data-cms-field="productsPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
+      <h1 data-cms-field="productsPage.title" v-reveal="{ delay: 130, y: 16 }">{{ activeCategory ? field(activeCategory, 'name') : pg.title }}</h1>
+      <p data-cms-field="productsPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ activeCategory ? field(activeCategory, 'description') : pg.subtitle }}</p>
+    </PageBanner>
 
     <section class="section">
       <div class="container">
@@ -42,7 +40,13 @@
               rel="noopener noreferrer"
               class="arch-card__media arch-card__media--square"
             >
-              <img :src="toCardThumbUrl(prd.coverImage, 720)" :alt="prd.coverAlt || field(prd, 'name')" loading="lazy" decoding="async" />
+              <img
+                :src="toCardThumbUrl(prd.coverImage, 720)"
+                :alt="prd.coverAlt || field(prd, 'name')"
+                :style="buildImageFrameStyle(prd.coverFocal)"
+                loading="lazy"
+                decoding="async"
+              />
               <span class="arch-card__badge">{{ prd.categoryName }}</span>
             </RouterLink>
             <div class="arch-card__body">
@@ -93,6 +97,7 @@ import { ref, computed, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import CategoryFilterBar from '../components/CategoryFilterBar.vue'
+import PageBanner from '../components/PageBanner.vue'
 import LazyLoadMore from '../components/LazyLoadMore.vue'
 import { useLazyList } from '../composables/useLazyList.js'
 import { useSiteStore } from '../services/cmsService.js'
@@ -100,6 +105,7 @@ import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildCollectionJsonLd, formatPriceVnd, normalizeVi } from '../../shared/blogSeo.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
+import { buildImageFrameStyle } from '../../shared/imageFraming.js'
 
 const route = useRoute()
 const store = useSiteStore()
@@ -148,6 +154,24 @@ const {
   totalCount,
   loadMore,
 } = useLazyList(filtered, { initial: 12, step: 12, resetDeps: [categorySlug, query] })
+
+const bannerMedia = computed(() => {
+  const custom = store.settings.pageBanners?.products
+  if (activeCategory.value) {
+    const firstInCat = filtered.value.find((p) => String(p.coverImage || '').trim())
+    if (firstInCat) {
+      return { image: firstInCat.coverImage, focal: firstInCat.coverFocal || null }
+    }
+  }
+  if (custom?.image) {
+    return { image: custom.image, focal: custom.focal || null }
+  }
+  const firstAny = allPublished.value.find((p) => String(p.coverImage || '').trim())
+  if (firstAny) {
+    return { image: firstAny.coverImage, focal: firstAny.coverFocal || null }
+  }
+  return { image: store.settings.heroImage || '', focal: store.settings.heroImageFocal || null }
+})
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)

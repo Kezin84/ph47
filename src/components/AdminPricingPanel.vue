@@ -30,6 +30,10 @@
           <input v-model="pc.estimatorEnabled" type="checkbox" style="width: auto" />
           <span>Hiển thị Thanh kéo Khái toán theo diện tích</span>
         </label>
+        <label class="check-card">
+          <input v-model="pc.constructionEnabled" type="checkbox" style="width: auto" />
+          <span>Bật tab Khái toán Chi phí Xây dựng Trọn gói</span>
+        </label>
       </div>
 
       <div class="form-grid-3" style="margin-top: 12px">
@@ -82,6 +86,38 @@
           <strong>{{ item.short }}</strong>
           <span>{{ item.label }}</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Block 1.5: Specific Time-Limited Promo Banner -->
+    <div class="pricing-subblock" data-hl="home.pricingPromo" data-hl-sec="pricing" data-hl-label="Ưu đãi có hạn">
+      <div class="sub-card__head">
+        <div>
+          <h5>Banner Ưu đãi cụ thể (trên Bảng giá)</h5>
+          <small class="hint-txt">VD: “Giảm 50% phí thiết kế khi ký thi công trọn gói — 5 suất/tháng”.</small>
+        </div>
+        <label class="toggle-inline">
+          <input v-model="pc.promoEnabled" type="checkbox" style="width: auto" />
+          Hiển thị ưu đãi
+        </label>
+      </div>
+      <div v-if="pc.promoEnabled !== false" class="form-grid-2">
+        <div class="field">
+          <label>Nhãn ngắn (Badge)</label>
+          <input v-model="pc.promoBadge" placeholder="Ưu đãi tháng này" />
+        </div>
+        <div class="field">
+          <label>Chữ nút bấm CTA</label>
+          <input v-model="pc.promoCta" placeholder="Nhận suất ưu đãi ngay" />
+        </div>
+        <div class="field">
+          <label>Tiêu đề ưu đãi *</label>
+          <input v-model="pc.promoTitle" placeholder="Giảm 50% phí thiết kế khi ký hợp đồng thi công trọn gói" />
+        </div>
+        <div class="field" style="margin-bottom: 0">
+          <label>Điều kiện / Thời hạn</label>
+          <input v-model="pc.promoSub" placeholder="Áp dụng cho 5 khách hàng đầu tiên trong tháng..." />
+        </div>
       </div>
     </div>
 
@@ -216,6 +252,48 @@
       <p v-else class="hint-txt" style="margin: 6px 0 0">Chưa có hạng mục cộng thêm nào.</p>
     </div>
 
+    <!-- Block 3.5: Turnkey Construction Cost Estimator Tiers -->
+    <div v-if="pc.constructionEnabled !== false" class="pricing-subblock">
+      <div class="sub-card__head">
+        <div>
+          <h5>Đơn giá Khái toán Xây dựng Trọn gói &amp; Nội thất (₫/m²)</h5>
+          <small class="hint-txt">Dùng cho tab “Chi phí xây dựng trọn gói” trên trang chủ (tự nhân theo số tầng, móng, mái).</small>
+        </div>
+      </div>
+      <div class="pkg-cards-grid">
+        <div v-for="(tier, tIdx) in pc.constructionTiers" :key="tier.id || tIdx" class="pkg-edit-card">
+          <div class="field">
+            <label>Tên gói vật tư</label>
+            <input v-model="tier.name" placeholder="Khá (Phổ biến)" />
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Xây dựng Min (₫/m²)</label>
+              <input v-model.number="tier.minRate" type="number" step="100000" min="1000000" />
+            </div>
+            <div class="field">
+              <label>Xây dựng Max (₫/m²)</label>
+              <input v-model.number="tier.maxRate" type="number" step="100000" min="1000000" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Nội thất Min (₫/m²)</label>
+              <input v-model.number="tier.interiorMinRate" type="number" step="100000" min="0" />
+            </div>
+            <div class="field">
+              <label>Nội thất Max (₫/m²)</label>
+              <input v-model.number="tier.interiorMaxRate" type="number" step="100000" min="0" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 0">
+            <label>Mô tả ngắn gói vật tư</label>
+            <input v-model="tier.desc" placeholder="Vật tư thương hiệu tốt, thẩm mỹ sắc nét..." />
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Live Sanity Preview -->
     <div class="preview-strip">
       <strong>Xem nhanh phép tính tại {{ pc.defaultArea || 200 }} {{ pc.unit }}:</strong>
@@ -237,7 +315,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { Save, Plus } from 'lucide-vue-next'
-import { LANG_LIST, DEFAULT_PRICING_CONFIG } from '../../shared/i18n.js'
+import { LANG_LIST, DEFAULT_PRICING_CONFIG, DEFAULT_CONSTRUCTION_TIERS } from '../../shared/i18n.js'
 
 const props = defineProps({
   settings: { type: Object, required: true },
@@ -263,8 +341,17 @@ function ensurePricingConfig() {
   const cfg = props.settings.pricingConfig
   if (!Array.isArray(cfg.packages)) cfg.packages = deepClone(DEFAULT_PRICING_CONFIG.packages)
   if (!Array.isArray(cfg.addons)) cfg.addons = deepClone(DEFAULT_PRICING_CONFIG.addons)
+  if (!Array.isArray(cfg.constructionTiers) || !cfg.constructionTiers.length) {
+    cfg.constructionTiers = deepClone(DEFAULT_CONSTRUCTION_TIERS)
+  }
   if (cfg.enabled === undefined) cfg.enabled = true
   if (cfg.estimatorEnabled === undefined) cfg.estimatorEnabled = true
+  if (cfg.constructionEnabled === undefined) cfg.constructionEnabled = true
+  if (cfg.promoEnabled === undefined) cfg.promoEnabled = true
+  if (cfg.promoBadge === undefined) cfg.promoBadge = DEFAULT_PRICING_CONFIG.promoBadge
+  if (cfg.promoTitle === undefined) cfg.promoTitle = DEFAULT_PRICING_CONFIG.promoTitle
+  if (cfg.promoSub === undefined) cfg.promoSub = DEFAULT_PRICING_CONFIG.promoSub
+  if (cfg.promoCta === undefined) cfg.promoCta = DEFAULT_PRICING_CONFIG.promoCta
   if (!cfg.unit) cfg.unit = 'm²'
   if (!cfg.currencySuffix) cfg.currencySuffix = '₫'
 }

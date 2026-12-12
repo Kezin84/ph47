@@ -234,6 +234,7 @@
 
           <MultiImageUploader
             v-model="editingProduct.images"
+            aspect-hint="square"
             label="Album ảnh sản phẩm (Ảnh đầu tiên là ảnh bìa)"
             folder="products"
             :default-alt-prefix="editingProduct.name"
@@ -445,6 +446,7 @@
 
           <MultiImageUploader
             v-model="editingProject.images"
+            aspect-hint="landscape"
             label="Album ảnh công trình (Ảnh đầu tiên làm ảnh bìa)"
             folder="projects"
             :default-alt-prefix="editingProject.title"
@@ -494,18 +496,202 @@
               <input v-model="editingProject.area" placeholder="240 m² (3 tầng)" />
             </div>
             <div class="field">
-              <label>Địa điểm</label>
-              <input v-model="editingProject.location" placeholder="Tuy Hòa (Đắk Lắk) / TP.HCM" />
+              <label>Địa điểm cụ thể (tới phường/xã)</label>
+              <input v-model="editingProject.location" placeholder="VD: Phường 9, Tuy Hòa, Đắk Lắk" />
             </div>
             <div class="field">
-              <label>Năm hoàn thiện</label>
-              <input v-model="editingProject.year" placeholder="2026" />
+              <label>Năm thực hiện</label>
+              <input v-model="editingProject.year" placeholder="2025" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Phân loại thực tế (Tạo niềm tin)</label>
+              <select v-model="editingProject.deliveryStatus">
+                <option value="concept">Mẫu thiết kế (Phối cảnh 3D)</option>
+                <option value="built">Công trình đã bàn giao (Thi công thật)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Ngân sách tham khảo (tùy chọn)</label>
+              <input v-model="editingProject.budget" placeholder="VD: 2,4 – 2,8 tỷ ₫" />
+            </div>
+            <div class="field">
+              <label>Thời gian thiết kế &amp; thi công</label>
+              <input v-model="editingProject.duration" placeholder="VD: Thiết kế 25 ngày · Thi công 5 tháng" />
             </div>
           </div>
 
           <div class="field">
             <label>Quy mô hạng mục</label>
             <input v-model="editingProject.scale" placeholder="Thiết kế Kiến trúc & Thi công Nội thất trọn gói" />
+          </div>
+
+          <div class="field">
+            <label>Bài toán ban đầu của chủ nhà (Case study — tùy chọn)</label>
+            <textarea
+              v-model="editingProject.clientBrief"
+              rows="2"
+              placeholder="VD: Gia đình 4 người trên lô đất 5×20m hướng Tây, cần giải pháp chống nắng chiều, có phòng ngủ ông bà tầng trệt và giữ tổng mức đầu tư dưới 2,6 tỷ..."
+            ></textarea>
+          </div>
+
+          <!-- 3D Render vs Real Handover Photo Comparison (Before/After Slider) -->
+          <div class="sub-card" style="margin-bottom: 18px">
+            <h4 style="margin: 0 0 6px">So sánh Phối cảnh 3D vs Ảnh Thực tế thi công (Thanh kéo trượt)</h4>
+            <p style="margin: 0 0 12px; font-size: 0.82rem; color: var(--ink-muted)">
+              Upload đủ 2 ảnh (3D &amp; Thực tế cùng góc chụp) để tự động bật thanh kéo so sánh trên trang Dự án.
+            </p>
+            <div class="form-grid-2">
+              <MultiImageUploader
+                :model-value="editingProject.compare3dUrl ? [{ url: editingProject.compare3dUrl, alt: `${editingProject.title} — 3D`, focal: editingProject.compare3dFocal || null }] : []"
+                :multiple="false"
+                aspect-hint="landscape"
+                label="Ảnh Phối cảnh 3D (Bên trái — hỗ trợ Căn khung & Zoom)"
+                folder="projects"
+                :default-alt-prefix="`${editingProject.title} — Phối cảnh 3D`"
+                @update:model-value="onCompare3dUpdate($event)"
+              />
+              <MultiImageUploader
+                :model-value="editingProject.compareRealUrl ? [{ url: editingProject.compareRealUrl, alt: `${editingProject.title} — Thực tế`, focal: editingProject.compareRealFocal || null }] : []"
+                :multiple="false"
+                aspect-hint="landscape"
+                label="Ảnh Chụp thực tế thi công (Bên phải — hỗ trợ Căn khung & Zoom)"
+                folder="projects"
+                :default-alt-prefix="`${editingProject.title} — Thực tế bàn giao`"
+                @update:model-value="onCompareRealUpdate($event)"
+              />
+            </div>
+            <div class="form-grid-2" style="margin-top: 8px">
+              <div class="field" style="margin-bottom: 0">
+                <label>Chế độ hiển thị mặc định ngoài web</label>
+                <select v-model="editingProject.compareDefaultMode">
+                  <option value="slider">Kéo trượt so sánh (Mặc định)</option>
+                  <option value="side">Đặt cạnh nhau (2 cột 3D – Thực tế)</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom: 0">
+                <label>Chú thích so sánh 3D vs Thực tế (tùy chọn)</label>
+                <input
+                  v-model="editingProject.compareCaption"
+                  placeholder="VD: Tỷ lệ mặt tiền, màu sơn và chi tiết lam gỗ ngoài thực tế bám sát bản vẽ 3D ban đầu."
+                />
+              </div>
+            </div>
+            <BeforeAfterSlider
+              v-if="editingProject.compare3dUrl && editingProject.compareRealUrl"
+              :render-url="editingProject.compare3dUrl"
+              :real-url="editingProject.compareRealUrl"
+              :render-focal="editingProject.compare3dFocal || null"
+              :real-focal="editingProject.compareRealFocal || null"
+              :default-mode="editingProject.compareDefaultMode || 'slider'"
+              :caption="editingProject.compareCaption || ''"
+              :alt-base="editingProject.title || 'PH47 DESIGN'"
+              :compact="true"
+            />
+          </div>
+
+          <!-- Per-Project Deliverables Override (Level 2) -->
+          <div class="sub-box-admin">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px">
+              <strong style="font-size: 0.86rem; color: var(--navy)">
+                Bộ bản vẽ nhận được (Trang chi tiết dự án này)
+              </strong>
+              <select
+                v-model="editingProject.deliverablesMode"
+                style="width: auto; min-width: 260px"
+                @change="onProjectDeliverablesModeChange"
+              >
+                <option value="global">Dùng mặc định chung (Nội dung Trang → Trang Dự án)</option>
+                <option value="custom">Tùy chỉnh riêng cho dự án này</option>
+                <option value="hidden">Ẩn khối này ở dự án này</option>
+              </select>
+            </div>
+
+            <template v-if="editingProject.deliverablesMode === 'custom'">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px">
+                <small style="color: var(--ink-muted)">
+                  Nhập các hạng mục bản vẽ đặc thù cho dự án này (vd: chỉ thiết kế Nội thất, Cảnh quan F&amp;B...).
+                </small>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button type="button" class="btn btn--outline btn--sm" @click="copyGlobalDeliverablesToProject">
+                    Chép từ bộ mặc định
+                  </button>
+                  <button type="button" class="btn btn--outline btn--sm" @click="addProjectDeliverable">
+                    + Thêm hạng mục
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Nhãn phụ Eyebrow (để trống lấy mặc định)</label>
+                  <input
+                    v-model="editingProject.deliverablesEyebrow"
+                    placeholder="VD: HỒ SƠ BÀN GIAO TIÊU CHUẨN"
+                  />
+                </div>
+                <div class="field">
+                  <label>Tiêu đề H3 (để trống lấy mặc định)</label>
+                  <input
+                    v-model="editingProject.deliverablesTitle"
+                    placeholder="VD: Bộ bản vẽ bạn nhận được khi triển khai mẫu này"
+                  />
+                </div>
+              </div>
+
+              <div
+                v-for="(dItem, dIdx) in editingProject.deliverablesItems || []"
+                :key="dIdx"
+                style="padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-cream); margin-bottom: 10px"
+              >
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px">
+                  <strong style="font-size: 0.8rem; color: var(--navy)">
+                    Hạng mục {{ String(dIdx + 1).padStart(2, '0') }}
+                  </strong>
+                  <div style="display: flex; gap: 6px; margin-left: auto">
+                    <button
+                      type="button"
+                      class="mini-ctrl"
+                      :disabled="dIdx === 0"
+                      @click="moveProjectDeliverable(dIdx, -1)"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      class="mini-ctrl"
+                      :disabled="dIdx === (editingProject.deliverablesItems || []).length - 1"
+                      @click="moveProjectDeliverable(dIdx, 1)"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      class="mini-ctrl mini-ctrl--danger"
+                      @click="removeProjectDeliverable(dIdx)"
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                </div>
+                <div class="field" style="margin-bottom: 6px">
+                  <input v-model="dItem.title" placeholder="Tên hạng mục bản vẽ..." />
+                </div>
+                <div class="field" style="margin-bottom: 0">
+                  <textarea v-model="dItem.desc" rows="2" placeholder="Mô tả chi tiết..."></textarea>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <div class="field">
+            <label>Link Video công trường thực tế (TikTok / YouTube Shorts / Reels — tùy chọn)</label>
+            <input
+              v-model="editingProject.reelVideoUrl"
+              placeholder="https://www.tiktok.com/@.../video/... hoặc https://youtube.com/shorts/..."
+            />
           </div>
 
           <VideoUploader
@@ -710,6 +896,7 @@
             <MultiImageUploader
               :model-value="postCoverArr"
               :multiple="false"
+              aspect-hint="landscape"
               label="Ảnh đại diện bài viết (16:9 WebP)"
               folder="blog"
               :default-alt-prefix="editingPost.Focus_Keyword || editingPost.Title"
@@ -986,7 +1173,53 @@
 
           <div class="field">
             <label>Giờ làm việc</label>
-            <input v-model="settingsForm.workingHours" />
+            <input v-model="settingsForm.workingHours" placeholder="VD: 24/24 (Tất cả các ngày trong tuần)" />
+          </div>
+
+          <!-- Legal Entity, Tax ID & Practicing License -->
+          <div class="sub-card" style="margin-top: 22px">
+            <h4 style="margin: 0 0 6px">Thông tin Pháp nhân, Mã số thuế &amp; Chứng chỉ hành nghề</h4>
+            <p style="margin: 0 0 14px; font-size: 0.83rem; color: var(--ink-muted)">
+              Hiển thị minh bạch ở Footer, trang Giới thiệu và Schema Organization/LocalBusiness (để trống mục nào sẽ tự ẩn mục đó).
+            </p>
+            <div class="form-grid-2">
+              <div class="field">
+                <label>Tên pháp nhân / Công ty / Hộ kinh doanh</label>
+                <input v-model="settingsForm.legalEntityName" placeholder="VD: Công ty TNHH Thiết kế & Xây dựng PH47" />
+              </div>
+              <div class="field">
+                <label>Mã số thuế (MST)</label>
+                <input v-model="settingsForm.taxId" placeholder="VD: 4401xxxxxx" />
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="field" style="margin-bottom: 0">
+                <label>Người đại diện / KTS chủ trì</label>
+                <input v-model="settingsForm.legalRepresentative" placeholder="VD: KTS. Nguyễn Võ Đình Phương" />
+              </div>
+              <div class="field" style="margin-bottom: 0">
+                <label>Chứng chỉ hành nghề kiến trúc (tùy chọn)</label>
+                <input v-model="settingsForm.practiceLicense" placeholder="VD: Số CCHN-xxxx — Sở Xây dựng cấp" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Conversion Analytics (GA4 + Meta Pixel) -->
+          <div class="sub-card" style="margin-top: 22px">
+            <h4 style="margin: 0 0 6px">Đo lường Chuyển đổi (Google Analytics 4 &amp; Facebook/Meta Pixel)</h4>
+            <p style="margin: 0 0 12px; font-size: 0.83rem; color: var(--ink-muted)">
+              GA4 đã tự động bắn sự kiện <code>generate_lead</code>, <code>click_zalo</code>, <code>click_call</code>, <code>estimate_cost</code> trên toàn bộ nút gọi, Zalo và form. Điền thêm Meta Pixel ID bên dưới nếu bạn chạy quảng cáo Facebook/Instagram.
+            </p>
+            <div class="form-grid-2">
+              <div class="field" style="margin-bottom: 0">
+                <label>Facebook / Meta Pixel ID (chỉ nhập dãy số)</label>
+                <input v-model="settingsForm.metaPixelId" placeholder="VD: 123456789012345" />
+              </div>
+              <div class="field" style="margin-bottom: 0">
+                <label>Link trang Đánh giá Google Maps (Google Reviews)</label>
+                <input v-model="settingsForm.googleReviewsUrl" placeholder="Để trống sẽ tự dùng Link Google Maps bên dưới" />
+              </div>
+            </div>
           </div>
 
           <!-- Google Maps Section -->
@@ -1315,6 +1548,7 @@
                 <MultiImageUploader
                   :model-value="settingsHeroArr"
                   :multiple="false"
+                  aspect-hint="hero"
                   label="Ảnh nền Hero Trang chủ (WebP)"
                   folder="hero"
                   default-alt-prefix="PH47 DESIGN Kiến trúc & Nội thất"
@@ -1332,6 +1566,7 @@
                 <MultiImageUploader
                   :model-value="settingsShareArr"
                   :multiple="false"
+                  :allow-framing="false"
                   label="Ảnh chia sẻ MXH mặc định (OG Image / Zalo / Facebook · 1200×630)"
                   folder="og"
                   default-alt-prefix="PH47 DESIGN Tư vấn Thiết kế Kiến trúc, Nội thất & Nhà ở"
@@ -1444,6 +1679,7 @@ const AdminBlogSidebarBox = defineAsyncComponent(() => import('../components/Adm
 const AdminTranslationsBox = defineAsyncComponent(() => import('../components/AdminTranslationsBox.vue'))
 const AdminHtmlEditor = defineAsyncComponent(() => import('../components/AdminHtmlEditor.vue'))
 const ImageForgeWorkspace = defineAsyncComponent(() => import('../components/ImageForgeWorkspace.vue'))
+const BeforeAfterSlider = defineAsyncComponent(() => import('../components/BeforeAfterSlider.vue'))
 import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from '../../shared/themes.js'
 import {
   useSiteStore,
@@ -1484,6 +1720,11 @@ import {
   getActiveSocialLinks,
   normalizeSocialLinks,
   normalizeBlogAuthors,
+  normalizeTestimonials,
+  normalizeTeamMembers,
+  normalizePartners,
+  normalizePageBanners,
+  normalizeProjectDeliverables,
   resolvePostAuthor,
   resolveGoogleMapEmbedUrl,
   extractEmbedSrc,
@@ -1574,6 +1815,10 @@ function buildPageContentClone(val) {
   }
   if (base.vi?.home) {
     base.vi.home.sectionOrder = normalizeHomeSectionOrder(base.vi.home.sectionOrder)
+    base.vi.home.visible = {
+      ...DEFAULT_PAGE_CONTENT_BY_LANG.vi.home.visible,
+      ...(base.vi.home.visible || {}),
+    }
   }
   return base
 }
@@ -1607,6 +1852,7 @@ const BLOG_TR_FIELDS = [
 const settingsForm = reactive({
   ...store.settings,
   heroImage: store.settings.heroImage || DEFAULT_SITE_SETTINGS.heroImage,
+  heroImageFocal: store.settings.heroImageFocal ? deepClone(store.settings.heroImageFocal) : deepClone(DEFAULT_SITE_SETTINGS.heroImageFocal),
   logoUrl: store.settings.logoUrl || DEFAULT_SITE_SETTINGS.logoUrl,
   logoLightUrl: store.settings.logoLightUrl || DEFAULT_SITE_SETTINGS.logoLightUrl,
   logoAlt: store.settings.logoAlt || DEFAULT_SITE_SETTINGS.logoAlt,
@@ -1623,6 +1869,35 @@ const settingsForm = reactive({
   ).map((x) => ({ ...x, enabled: x.enabled !== false })),
   designPackages: clonePackages(store.settings.designPackages),
   pricingConfig: buildPricingClone(store.settings),
+  legalEntityName: store.settings.legalEntityName || '',
+  taxId: store.settings.taxId || '',
+  legalRepresentative: store.settings.legalRepresentative || '',
+  practiceLicense: store.settings.practiceLicense || '',
+  googleReviewsUrl: store.settings.googleReviewsUrl || '',
+  metaPixelId: store.settings.metaPixelId || '',
+  testimonialsManaged: Boolean(store.settings.testimonialsManaged),
+  showTestimonialProofStrip: store.settings.showTestimonialProofStrip !== false,
+  testimonials: deepClone(
+    normalizeTestimonials(store.settings.testimonials, Boolean(store.settings.testimonialsManaged)),
+  ),
+  fieldVideos: deepClone(Array.isArray(store.settings.fieldVideos) ? store.settings.fieldVideos : []),
+  teamMembersManaged: Boolean(store.settings.teamMembersManaged),
+  teamMembers: deepClone(
+    normalizeTeamMembers(store.settings.teamMembers, Boolean(store.settings.teamMembersManaged)),
+  ),
+  partnersManaged: Boolean(store.settings.partnersManaged),
+  partners: deepClone(
+    normalizePartners(store.settings.partners, Boolean(store.settings.partnersManaged)),
+  ),
+  studioGallery: deepClone(Array.isArray(store.settings.studioGallery) ? store.settings.studioGallery : []),
+  pageBanners: deepClone(normalizePageBanners(store.settings.pageBanners)),
+  projectDeliverablesManaged: Boolean(store.settings.projectDeliverablesManaged),
+  projectDeliverables: deepClone(
+    normalizeProjectDeliverables(
+      store.settings.projectDeliverables,
+      Boolean(store.settings.projectDeliverablesManaged),
+    ),
+  ),
   pageContent: buildPageContentClone(store.settings),
   zaloBot: deepClone(normalizeZaloBotConfig(store.settings.zaloBot)),
 })
@@ -1750,6 +2025,7 @@ function syncSettingsForm(val) {
   ).map((x) => ({ ...x, enabled: x.enabled !== false }))
   Object.assign(settingsForm, val || {}, {
     heroImage: val?.heroImage || DEFAULT_SITE_SETTINGS.heroImage,
+    heroImageFocal: val?.heroImageFocal ? deepClone(val.heroImageFocal) : deepClone(DEFAULT_SITE_SETTINGS.heroImageFocal),
     logoUrl: val?.logoUrl || DEFAULT_SITE_SETTINGS.logoUrl,
     logoLightUrl: val?.logoLightUrl || DEFAULT_SITE_SETTINGS.logoLightUrl,
     logoAlt: val?.logoAlt || DEFAULT_SITE_SETTINGS.logoAlt,
@@ -1764,6 +2040,32 @@ function syncSettingsForm(val) {
     pricingConfig: buildPricingClone(val),
     pageContent: buildPageContentClone(val),
     zaloBot: deepClone(normalizeZaloBotConfig(val?.zaloBot)),
+    legalEntityName: val?.legalEntityName || '',
+    taxId: val?.taxId || '',
+    legalRepresentative: val?.legalRepresentative || '',
+    practiceLicense: val?.practiceLicense || '',
+    googleReviewsUrl: val?.googleReviewsUrl || '',
+    metaPixelId: val?.metaPixelId || '',
+    testimonialsManaged: Boolean(val?.testimonialsManaged),
+    showTestimonialProofStrip: val?.showTestimonialProofStrip !== false,
+    testimonials: deepClone(
+      normalizeTestimonials(val?.testimonials, Boolean(val?.testimonialsManaged)),
+    ),
+    fieldVideos: deepClone(Array.isArray(val?.fieldVideos) ? val.fieldVideos : []),
+    teamMembersManaged: Boolean(val?.teamMembersManaged),
+    teamMembers: deepClone(
+      normalizeTeamMembers(val?.teamMembers, Boolean(val?.teamMembersManaged)),
+    ),
+    partnersManaged: Boolean(val?.partnersManaged),
+    partners: deepClone(
+      normalizePartners(val?.partners, Boolean(val?.partnersManaged)),
+    ),
+    studioGallery: deepClone(Array.isArray(val?.studioGallery) ? val.studioGallery : []),
+    pageBanners: deepClone(normalizePageBanners(val?.pageBanners)),
+    projectDeliverablesManaged: Boolean(val?.projectDeliverablesManaged),
+    projectDeliverables: deepClone(
+      normalizeProjectDeliverables(val?.projectDeliverables, Boolean(val?.projectDeliverablesManaged)),
+    ),
   })
   settingsDirtyCtrl.resetBaseline(settingsForm)
 }
@@ -2006,6 +2308,7 @@ async function submitProduct() {
     p.slug = slugifyVi(p.slug || p.name)
     p.coverImage = p.images[0]?.url || p.coverImage || '/images/project-modern-kitchen-living.webp'
     p.coverAlt = p.images[0]?.alt || p.coverAlt || p.name
+    p.coverFocal = p.images[0]?.focal || null
     p.seoTitle = p.seoTitle || `${p.name} | ${store.settings.brandName}`
     p.seoDescription = p.seoDescription || p.summary
     await saveProduct(p)
@@ -2052,6 +2355,21 @@ function openNewProject() {
     location: '',
     year: String(new Date().getFullYear()),
     scale: 'Thiết kế & Thi công trọn gói',
+    deliveryStatus: 'concept',
+    budget: '',
+    duration: '',
+    clientBrief: '',
+    compare3dUrl: '',
+    compare3dFocal: null,
+    compareRealUrl: '',
+    compareRealFocal: null,
+    compareDefaultMode: 'slider',
+    compareCaption: '',
+    deliverablesMode: 'global',
+    deliverablesEyebrow: '',
+    deliverablesTitle: '',
+    deliverablesItems: [],
+    reelVideoUrl: '',
     featured: true,
     status: 'published',
     sortOrder: store.projects.length + 1,
@@ -2074,11 +2392,87 @@ function editProject(prj) {
       ? [{ url: prj.coverImage, alt: prj.coverAlt || prj.title }]
       : []
   editingProject.value = {
+    deliveryStatus: 'concept',
+    budget: '',
+    duration: '',
+    clientBrief: '',
+    compare3dUrl: '',
+    compare3dFocal: null,
+    compareRealUrl: '',
+    compareRealFocal: null,
+    compareDefaultMode: 'slider',
+    compareCaption: '',
+    deliverablesMode: 'global',
+    deliverablesEyebrow: '',
+    deliverablesTitle: '',
+    deliverablesItems: [],
+    reelVideoUrl: '',
     ...prj,
     images: imgs,
+    deliverablesItems: Array.isArray(prj.deliverablesItems)
+      ? deepClone(prj.deliverablesItems)
+      : prj.deliverablesItems && typeof prj.deliverablesItems === 'object'
+        ? deepClone(Object.values(prj.deliverablesItems))
+        : [],
     translations: prj.translations ? deepClone(prj.translations) : {},
   }
   projectDirtyCtrl.resetBaseline(editingProject.value)
+}
+
+function onCompare3dUpdate(arr) {
+  if (!editingProject.value) return
+  editingProject.value.compare3dUrl = arr?.[0]?.url || ''
+  editingProject.value.compare3dFocal = arr?.[0]?.focal || null
+}
+
+function onCompareRealUpdate(arr) {
+  if (!editingProject.value) return
+  editingProject.value.compareRealUrl = arr?.[0]?.url || ''
+  editingProject.value.compareRealFocal = arr?.[0]?.focal || null
+}
+
+function copyGlobalDeliverablesToProject() {
+  if (!editingProject.value) return
+  const base = normalizeProjectDeliverables(
+    settingsForm.projectDeliverables,
+    Boolean(settingsForm.projectDeliverablesManaged),
+  )
+  editingProject.value.deliverablesEyebrow = base.eyebrow
+  editingProject.value.deliverablesTitle = base.title
+  editingProject.value.deliverablesItems = deepClone(base.items)
+}
+
+function onProjectDeliverablesModeChange() {
+  if (!editingProject.value) return
+  if (
+    editingProject.value.deliverablesMode === 'custom' &&
+    (!Array.isArray(editingProject.value.deliverablesItems) || !editingProject.value.deliverablesItems.length)
+  ) {
+    copyGlobalDeliverablesToProject()
+  }
+}
+
+function addProjectDeliverable() {
+  if (!editingProject.value) return
+  if (!Array.isArray(editingProject.value.deliverablesItems)) {
+    editingProject.value.deliverablesItems = []
+  }
+  editingProject.value.deliverablesItems.push({ title: '', desc: '' })
+}
+
+function moveProjectDeliverable(idx, delta) {
+  const arr = editingProject.value?.deliverablesItems
+  if (!Array.isArray(arr)) return
+  const target = idx + delta
+  if (target < 0 || target >= arr.length) return
+  const [row] = arr.splice(idx, 1)
+  arr.splice(target, 0, row)
+}
+
+function removeProjectDeliverable(idx) {
+  const arr = editingProject.value?.deliverablesItems
+  if (!Array.isArray(arr)) return
+  arr.splice(idx, 1)
 }
 
 function autoSlugProject() {
@@ -2104,6 +2498,7 @@ async function submitProject() {
     p.slug = slugifyVi(p.slug || p.title)
     p.coverImage = p.images[0]?.url || p.coverImage || '/images/project-neoclassical-villa.webp'
     p.coverAlt = p.images[0]?.alt || p.coverAlt || p.title
+    p.coverFocal = p.images[0]?.focal || null
     p.seoTitle = p.seoTitle || `${p.title} | ${store.settings.brandName}`
     p.seoDescription = p.seoDescription || p.summary
     await saveProject(p)
@@ -2297,7 +2692,13 @@ function syncBlogCat() {
 
 const postCoverArr = computed(() =>
   editingPost.value?.Featured_Image
-    ? [{ url: editingPost.value.Featured_Image, alt: editingPost.value.Featured_Alt || '' }]
+    ? [
+        {
+          url: editingPost.value.Featured_Image,
+          alt: editingPost.value.Featured_Alt || '',
+          focal: editingPost.value.Featured_Focal || null,
+        },
+      ]
     : [],
 )
 
@@ -2305,6 +2706,7 @@ function onPostCoverUpdate(arr) {
   if (!editingPost.value) return
   editingPost.value.Featured_Image = arr[0]?.url || ''
   editingPost.value.Featured_Alt = arr[0]?.alt || ''
+  editingPost.value.Featured_Focal = arr[0]?.focal || null
 }
 
 const postAuthorAvatarArr = computed(() =>
@@ -2503,13 +2905,20 @@ const activeSocialCount = computed(
 
 const settingsHeroArr = computed(() =>
   settingsForm.heroImage
-    ? [{ url: settingsForm.heroImage, alt: settingsForm.heroImageAlt || '' }]
+    ? [
+        {
+          url: settingsForm.heroImage,
+          alt: settingsForm.heroImageAlt || '',
+          focal: settingsForm.heroImageFocal || null,
+        },
+      ]
     : [],
 )
 
 function onHeroImgUpdate(arr) {
   settingsForm.heroImage = arr[0]?.url || ''
   settingsForm.heroImageAlt = arr[0]?.alt || ''
+  settingsForm.heroImageFocal = arr[0]?.focal || null
 }
 
 const settingsShareArr = computed(() =>
@@ -2632,6 +3041,14 @@ async function submitSettings() {
       designPackages: cleanedPackages,
       pricingConfig: cleanedPricingConfig,
       pageContent: cleanedPageContent,
+      partnersManaged: Boolean(settingsForm.partnersManaged),
+      partners: normalizePartners(settingsForm.partners, Boolean(settingsForm.partnersManaged)),
+      pageBanners: normalizePageBanners(settingsForm.pageBanners),
+      projectDeliverablesManaged: Boolean(settingsForm.projectDeliverablesManaged),
+      projectDeliverables: normalizeProjectDeliverables(
+        settingsForm.projectDeliverables,
+        Boolean(settingsForm.projectDeliverablesManaged),
+      ),
       zaloBot: normalizeZaloBotConfig(settingsForm.zaloBot),
       blogAuthors: normalizeBlogAuthors(store.settings.blogAuthors, Boolean(store.settings.blogAuthorsManaged)),
       blogAuthorsManaged: Boolean(store.settings.blogAuthorsManaged),

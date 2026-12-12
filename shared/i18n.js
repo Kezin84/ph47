@@ -675,12 +675,17 @@ export function tUi(lang, key) {
 export const DEFAULT_HOME_SECTION_ORDER = [
   'hero',
   'metrics',
+  'quickLead',
   'showcase',
   'manifesto',
   'projects',
+  'testimonials',
   'products',
   'process',
+  'team',
+  'partners',
   'pricing',
+  'faq',
   'blog',
   'cta',
 ]
@@ -700,9 +705,49 @@ export function normalizeHomeSectionOrder(rawOrder) {
   return valid
 }
 
+export const DEFAULT_CONSTRUCTION_TIERS = [
+  {
+    id: 'tier-std',
+    name: 'Tiêu chuẩn',
+    minRate: 5500000,
+    maxRate: 6200000,
+    interiorMinRate: 1800000,
+    interiorMaxRate: 2400000,
+    recommended: false,
+    desc: 'Vật tư hoàn thiện phổ thông bền đẹp, chuẩn kết cấu',
+  },
+  {
+    id: 'tier-plus',
+    name: 'Khá (Phổ biến)',
+    minRate: 6500000,
+    maxRate: 7500000,
+    interiorMinRate: 2600000,
+    interiorMaxRate: 3500000,
+    recommended: true,
+    desc: 'Vật tư thương hiệu tốt, thẩm mỹ sắc nét, tối ưu công năng',
+  },
+  {
+    id: 'tier-lux',
+    name: 'Cao cấp',
+    minRate: 8000000,
+    maxRate: 9800000,
+    interiorMinRate: 4000000,
+    interiorMaxRate: 5500000,
+    recommended: false,
+    desc: 'Đá tự nhiên, gỗ cao cấp & thiết bị hoàn thiện chuẩn biệt thự',
+  },
+]
+
 export const DEFAULT_PRICING_CONFIG = {
   enabled: true,
   estimatorEnabled: true,
+  constructionEnabled: true,
+  promoEnabled: true,
+  promoBadge: 'Ưu đãi tháng này',
+  promoTitle: 'Giảm 50% phí thiết kế khi ký hợp đồng thi công trọn gói',
+  promoSub: 'Dành cho 5 chủ nhà đầu tiên trong tháng — tặng kèm phối cảnh 3D mặt tiền & tư vấn phong thủy.',
+  promoCta: 'Nhận suất ưu đãi ngay',
+  constructionTiers: DEFAULT_CONSTRUCTION_TIERS,
   minArea: 50,
   maxArea: 600,
   step: 10,
@@ -967,30 +1012,90 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
       visible: {
         hero: true,
         metrics: true,
+        quickLead: true,
         showcase: true,
         manifesto: true,
         projects: true,
+        testimonials: true,
         products: true,
         process: true,
+        team: true,
+        partners: true,
         pricing: true,
+        faq: true,
         blog: true,
         cta: true,
       },
       hero3dEnabled: true,
       process3dEnabled: true,
-      heroEyebrow: 'TƯ VẤN THIẾT KẾ KIẾN TRÚC, NỘI THẤT & NHÀ Ở | PHÚ YÊN, TUY HÒA, ĐẮK LẮK & TOÀN QUỐC',
-      heroTitle: 'Tư vấn thiết kế kiến trúc, nội thất nhà ở tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.',
+      heroEyebrow: 'PH47 DESIGN STUDIO · TUY HÒA, ĐẮK LẮK & TOÀN QUỐC',
+      heroTitle: 'Thiết kế nhà đẹp, tối ưu nắng gió & đúng ngân sách — KTS khảo sát tận nơi.',
       heroSubtitle:
         'PH47 DESIGN tư vấn thiết kế kiến trúc, nội thất nhà ở và thi công trọn gói chuẩn tỷ lệ, tối ưu thông gió chiếu sáng tự nhiên và kiểm soát chặt dự toán.',
       heroPrimaryBtn: 'Khám phá Dự án',
       heroPrimaryLink: '/du-an',
-      heroSecondaryBtn: 'Sản phẩm Nội thất Nhà ở',
-      heroSecondaryLink: '/san-pham',
+      heroSecondaryBtn: 'Nhận báo giá nhanh',
+      heroSecondaryLink: '/lien-he',
       stats: [
         { value: '120+', label: 'Công trình nhà ở & nội thất' },
         { value: '08+', label: 'Năm kinh nghiệm tư vấn thiết kế' },
-        { value: '100%', label: 'Bản vẽ 3D khớp thực tế thi công' },
-        { value: '24/7', label: 'Đồng hành giám sát tác giả' },
+        { value: '100%', label: 'Hồ sơ 3D & kỹ thuật khớp thi công' },
+        { value: '24/24', label: 'Hỗ trợ tư vấn & đồng hành tác giả' },
+      ],
+      quickLeadEyebrow: 'KHÁI TOÁN & TƯ VẤN SƠ BỘ MIỄN PHÍ',
+      quickLeadTitle: 'Nhận mặt bằng gợi ý & dự toán sơ bộ qua Zalo trong 30 phút',
+      quickLeadDesc:
+        'Chỉ cần để lại loại công trình, diện tích đất và SĐT/Zalo — kiến trúc sư chủ trì PH47 DESIGN sẽ phản hồi trực tiếp.',
+      quickLeadBtn: 'Nhận tư vấn miễn phí',
+      quickLeadTypes: [
+        'Nhà phố 2–3 tầng',
+        'Biệt thự / Nhà vườn',
+        'Nhà cấp 4 mái ngói',
+        'Cải tạo / Nội thất trọn gói',
+        'Quán Café / Thương mại',
+      ],
+      testimonialsEyebrow: 'BẰNG CHỨNG TỪ CÔNG TRÌNH THẬT',
+      testimonialsTitle: 'Chủ nhà nói gì sau khi nhận bàn giao cùng PH47 DESIGN',
+      testimonialsDesc:
+        'Những đánh giá thực tế từ gia chủ đã thiết kế, thi công cùng hình ảnh công trình thật và video nhật ký công trường.',
+      testimonialsGoogleBadge: 'Xem đánh giá thực tế trên Google Maps',
+      teamEyebrow: 'HỒ SƠ NHÂN SỰ & ĐỘI NGŨ KIẾN TRÚC SƯ',
+      teamTitle: 'Đội ngũ trực tiếp đứng sau từng bản vẽ & công trình',
+      teamDesc:
+        'Mỗi công trình tại PH47 DESIGN đều có kiến trúc sư chủ trì theo sát từ bước khảo sát khu đất, chọn mẫu vật liệu đến ngày bàn giao hoàn thiện.',
+      partnersEyebrow: 'ĐỐI TÁC & THƯƠNG HIỆU ĐỒNG HÀNH',
+      partnersTitle: 'Hệ sinh thái vật liệu & đối tác chính hãng',
+      partnersDesc:
+        'PH47 DESIGN liên kết trực tiếp cùng các thương hiệu vật liệu, phụ kiện và thiết bị uy tín để đảm bảo chất lượng hoàn thiện đồng nhất với bản vẽ 3D.',
+      faqEyebrow: 'GIẢI ĐÁP THẮC MẮC CHỦ NHÀ',
+      faqTitle: 'Câu hỏi thường gặp trước khi thuê thiết kế nhà',
+      faqDesc:
+        'Minh bạch về thời gian làm việc, bộ hồ sơ bàn giao, quyền chỉnh sửa mặt bằng và lộ trình thanh toán tại PH47 DESIGN.',
+      faqs: [
+        {
+          q: 'Thời gian thiết kế trọn bộ hồ sơ kiến trúc & nội thất mất bao lâu?',
+          a: 'Trung bình từ 20 đến 35 ngày làm việc tùy quy mô nhà phố hay biệt thự: 5–7 ngày chốt mặt bằng công năng, 7–10 ngày dựng phối cảnh 3D ngoại thất/nội thất và 10–15 ngày triển khai trọn bộ bản vẽ kỹ thuật thi công (Kiến trúc, Kết cấu, Điện nước MEP).',
+        },
+        {
+          q: 'Sau khi ký hợp đồng thiết kế, chủ nhà nhận được những hồ sơ gì?',
+          a: 'Chủ nhà nhận đầy đủ 02 bộ hồ sơ in đóng gáy (khổ A3) kèm file PDF & bản vẽ CAD: Hồ sơ kiến trúc chi tiết, Hồ sơ kết cấu móng – cột – dầm – sàn, Hồ sơ điện nước MEP, Phối cảnh 3D góc nhìn ngày/đêm, Bảng chỉ định vật liệu và Bảng dự toán khối lượng sơ bộ.',
+        },
+        {
+          q: 'Trong quá trình làm phương án, chủ nhà có được chỉnh sửa mặt bằng và 3D không?',
+          a: 'Có. Ở giai đoạn mặt bằng công năng và phối cảnh 3D, KTS PH47 DESIGN điều chỉnh phương án theo nhu cầu sinh hoạt thực tế cho đến khi gia đình hoàn toàn ưng ý rồi mới ký chốt chuyển sang triển khai hồ sơ kỹ thuật.',
+        },
+        {
+          q: 'Khách ở tỉnh xa (ngoài Tuy Hòa / Đắk Lắk) làm việc từ xa với PH47 DESIGN như thế nào?',
+          a: 'Chủ nhà chỉ cần gửi ảnh sổ đỏ, ảnh/video hiện trạng khu đất và nhu cầu phòng ốc qua Zalo. KTS làm việc trực tuyến qua Zalo/Zoom theo từng mốc rõ ràng, gửi mẫu vật liệu chuyển phát nhanh nếu cần và hỗ trợ giải đáp trực tiếp cho đội thợ thi công tại địa phương suốt quá trình xây dựng.',
+        },
+        {
+          q: 'Ký thi công trọn gói cùng PH47 DESIGN có được giảm phí thiết kế không?',
+          a: 'Có. Khi chủ nhà ký hợp đồng thi công trọn gói kiến trúc hoặc nội thất cùng PH47 DESIGN, phí thiết kế được chiết khấu trực tiếp đến 50% (tùy gói và quy mô công trình), ghi rõ ngay trong phụ lục hợp đồng.',
+        },
+        {
+          q: 'Lộ trình thanh toán phí thiết kế chia làm mấy đợt?',
+          a: 'Thanh toán chia linh hoạt làm 3 đợt theo tiến độ thực tế: Đợt 1 đặt cọc 30% khi ký hợp đồng và khảo sát; Đợt 2 thanh toán 40% sau khi chốt mặt bằng và phối cảnh 3D; Đợt 3 thanh toán 30% còn lại khi bàn giao trọn bộ hồ sơ kỹ thuật thi công.',
+        },
       ],
       showcaseEyebrow: 'PH47 LOOKBOOK · TRIỂN LÃM KHÔNG GIAN',
       showcaseTitle: 'Công trình Nhà ở & Nội thất Nổi bật',
@@ -1068,6 +1173,19 @@ export const DEFAULT_PAGE_CONTENT_BY_LANG = {
         'Minh bạch vật liệu và dự toán: Chốt bảng mẫu vật liệu thực tế cùng dự toán bóc tách từng hạng mục trước khi thi công.',
         'Đồng hành xuyên suốt toàn quốc: Hỗ trợ khảo sát trực tiếp tại Tuy Hòa, Phú Yên, Đắk Lắk và tư vấn thiết kế từ xa bài bản cho khách hàng toàn quốc.',
       ],
+      teamEyebrow: 'ĐỘI NGŨ KIẾN TRÚC SƯ',
+      teamTitle: 'Con người đứng sau từng bản vẽ & công trình thực tế',
+      teamDesc:
+        'Mỗi công trình tại PH47 DESIGN đều có kiến trúc sư chủ trì theo sát từ bước khảo sát khu đất đến ngày bàn giao hoàn thiện.',
+      studioGalleryEyebrow: 'STUDIO & XƯỞNG SẢN XUẤT THỰC TẾ',
+      studioGalleryTitle: 'Không gian làm việc tại 163 Nguyễn Huệ & Xưởng CNC nội thất',
+      studioGalleryDesc:
+        'Trực tiếp xem mẫu vật liệu đá, gỗ, kim loại tại văn phòng Tuy Hòa và kiểm chứng năng lực gia công nội thất tại xưởng.',
+      partnersEyebrow: 'ĐỐI TÁC & THƯƠNG HIỆU ĐỒNG HÀNH',
+      partnersTitle: 'Đối tác vật liệu & chuỗi cung ứng chính hãng',
+      partnersDesc:
+        'Cam kết nguồn gốc vật liệu minh bạch, trình mẫu thực tế tận tay chủ nhà và bảo hành đồng bộ theo tiêu chuẩn hãng.',
+      showPartnersSection: true,
       showEntitySection: true,
     },
     projectsPage: {
@@ -1735,7 +1853,7 @@ export function getLocalizedPageContent(settings = {}, lang = DEFAULT_LANG) {
     // For non-VI languages: preserve structural controls (visible, sectionOrder, limits, image) from VI saved,
     // while keeping localized copy from langDef overridden by savedLang!
     const merged = { ...base }
-    for (const k of ['visible', 'sectionOrder', 'hero3dEnabled', 'process3dEnabled', 'projectsLimit', 'productsLimit', 'image', 'showEntitySection', 'heroPrimaryLink', 'heroSecondaryLink']) {
+    for (const k of ['visible', 'sectionOrder', 'hero3dEnabled', 'process3dEnabled', 'projectsLimit', 'productsLimit', 'image', 'showPartnersSection', 'showEntitySection', 'heroPrimaryLink', 'heroSecondaryLink']) {
       if (fromViSaved[k] !== undefined) merged[k] = fromViSaved[k]
     }
     for (const [k, v] of Object.entries(fromLangSaved)) {
@@ -1751,6 +1869,20 @@ export function getLocalizedPageContent(settings = {}, lang = DEFAULT_LANG) {
     if (!savedVi.home?.heroTitle && settings.heroTitle) home.heroTitle = settings.heroTitle
     if (!savedVi.home?.heroSubtitle && settings.heroSubtitle) home.heroSubtitle = settings.heroSubtitle
     if (!savedVi.home?.stats && Array.isArray(settings.stats) && settings.stats.length) home.stats = settings.stats
+    if (Array.isArray(home.stats)) {
+      home.stats = home.stats.map((st) => {
+        if (!st || typeof st !== 'object') return st
+        const v = String(st.value || '').trim()
+        const l = String(st.label || '').trim()
+        if (
+          (v === '24/7' && l === 'Đồng hành giám sát tác giả') ||
+          (v === '30 phút' && l === 'Phản hồi Zalo trong giờ hành chính')
+        ) {
+          return { value: '24/24', label: 'Hỗ trợ tư vấn & đồng hành tác giả' }
+        }
+        return st
+      })
+    }
   }
   home.visible = { ...viDef.home.visible, ...(savedVi.home?.visible || {}) }
   home.sectionOrder = normalizeHomeSectionOrder(savedVi.home?.sectionOrder)
@@ -1775,9 +1907,20 @@ export function getResolvedPricingConfig(settings = {}) {
         ? settings.designPackages
         : DEFAULT_PRICING_CONFIG.packages
   const addons = Array.isArray(raw.addons) ? raw.addons : DEFAULT_PRICING_CONFIG.addons
+  const constructionTiers =
+    Array.isArray(raw.constructionTiers) && raw.constructionTiers.length
+      ? raw.constructionTiers
+      : DEFAULT_CONSTRUCTION_TIERS
   return {
     enabled: raw.enabled !== false,
     estimatorEnabled: raw.estimatorEnabled !== false,
+    constructionEnabled: raw.constructionEnabled !== false,
+    promoEnabled: raw.promoEnabled !== false,
+    promoBadge: String(raw.promoBadge ?? DEFAULT_PRICING_CONFIG.promoBadge),
+    promoTitle: String(raw.promoTitle ?? DEFAULT_PRICING_CONFIG.promoTitle),
+    promoSub: String(raw.promoSub ?? DEFAULT_PRICING_CONFIG.promoSub),
+    promoCta: String(raw.promoCta ?? DEFAULT_PRICING_CONFIG.promoCta),
+    constructionTiers,
     minArea: Number(raw.minArea) > 0 ? Number(raw.minArea) : DEFAULT_PRICING_CONFIG.minArea,
     maxArea: Number(raw.maxArea) > 0 ? Number(raw.maxArea) : DEFAULT_PRICING_CONFIG.maxArea,
     step: Number(raw.step) > 0 ? Number(raw.step) : DEFAULT_PRICING_CONFIG.step,

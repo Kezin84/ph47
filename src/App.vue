@@ -26,6 +26,7 @@ import ConsultationModal from './components/ConsultationModal.vue'
 import { useSiteStore } from './services/cmsService.js'
 import { applyDocumentTheme } from './composables/useTheme.js'
 import { applyDocumentFavicon } from './composables/useHead.js'
+import { initMetaPixel } from './utils/tracking.js'
 import { extractLangAndPath } from '../shared/i18n.js'
 
 const route = useRoute()
@@ -58,6 +59,9 @@ const pageTransitionKey = computed(() => {
 watchEffect(() => {
   applyDocumentTheme(store.settings, Boolean(route.meta?.hideChrome))
   applyDocumentFavicon(store.settings)
+  if (!route.meta?.hideChrome && store.settings?.metaPixelId) {
+    initMetaPixel(store.settings.metaPixelId)
+  }
 })
 </script>
 

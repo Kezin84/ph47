@@ -2,7 +2,7 @@
   <div
     ref="rootRef"
     class="floating-contact"
-    :class="{ 'is-open': open, 'is-dock-up': dockVisible }"
+    :class="{ 'is-open': open, 'is-dock-up': dockVisible, 'is-sheet-hidden': dockSheetOpen }"
   >
     <transition name="fab-fade">
       <button
@@ -22,7 +22,7 @@
           type="button"
           class="fab-item"
           style="--idx: 0"
-          @click="open = false; openConsultation(t('floatingQuickConsult'))"
+          @click="onQuickConsult"
         >
           <span class="fab-item__label">{{ t('floatingQuickConsult') }}</span>
           <span class="fab-item__icon" style="background: var(--bronze)">
@@ -35,7 +35,7 @@
           :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`"
           class="fab-item"
           style="--idx: 1"
-          @click="open = false"
+          @click="onCallClick('fab_menu')"
         >
           <span class="fab-item__label">{{ t('ctaCall') }} {{ store.settings.hotline }}</span>
           <span class="fab-item__icon" style="background: var(--band-dark)">
@@ -51,7 +51,7 @@
           rel="noopener noreferrer"
           class="fab-item"
           :style="{ '--idx': i + 2 }"
-          @click="open = false"
+          @click="onSocialClick(item)"
         >
           <span class="fab-item__label">{{ item.label }}</span>
           <span
@@ -82,6 +82,25 @@
       </div>
     </transition>
 
+    <!-- 1-Tap Direct Floating Zalo Button (always visible when menu is collapsed) -->
+    <transition name="fab-fade">
+      <a
+        v-if="!open && primaryZaloUrl"
+        :href="primaryZaloUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="fab-zalo"
+        aria-label="Chat Zalo tư vấn thiết kế PH47 DESIGN"
+        @click="onZaloDirectClick"
+      >
+        <span class="fab-zalo__pulse" aria-hidden="true"></span>
+        <span class="fab-zalo__core">
+          <SocialPlatformIcon platform="zalo" :size="24" />
+        </span>
+        <span class="fab-zalo__tip">Chat Zalo ngay</span>
+      </a>
+    </transition>
+
     <button
       type="button"
       class="fab-main"
@@ -101,22 +120,50 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { PhoneCall, Phone, MessageSquareText, MapPin, X, ArrowUp } from 'lucide-vue-next'
 import SocialPlatformIcon from './SocialPlatformIcon.vue'
 import { useSiteStore, openConsultation } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
 import { useScrollDock } from '../composables/useScrollDock.js'
 import { getSocialPlatformMeta, getActiveSocialLinks } from '../../shared/siteDefaults.js'
+import { trackEvent, getPrimaryZaloUrl } from '../utils/tracking.js'
 
 const store = useSiteStore()
 const { t } = useI18n()
-const { dockVisible } = useScrollDock()
+const { dockVisible, dockSheetOpen } = useScrollDock()
 const open = ref(false)
 const showTop = ref(false)
 const rootRef = ref(null)
 
+watch(dockSheetOpen, (isOpen) => {
+  if (isOpen) open.value = false
+})
+
 const socialLinks = computed(() => getActiveSocialLinks(store.settings))
+const primaryZaloUrl = computed(() => getPrimaryZaloUrl(store.settings))
+
+function onQuickConsult() {
+  open.value = false
+  trackEvent('open_consult_modal', { source: 'fab_menu' })
+  openConsultation(t('floatingQuickConsult'))
+}
+
+function onCallClick(source) {
+  open.value = false
+  trackEvent('click_call', { source, hotline: store.settings.hotline || '' })
+}
+
+function onZaloDirectClick() {
+  trackEvent('click_zalo', { source: 'floating_zalo_direct' })
+}
+
+function onSocialClick(item) {
+  open.value = false
+  if (item?.platform === 'zalo') {
+    trackEvent('click_zalo', { source: 'fab_menu' })
+  }
+}
 
 function platformMeta(key) {
   return getSocialPlatformMeta(key)
@@ -159,7 +206,16 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
-  transition: bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.floating-contact.is-sheet-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
 }
 
 .fab-top {
@@ -248,6 +304,80 @@ onUnmounted(() => {
 
 .fab-item:hover .fab-item__icon {
   transform: scale(1.08);
+}
+
+.fab-zalo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  text-decoration: none;
+}
+
+.fab-zalo__core {
+  position: relative;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0078ff 0%, #005de0 100%);
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 26px rgba(0, 104, 255, 0.36);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.fab-zalo:hover .fab-zalo__core {
+  transform: scale(1.08);
+  box-shadow: 0 14px 32px rgba(0, 104, 255, 0.48);
+}
+
+.fab-zalo__pulse {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 120, 255, 0.65);
+  pointer-events: none;
+  animation: fabRipple 3.2s cubic-bezier(0.2, 0.7, 0.4, 1) infinite;
+}
+
+.fab-zalo__tip {
+  position: absolute;
+  right: 64px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #0068ff;
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0, 104, 255, 0.28);
+  opacity: 0;
+  transform: translateX(6px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.fab-zalo:hover .fab-zalo__tip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@media (max-width: 1120px) {
+  /* Keep compact 1-tap floating Zalo visible right above FAB on mobile too */
+  .fab-zalo__core,
+  .fab-zalo__pulse {
+    width: 48px;
+    height: 48px;
+  }
+  .fab-zalo__tip {
+    display: none;
+  }
 }
 
 .fab-main {

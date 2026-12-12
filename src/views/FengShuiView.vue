@@ -1,48 +1,51 @@
 <template>
   <div class="fs-page">
     <!-- Dark Architectural Contrast Banner -->
-    <section class="page-banner">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
-          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+    <PageBanner
+      :image="bannerMedia.image"
+      :image-focal="bannerMedia.focal"
+      :ambient="true"
+    >
+      <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
+        <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+        <span class="sep">›</span>
+        <template v-if="routePurposeObj">
+          <RouterLink :to="lp('/phong-thuy')">{{ t('navFengShui') }}</RouterLink>
           <span class="sep">›</span>
-          <template v-if="routePurposeObj">
-            <RouterLink :to="lp('/phong-thuy')">{{ t('navFengShui') }}</RouterLink>
-            <span class="sep">›</span>
-            <span>{{ pickLang(routePurposeObj.shortLabel, lang) }}</span>
-          </template>
-          <span v-else>{{ t('navFengShui') }}</span>
-        </nav>
-        <span
-          class="eyebrow"
-          :data-cms-field="!routePurposeObj ? 'fengShuiPage.eyebrow' : undefined"
-          v-reveal="{ delay: 70, y: 12 }"
-        >
-          {{ activeBanner.eyebrow }}
-        </span>
-        <h1
-          :data-cms-field="!routePurposeObj ? 'fengShuiPage.title' : undefined"
-          v-reveal="{ delay: 130, y: 16 }"
-        >
-          {{ activeBanner.title }}
-        </h1>
-        <p
-          :data-cms-field="!routePurposeObj ? 'fengShuiPage.subtitle' : undefined"
-          v-reveal="{ delay: 190, y: 14 }"
-        >
-          {{ activeBanner.subtitle }}
-        </p>
+          <span>{{ pickLang(routePurposeObj.shortLabel, lang) }}</span>
+        </template>
+        <span v-else>{{ t('navFengShui') }}</span>
+      </nav>
+      <span
+        class="eyebrow"
+        :data-cms-field="!routePurposeObj ? 'fengShuiPage.eyebrow' : undefined"
+        v-reveal="{ delay: 70, y: 12 }"
+      >
+        {{ activeBanner.eyebrow }}
+      </span>
+      <h1
+        :data-cms-field="!routePurposeObj ? 'fengShuiPage.title' : undefined"
+        v-reveal="{ delay: 130, y: 16 }"
+      >
+        {{ activeBanner.title }}
+      </h1>
+      <p
+        :data-cms-field="!routePurposeObj ? 'fengShuiPage.subtitle' : undefined"
+        v-reveal="{ delay: 190, y: 14 }"
+      >
+        {{ activeBanner.subtitle }}
+      </p>
 
-        <!-- SEO Silo Purpose Switcher (Real Crawlable Links — 0ms seamless switch without losing inputs) -->
-        <nav class="fs-banner-silo" :aria-label="ui.purposeLabel" v-reveal="{ delay: 230, y: 12 }">
-          <RouterLink
-            v-for="p in FENG_SHUI_PURPOSES"
-            :key="p.key"
-            :to="lp(p.basePath)"
-            class="fs-silo-link"
-            :class="{ 'is-active': purpose === p.key }"
-            @click="onBannerPurposeClick(p)"
-          >
+      <!-- SEO Silo Purpose Switcher (Real Crawlable Links — 0ms seamless switch without losing inputs) -->
+      <nav class="fs-banner-silo" :aria-label="ui.purposeLabel" v-reveal="{ delay: 230, y: 12 }">
+        <RouterLink
+          v-for="p in FENG_SHUI_PURPOSES"
+          :key="p.key"
+          :to="lp(p.basePath)"
+          class="fs-silo-link"
+          :class="{ 'is-active': purpose === p.key }"
+          @click="onBannerPurposeClick(p)"
+        >
             <Hammer v-if="p.key === 'renovate'" :size="15" />
             <Armchair v-else-if="p.key === 'interior'" :size="15" />
             <HomeIcon v-else :size="15" />
@@ -50,8 +53,7 @@
             <span class="fs-silo-lbl-mobile">{{ pickLang(p.mobileLabel || p.shortLabel, lang) }}</span>
           </RouterLink>
         </nav>
-      </div>
-    </section>
+    </PageBanner>
 
     <section class="section">
       <div class="container">
@@ -980,7 +982,7 @@
               </div>
             </div>
 
-            <!-- 3.5 High-Conversion Consultation CTA -->
+            <!-- 3.5 High-Conversion Consultation & Zalo Lead Capture -->
             <div class="fs-cta-band">
               <div class="fs-cta-text">
                 <span class="eyebrow" style="color: var(--bronze-bright)" data-cms-field="fengShuiPage.ctaEyebrow">
@@ -988,11 +990,40 @@
                 </span>
                 <h2 data-cms-field="fengShuiPage.ctaTitle">{{ pg.ctaTitle }}</h2>
                 <p data-cms-field="fengShuiPage.ctaDesc">{{ pg.ctaDesc }}</p>
+
+                <!-- Quick 1-field Zalo report request so tool users leave their Zalo right away -->
+                <form v-if="!fsQuickSent" class="fs-zalo-quick" @submit.prevent="submitFengShuiZaloQuick">
+                  <input
+                    v-model="fsQuickPhone"
+                    type="tel"
+                    required
+                    placeholder="Nhập SĐT / Zalo nhận bản phân tích & bố trí mặt bằng..."
+                  />
+                  <button type="submit" class="btn btn--bronze" :disabled="fsQuickSending">
+                    {{ fsQuickSending ? 'Đang gửi...' : 'Nhận qua Zalo miễn phí' }} <ArrowRight :size="15" />
+                  </button>
+                </form>
+                <div v-else class="fs-zalo-quick-ok">
+                  <CheckCircle2 :size="17" />
+                  <span>
+                    Đã lưu kết quả phong thủy &amp; gửi cho KTS! Chúng tôi sẽ nhắn Zalo
+                    <strong>{{ fsQuickPhone }}</strong> trong 30 phút.
+                  </span>
+                </div>
               </div>
               <div class="fs-cta-actions">
+                <a
+                  :href="fsZaloUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn fs-zalo-btn"
+                  @click="trackEvent('click_zalo', { source: 'feng_shui_result' })"
+                >
+                  <SocialPlatformIcon platform="zalo" :size="16" /> Chat Zalo ngay
+                </a>
                 <button
                   type="button"
-                  class="btn btn--bronze"
+                  class="btn btn--outline-light"
                   data-cms-field="fengShuiPage.ctaBtn"
                   @click="requestFengShuiConsult"
                 >
@@ -1087,8 +1118,11 @@ import {
   ArrowUpRight,
 } from 'lucide-vue-next'
 import FengShuiCompass from '../components/FengShuiCompass.vue'
+import PageBanner from '../components/PageBanner.vue'
 import ArchSelect from '../components/ArchSelect.vue'
-import { useSiteStore, openConsultation } from '../services/cmsService.js'
+import SocialPlatformIcon from '../components/SocialPlatformIcon.vue'
+import { useSiteStore, openConsultation, submitLead } from '../services/cmsService.js'
+import { trackEvent, getPrimaryZaloUrl } from '../utils/tracking.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildFengShuiJsonLd } from '../../shared/blogSeo.js'
@@ -1120,6 +1154,14 @@ const route = useRoute()
 const router = useRouter()
 const store = useSiteStore()
 const { lang, pageContent, t, lp, field } = useI18n()
+
+const bannerMedia = computed(() => {
+  const custom = store.settings.pageBanners?.fengshui
+  if (custom?.image) {
+    return { image: custom.image, focal: custom.focal || null }
+  }
+  return { image: store.settings.heroImage || '', focal: store.settings.heroImageFocal || null }
+})
 
 const isPreview =
   typeof window !== 'undefined' &&
@@ -2131,7 +2173,12 @@ const coupleYearAdvice = computed(() => {
   }, lang.value)
 })
 
-function requestFengShuiConsult() {
+const fsZaloUrl = computed(() => getPrimaryZaloUrl(store.settings))
+const fsQuickPhone = ref('')
+const fsQuickSending = ref(false)
+const fsQuickSent = ref(false)
+
+function buildFengShuiSummarySubject() {
   const purposeName = pickLang(activePurposeObj.value.shortLabel, 'vi')
   const propText =
     propertyType.value === 'apartment'
@@ -2145,7 +2192,34 @@ function requestFengShuiConsult() {
     buildMonth.value >= 1 && buildMonth.value <= 12
       ? `Tháng ${String(buildMonth.value).padStart(2, '0')}/${safeBuildYear.value}`
       : `Năm ${safeBuildYear.value}`
-  openConsultation(`Tư vấn Phong thủy [${purposeName}] — ${whoText} — ${propText} · Dự kiến ${timeText}`)
+  return `Tư vấn Phong thủy [${purposeName}] — ${whoText} — ${propText} · Dự kiến ${timeText}`
+}
+
+function requestFengShuiConsult() {
+  trackEvent('open_consult_modal', { source: 'feng_shui_result' })
+  openConsultation(buildFengShuiSummarySubject())
+}
+
+async function submitFengShuiZaloQuick() {
+  const phone = String(fsQuickPhone.value || '').trim()
+  if (!phone) return
+  fsQuickSending.value = true
+  try {
+    const summary = buildFengShuiSummarySubject()
+    await submitLead({
+      name: `Khách xem Phong thủy (${phone})`,
+      phone,
+      service: 'Nhận bản phân tích Phong thủy & mặt bằng qua Zalo',
+      message: summary,
+      sourceUrl: typeof window !== 'undefined' ? window.location.pathname : '/phong-thuy',
+      sourceType: 'fengshui',
+    })
+    fsQuickSent.value = true
+  } catch {
+    requestFengShuiConsult()
+  } finally {
+    fsQuickSending.value = false
+  }
 }
 
 watchEffect(() => {
@@ -3906,6 +3980,55 @@ watchEffect(() => {
   font-size: 0.92rem;
 }
 
+.fs-zalo-quick {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.fs-zalo-quick input {
+  flex: 1 1 240px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(212, 176, 130, 0.42);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.fs-zalo-quick-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(31, 122, 74, 0.25);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #ecfdf5;
+  font-size: 0.86rem;
+}
+
+.fs-cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.fs-zalo-btn {
+  background: #0068ff;
+  color: #fff;
+  border-color: #0068ff;
+}
+
+.fs-zalo-btn:hover {
+  background: #0057d9;
+}
+
 .fs-related-block {
   margin-bottom: 38px;
 }
@@ -3975,7 +4098,8 @@ watchEffect(() => {
 }
 
 @media (max-width: 720px) {
-  .fs-page .page-banner {
+  .fs-page .page-banner,
+  .fs-page :deep(.page-banner.has-banner-bg) {
     padding: calc(var(--header-h) + 16px) 0 20px;
   }
   .fs-page .page-banner .breadcrumb {

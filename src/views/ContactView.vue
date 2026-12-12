@@ -1,19 +1,17 @@
 <template>
   <div>
-    <section class="page-banner">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
-          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
-          <span class="sep">›</span>
-          <span>{{ t('navContact') }}</span>
-        </nav>
-        <span class="eyebrow" data-cms-field="contactPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
-        <h1 data-cms-field="contactPage.title" v-reveal="{ delay: 130, y: 16 }">{{ pg.title }}</h1>
-        <p data-cms-field="contactPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ pg.subtitle }}</p>
-      </div>
-    </section>
+    <PageBanner :image="bannerMedia.image" :image-focal="bannerMedia.focal">
+      <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
+        <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+        <span class="sep">›</span>
+        <span>{{ t('navContact') }}</span>
+      </nav>
+      <span class="eyebrow" data-cms-field="contactPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
+      <h1 data-cms-field="contactPage.title" v-reveal="{ delay: 130, y: 16 }">{{ pg.title }}</h1>
+      <p data-cms-field="contactPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ pg.subtitle }}</p>
+    </PageBanner>
 
-    <section class="section">
+    <section class="section contact-main-sec">
       <div class="container">
         <div class="contact-grid">
           <div class="contact-info" v-reveal>
@@ -24,7 +22,10 @@
                 <Phone :size="18" />
                 <div>
                   <strong>Hotline</strong>
-                  <a :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`">{{ store.settings.hotline }}</a>
+                  <a
+                    :href="`tel:${store.settings.hotlineRaw || store.settings.hotline}`"
+                    @click="trackEvent('click_call', { source: 'contact_page' })"
+                  >{{ store.settings.hotline }}</a>
                 </div>
               </li>
               <li v-if="store.settings.email">
@@ -54,7 +55,7 @@
               <li v-if="store.settings.workingHours">
                 <Clock :size="18" />
                 <div>
-                  <strong>Studio Hours</strong>
+                  <strong>{{ lang === 'vi' ? 'Thời gian làm việc' : 'Studio Hours' }}</strong>
                   <span>{{ store.settings.workingHours }}</span>
                 </div>
               </li>
@@ -70,6 +71,7 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="channel-card card-trace card-trace--sm"
+                  @click="item.platform === 'zalo' && trackEvent('click_zalo', { source: 'contact_page' })"
                 >
                   <span
                     class="channel-badge"
@@ -183,8 +185,10 @@ import { reactive, ref, computed, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Phone, Mail, MapPin, Clock, CheckCircle2, ExternalLink, ArrowUpRight } from 'lucide-vue-next'
 import SocialPlatformIcon from '../components/SocialPlatformIcon.vue'
+import PageBanner from '../components/PageBanner.vue'
 import ArchSelect from '../components/ArchSelect.vue'
 import { useSiteStore, submitLead } from '../services/cmsService.js'
+import { trackEvent } from '../utils/tracking.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
 import { useI18n } from '../composables/useI18n.js'
 import { buildHomeJsonLd } from '../../shared/blogSeo.js'
@@ -229,6 +233,20 @@ watch(
 const socialLinks = computed(() => getActiveSocialLinks(store.settings))
 const mapEmbedSrc = computed(() => resolveGoogleMapEmbedUrl(store.settings))
 
+const bannerMedia = computed(() => {
+  const custom = store.settings.pageBanners?.contact
+  if (custom?.image) {
+    return { image: custom.image, focal: custom.focal || null }
+  }
+  const firstStudio = (Array.isArray(store.settings.studioGallery) ? store.settings.studioGallery : []).find(
+    (g) => g && String(g.url || '').trim(),
+  )
+  if (firstStudio?.url) {
+    return { image: firstStudio.url, focal: null }
+  }
+  return { image: store.settings.heroImage || '', focal: store.settings.heroImageFocal || null }
+})
+
 function platformMeta(key) {
   return getSocialPlatformMeta(key)
 }
@@ -260,6 +278,10 @@ watchEffect(() => {
 </script>
 
 <style scoped>
+.contact-main-sec {
+  padding: 50px 0;
+}
+
 .contact-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
@@ -478,6 +500,9 @@ watchEffect(() => {
 }
 
 @media (max-width: 900px) {
+  .contact-main-sec {
+    padding: 36px 0;
+  }
   .contact-grid {
     grid-template-columns: 1fr;
   }

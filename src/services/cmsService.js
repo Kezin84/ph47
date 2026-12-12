@@ -6,6 +6,7 @@ import {
   normalizeBlogAuthors,
   normalizeBlogSidebarConfig,
 } from '../../shared/siteDefaults.js'
+import { trackEvent } from '../utils/tracking.js'
 import {
   SEED_PROJECT_CATEGORIES,
   SEED_PRODUCT_CATEGORIES,
@@ -320,7 +321,8 @@ export function closeConsultation() {
 // Public Lead submission via zero-SDK Firebase RTDB REST API + non-blocking Zalo Bot relay
 export async function submitLead(form) {
   const id = `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
-  const sourceType = form.sourceType === 'contact' ? 'contact' : 'modal'
+  const allowedSources = ['contact', 'modal', 'inline_home', 'inline_project', 'estimator', 'fengshui']
+  const sourceType = allowedSources.includes(form.sourceType) ? form.sourceType : 'modal'
   const payload = {
     id,
     name: String(form.name || '').trim(),
@@ -341,6 +343,14 @@ export async function submitLead(form) {
     body: JSON.stringify(payload),
   })
   if (!resp.ok) throw new Error('Lead submit failed')
+
+  // Track unified GA4 + Meta Pixel conversion event
+  trackEvent('generate_lead', {
+    source_type: sourceType,
+    service: payload.service || 'Consultation',
+    area: payload.area || '',
+    budget: payload.budget || '',
+  })
 
   // Fire-and-forget Zalo Bot notification via Worker API (never blocks customer confirmation)
   fetch('/api/zalo-bot/notify-lead', {

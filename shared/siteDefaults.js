@@ -2,6 +2,7 @@ import { DEFAULT_PRICING_CONFIG, DEFAULT_PAGE_CONTENT_BY_LANG } from './i18n.js'
 import { DEFAULT_THEME_ID, DEFAULT_FONT_PRESET_ID } from './themes.js'
 import { DEFAULT_ZALO_BOT_CONFIG, normalizeZaloBotConfig } from './zaloBot.js'
 import { buildCloudinaryPngFaviconUrl } from './cloudinarySign.js'
+import { DEFAULT_HERO_IMAGE_FOCAL, normalizeImageFocal } from './imageFraming.js'
 
 export const FIREBASE_RTDB_URL =
   'https://ph47-a39c8-default-rtdb.asia-southeast1.firebasedatabase.app'
@@ -346,17 +347,20 @@ export function normalizeBlogSidebarConfig(raw = {}) {
 export const DEFAULT_BLOG_AUTHORS = [
   {
     id: 'author-kts-phuong',
-    name: 'KTS. Đ. Phương',
-    role: 'Kiến trúc sư Chủ trì tại PH47 DESIGN',
+    name: 'KTS. Nguyễn Võ Đình Phương',
+    role: 'Founder & CEO — Kiến trúc sư Chủ trì tại PH47 DESIGN',
     bio: 'Hơn 8 năm kinh nghiệm tư vấn thiết kế và chủ trì thi công kiến trúc, nội thất nhà ở, biệt thự và nhà phố tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.',
-    avatar: '',
-    avatarAlt: 'KTS. Đ. Phương, Kiến trúc sư Chủ trì PH47 DESIGN',
+    avatar: '/images/team/founder-ceo.jpg',
+    avatarAlt: 'KTS. Nguyễn Võ Đình Phương — Founder & CEO PH47 DESIGN',
     profileUrl: '',
     isDefault: true,
   },
 ]
 
 export function normalizeBlogAuthors(raw, managed = false) {
+  if (!managed) {
+    return DEFAULT_BLOG_AUTHORS.map((a) => ({ ...a }))
+  }
   const list = Array.isArray(raw)
     ? raw
     : raw && typeof raw === 'object'
@@ -374,9 +378,6 @@ export function normalizeBlogAuthors(raw, managed = false) {
       profileUrl: String(a.profileUrl || '').trim(),
       isDefault: Boolean(a.isDefault),
     }))
-  if (!cleaned.length && !managed) {
-    return DEFAULT_BLOG_AUTHORS.map((a) => ({ ...a }))
-  }
   if (cleaned.length && !cleaned.some((a) => a.isDefault)) {
     cleaned[0].isDefault = true
   }
@@ -414,8 +415,411 @@ export function normalizeSocialLinks(raw) {
   return []
 }
 
+export function normalizeArrayField(raw) {
+  if (!raw) return []
+  if (Array.isArray(raw)) return raw.filter((x) => x && typeof x === 'object')
+  if (typeof raw === 'object') {
+    return Object.values(raw).filter((x) => x && typeof x === 'object')
+  }
+  return []
+}
+
+export const TESTIMONIAL_CONTACT_TYPES = [
+  { value: '', label: 'Không gắn liên hệ', placeholder: '' },
+  { value: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/...' },
+  { value: 'zalo', label: 'Zalo', placeholder: 'https://zalo.me/09xxxxxxxx hoặc SĐT' },
+  { value: 'phone', label: 'Điện thoại (Gọi trực tiếp)', placeholder: '0912 345 678' },
+  { value: 'google', label: 'Đánh giá Google Maps', placeholder: 'https://maps.google.com/...' },
+  { value: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@...' },
+  { value: 'website', label: 'Fanpage / Website', placeholder: 'https://...' },
+]
+
+export const DEFAULT_TESTIMONIALS = [
+  {
+    id: 'testi-sample-1',
+    clientName: 'Anh Minh Tuấn',
+    location: 'Phường 7, Tuy Hòa',
+    projectType: 'Nhà phố 3 tầng · 275 m²',
+    sourceLabel: 'Đã bàn giao · Tuy Hòa',
+    quote:
+      'Ấn tượng nhất là bản vẽ mặt bằng giải quyết triệt để nắng hướng Tây và thông gió cầu thang. Khi ra thực tế tỷ lệ mặt tiền bo cong và tông màu kem đá giống phối cảnh 3D, dự toán sát nên gia đình chủ động hoàn toàn tài chính.',
+    rating: 5,
+    avatarUrl: '',
+    photoUrl:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818065/ph47/projects/phoi-canh-06.jpg',
+    photoAlt: 'Nhà phố 3 tầng bo cong tông kem đá do PH47 DESIGN thiết kế',
+    videoUrl: '',
+    projectSlug: 'nha-pho-3-tang-bo-cong-duong-dai-kem-da',
+    contactType: 'google',
+    contactLabel: 'Xem đánh giá trên Google Maps',
+    contactValue:
+      'https://www.google.com/maps/place/PH47+DESIGN/data=!4m2!3m1!1s0x0:0xb2be10f90f90c4e1?sa=X&ved=1t:2428&hl=vi&ictx=111',
+    showConsultCta: true,
+    enabled: true,
+  },
+  {
+    id: 'testi-sample-2',
+    clientName: 'Gia đình chú Hùng',
+    location: 'Tuy Hòa, Đắk Lắk',
+    projectType: 'Biệt thự nhà vườn 1 tầng · 320 m²',
+    sourceLabel: 'Chủ nhà đã nhận bàn giao',
+    quote:
+      'KTS xuống tận khu đất đo nắng gió rồi mới lên phương án mái ngói và giàn nhà xe khung gỗ. Hồ sơ kỹ thuật chi tiết từng vị trí điện nước nên thợ địa phương đọc phát hiểu ngay, không phải đập sửa tốn kém.',
+    rating: 5,
+    avatarUrl: '',
+    photoUrl:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818071/ph47/projects/phoi-canh-15.jpg',
+    photoAlt: 'Biệt thự nhà vườn 1 tầng mái ngói khung gỗ PH47 DESIGN',
+    videoUrl: '',
+    projectSlug: 'biet-thu-nha-vuon-1-tang-mai-ngoi-khung-go',
+    contactType: '',
+    contactLabel: '',
+    contactValue: '',
+    showConsultCta: true,
+    enabled: true,
+  },
+  {
+    id: 'testi-sample-3',
+    clientName: 'Chị Thảo Vy',
+    location: 'Nam Trung Bộ',
+    projectType: 'Café Sân vườn Hồ Koi · 850 m²',
+    sourceLabel: 'Chủ đầu tư F&B',
+    quote:
+      'Tụi mình cần một không gian café mái ngói đá chẻ mát cả ban ngày lẫn lên đèn đẹp buổi tối để giữ khách ngồi lâu. PH47 làm rất kỹ kịch bản ánh sáng và cảnh quan hồ Koi, khai trương xong khách khen góc nào chụp hình cũng đẹp.',
+    rating: 5,
+    avatarUrl: '',
+    photoUrl:
+      'https://res.cloudinary.com/engdwmki/image/upload/f_auto,q_auto:good,w_1600,c_limit/v1796818132/ph47/projects/phoi-canh-29.jpg',
+    photoAlt: 'Quán Café sân vườn hồ cá Koi PH47 DESIGN',
+    videoUrl: '',
+    projectSlug: 'khu-cafe-san-vuon-ho-ca-koi-kien-truc-da',
+    contactType: '',
+    contactLabel: '',
+    contactValue: '',
+    showConsultCta: true,
+    enabled: true,
+  },
+]
+
+export const DEFAULT_TEAM_MEMBERS = [
+  {
+    id: 'team-principal',
+    name: 'KTS. Nguyễn Võ Đình Phương',
+    role: 'Founder & CEO · Kiến trúc sư Chủ trì',
+    experience: '8+ năm kinh nghiệm',
+    license: 'Chủ trì Kiến trúc & Quy hoạch mặt bằng',
+    education: 'Kiến trúc sư Quy hoạch & Nhà ở',
+    projectsCount: '120+ công trình nhà ở & nội thất',
+    quote:
+      'Mỗi bản vẽ phải sống tốt với nắng gió miền Trung và đúng bài toán ngân sách của gia chủ trước khi đẹp trên phối cảnh 3D.',
+    bio: 'Trực tiếp khảo sát hiện trạng khu đất, định hình tỷ lệ kiến trúc, giải pháp thông gió chiếu sáng tự nhiên và kiểm soát chặt chất lượng từ concept đến ngày bàn giao.',
+    avatar: '/images/team/founder-ceo.jpg',
+    avatarFocal: { posX: 50, posY: 22, zoom: 1 },
+    profileUrl: '',
+    enabled: true,
+  },
+  {
+    id: 'team-interior',
+    name: 'Bộ phận Thiết kế Nội thất & Vật liệu',
+    role: 'Chủ trì Nội thất & Xưởng CNC',
+    experience: 'Đồng bộ 3D – Thực tế',
+    license: 'Tông Xám · Nâu đà · Kem chuẩn xưởng',
+    education: 'Vật liệu hoàn thiện & Đồ gỗ CNC',
+    projectsCount: 'Gia công trực tiếp theo bản vẽ',
+    quote: '',
+    bio: 'Phụ trách phối cảnh 3D nội thất, trình bảng mẫu đá – gỗ – ánh sáng thực tế và triển khai hồ sơ sản xuất CNC chuẩn milimet.',
+    avatar: '/images/team/team-member-2.jpg',
+    avatarFocal: { posX: 50, posY: 20, zoom: 1 },
+    profileUrl: '',
+    enabled: true,
+  },
+  {
+    id: 'team-supervision',
+    name: 'Bộ phận Kết cấu & Giám sát Tác giả',
+    role: 'Kỹ sư Kết cấu · MEP · Dự toán',
+    experience: 'Kiểm soát dự toán chặt',
+    license: 'Bóc tách khối lượng & Giám sát công trường',
+    education: 'Kỹ thuật Kết cấu & Hệ thống MEP',
+    projectsCount: 'Đồng hành thi công toàn quốc',
+    quote: '',
+    bio: 'Triển khai trọn bộ hồ sơ kết cấu móng – khung – điện nước MEP thích ứng khí hậu miền Trung và đồng hành giải đáp trực tiếp cùng đội thợ tại công trường.',
+    avatar: '/images/team/team-member-3.jpg',
+    avatarFocal: { posX: 50, posY: 16, zoom: 1 },
+    profileUrl: '',
+    enabled: true,
+  },
+]
+
+export function normalizeTeamMembers(raw, managed = false) {
+  if (!managed) {
+    return DEFAULT_TEAM_MEMBERS.map((x) => ({
+      ...x,
+      avatarFocal: x.avatarFocal ? { ...x.avatarFocal } : null,
+    }))
+  }
+  const list = normalizeArrayField(raw)
+  return list.map((m, idx) => ({
+    id: String(m.id || `team-${idx + 1}`),
+    name: String(m.name || '').trim(),
+    role: String(m.role || '').trim(),
+    experience: String(m.experience || '').trim(),
+    license: String(m.license || '').trim(),
+    education: String(m.education || '').trim(),
+    projectsCount: String(m.projectsCount || '').trim(),
+    quote: String(m.quote || '').trim(),
+    bio: String(m.bio || '').trim(),
+    avatar: String(m.avatar || '').trim(),
+    avatarFocal: m.avatarFocal && typeof m.avatarFocal === 'object' ? m.avatarFocal : null,
+    profileUrl: String(m.profileUrl || '').trim(),
+    enabled: m.enabled !== false,
+  }))
+}
+
+export const PAGE_BANNER_KEYS = [
+  'projects',
+  'products',
+  'blog',
+  'about',
+  'contact',
+  'fengshui',
+  'compress',
+]
+
+export const DEFAULT_PAGE_BANNER_FOCAL = { posX: 50, posY: 45, zoom: 1, brightness: 0.76 }
+
+export function normalizePageBanners(raw = {}) {
+  const src = raw && typeof raw === 'object' ? raw : {}
+  const out = {}
+  for (const key of PAGE_BANNER_KEYS) {
+    const entry = src[key] && typeof src[key] === 'object' ? src[key] : {}
+    const image = String(entry.image || '').trim()
+    out[key] = {
+      image,
+      focal:
+        entry.focal && typeof entry.focal === 'object'
+          ? normalizeImageFocal(entry.focal, DEFAULT_PAGE_BANNER_FOCAL)
+          : null,
+    }
+  }
+  return out
+}
+
+export const DEFAULT_PARTNERS = [
+  {
+    id: 'partner-an-cuong',
+    name: 'An Cường',
+    category: 'Vật liệu gỗ & Nội thất',
+    note: 'Ván MDF lõi xanh chống ẩm, Laminate & Acrylic đạt chuẩn E1 châu Âu.',
+    logo: '/images/partners/an-cuong.svg',
+    logoFocal: null,
+    url: 'https://ancuong.com',
+    enabled: true,
+  },
+  {
+    id: 'partner-vicostone',
+    name: 'Vicostone',
+    category: 'Đá thạch anh nhân tạo',
+    note: 'Đá bề mặt bếp, bàn đảo & ốp vách chống thấm ố, độ bền vượt thời gian.',
+    logo: '/images/partners/vicostone.svg',
+    logoFocal: null,
+    url: 'https://vicostone.com',
+    enabled: true,
+  },
+  {
+    id: 'partner-xingfa',
+    name: 'Xingfa Quảng Đông',
+    category: 'Nhôm kính kiến trúc',
+    note: 'Hệ cửa nhôm kính cách âm, kín khít và chịu gió bão khí hậu miền Trung.',
+    logo: '/images/partners/xingfa.svg',
+    logoFocal: null,
+    url: '',
+    enabled: true,
+  },
+  {
+    id: 'partner-jotun',
+    name: 'Jotun',
+    category: 'Sơn ngoại thất & Nội thất',
+    note: 'Hệ sơn phủ bền màu, kháng kiềm muối biển và chống thấm chuyên dụng.',
+    logo: '/images/partners/jotun.svg',
+    logoFocal: null,
+    url: 'https://www.jotun.com/vn-vi',
+    enabled: true,
+  },
+  {
+    id: 'partner-hafele',
+    name: 'Häfele',
+    category: 'Phụ kiện nội thất Đức',
+    note: 'Bản lề giảm chấn, ray trượt âm & thiết bị nhà bếp đồng bộ chuẩn Đức.',
+    logo: '/images/partners/hafele.svg',
+    logoFocal: null,
+    url: 'https://www.hafele.com.vn',
+    enabled: true,
+  },
+  {
+    id: 'partner-toto',
+    name: 'TOTO',
+    category: 'Thiết bị vệ sinh',
+    note: 'Thiết bị phòng tắm men sứ chống bám bẩn chuẩn Nhật cho nhà ở & biệt thự.',
+    logo: '/images/partners/toto.svg',
+    logoFocal: null,
+    url: 'https://vn.toto.com',
+    enabled: true,
+  },
+  {
+    id: 'partner-panasonic',
+    name: 'Panasonic',
+    category: 'Thiết bị điện & Chiếu sáng',
+    note: 'Hệ công tắc, ổ cắm, aptomat & chiếu sáng kiến trúc ổn định, an toàn.',
+    logo: '/images/partners/panasonic.svg',
+    logoFocal: null,
+    url: 'https://www.panasonic.com/vn',
+    enabled: true,
+  },
+  {
+    id: 'partner-cnc-ph47',
+    name: 'Xưởng CNC PH47',
+    category: 'Gia công nội thất trực tiếp',
+    note: 'Xưởng sản xuất trực tiếp tủ bếp, tủ áo & hệ vách đo ni đóng giày chuẩn bản vẽ.',
+    logo: '/images/partners/xuong-cnc-ph47.svg',
+    logoFocal: null,
+    url: '',
+    enabled: true,
+  },
+]
+
+export function normalizePartners(raw, managed = false) {
+  if (!managed) {
+    return DEFAULT_PARTNERS.map((x) => ({ ...x }))
+  }
+  const list = normalizeArrayField(raw)
+  if (!list.length) return []
+  return list.map((item, idx) => ({
+    id: String(item.id || `partner-${idx + 1}`),
+    name: String(item.name || '').trim(),
+    category: String(item.category || '').trim(),
+    note: String(item.note || '').trim(),
+    logo: String(item.logo || '').trim(),
+    logoFocal: item.logoFocal && typeof item.logoFocal === 'object' ? item.logoFocal : null,
+    url: String(item.url || '').trim(),
+    enabled: item.enabled !== false,
+  }))
+}
+
+export const DEFAULT_PROJECT_DELIVERABLES = {
+  enabled: true,
+  eyebrow: 'HỒ SƠ BÀN GIAO TIÊU CHUẨN',
+  title: 'Bộ bản vẽ bạn nhận được khi triển khai mẫu này',
+  items: [
+    {
+      title: 'Mặt bằng & 3D Ngoại thất',
+      desc: 'Tối ưu công năng theo hướng nắng gió thực tế khu đất cùng phối cảnh mặt tiền sắc nét nhiều góc nhìn.',
+    },
+    {
+      title: '3D Nội thất & Bảng mẫu vật liệu',
+      desc: 'Đồng bộ không gian các phòng, ánh sáng và trình bảng mẫu đá – gỗ – sơn thực tế chuẩn xưởng CNC.',
+    },
+    {
+      title: 'Hồ sơ Kỹ thuật (Kết cấu – MEP)',
+      desc: 'Trọn bộ bản vẽ kiến trúc, kết cấu móng khung và hệ thống điện nước chi tiết để đội thợ thi công chính xác.',
+    },
+    {
+      title: 'Dự toán chi tiết & Giám sát tác giả',
+      desc: 'Bóc tách khối lượng vật tư sát ngân sách và KTS đồng hành giải đáp trực tiếp cùng thợ tới ngày hoàn thiện.',
+    },
+  ],
+}
+
+export function normalizeProjectDeliverablesItems(raw) {
+  const list = normalizeArrayField(raw)
+  return list
+    .map((item) => ({
+      title: String(item?.title || '').trim(),
+      desc: String(item?.desc || '').trim(),
+    }))
+    .filter((item) => item.title || item.desc)
+}
+
+export function normalizeProjectDeliverables(raw = {}, managed = false) {
+  if (!managed) {
+    return {
+      enabled: DEFAULT_PROJECT_DELIVERABLES.enabled,
+      eyebrow: DEFAULT_PROJECT_DELIVERABLES.eyebrow,
+      title: DEFAULT_PROJECT_DELIVERABLES.title,
+      items: DEFAULT_PROJECT_DELIVERABLES.items.map((x) => ({ ...x })),
+    }
+  }
+  const src = raw && typeof raw === 'object' ? raw : {}
+  return {
+    enabled: src.enabled !== false,
+    eyebrow: String(src.eyebrow || '').trim() || DEFAULT_PROJECT_DELIVERABLES.eyebrow,
+    title: String(src.title || '').trim() || DEFAULT_PROJECT_DELIVERABLES.title,
+    items: normalizeProjectDeliverablesItems(src.items),
+  }
+}
+
+export function resolveProjectDeliverables(project = {}, settings = {}) {
+  const globalCfg = normalizeProjectDeliverables(
+    settings?.projectDeliverables,
+    Boolean(settings?.projectDeliverablesManaged),
+  )
+  const modeRaw = String(project?.deliverablesMode || 'global').trim().toLowerCase()
+  if (modeRaw === 'hidden') {
+    return { visible: false, eyebrow: '', title: '', items: [] }
+  }
+  if (modeRaw === 'custom') {
+    const customItems = normalizeProjectDeliverablesItems(project?.deliverablesItems)
+    const items = customItems.length ? customItems : globalCfg.items
+    return {
+      visible: items.length > 0,
+      eyebrow: String(project?.deliverablesEyebrow || '').trim() || globalCfg.eyebrow,
+      title: String(project?.deliverablesTitle || '').trim() || globalCfg.title,
+      items,
+    }
+  }
+  return {
+    visible: globalCfg.enabled && globalCfg.items.length > 0,
+    eyebrow: globalCfg.eyebrow,
+    title: globalCfg.title,
+    items: globalCfg.items,
+  }
+}
+
+export function normalizeTestimonials(raw, managed = false) {
+  const list = normalizeArrayField(raw)
+  if (!list.length) {
+    return managed ? [] : DEFAULT_TESTIMONIALS.map((x) => ({ ...x }))
+  }
+  return list.map((item, idx) => ({
+    id: String(item.id || `testi-${idx + 1}`),
+    clientName: String(item.clientName || '').trim(),
+    location: String(item.location || '').trim(),
+    projectType: String(item.projectType || '').trim(),
+    sourceLabel: String(item.sourceLabel || '').trim(),
+    quote: String(item.quote || '').trim(),
+    rating: Math.max(1, Math.min(5, Number(item.rating) || 5)),
+    avatarUrl: String(item.avatarUrl || '').trim(),
+    avatarFocal: item.avatarFocal && typeof item.avatarFocal === 'object' ? item.avatarFocal : null,
+    photoUrl: String(item.photoUrl || '').trim(),
+    photoAlt: String(item.photoAlt || '').trim(),
+    photoFocal: item.photoFocal && typeof item.photoFocal === 'object' ? item.photoFocal : null,
+    videoUrl: String(item.videoUrl || '').trim(),
+    projectSlug: String(item.projectSlug || '').trim(),
+    contactType: String(item.contactType || '').trim(),
+    contactLabel: String(item.contactLabel || '').trim(),
+    contactValue: String(item.contactValue || '').trim(),
+    showConsultCta: item.showConsultCta !== false,
+    enabled: item.enabled !== false,
+  }))
+}
+
 const LEGACY_PLACEHOLDER_ADDRESS = 'Studio PH_47 DESIGN — Tư vấn & Thi công Kiến trúc Toàn quốc'
 const LEGACY_PLACEHOLDER_AREA = 'TP.HCM, Phú Yên, Đà Nẵng, Hà Nội & các tỉnh thành toàn quốc'
+const LEGACY_DEFAULT_HERO_IMAGE = '/images/project-modern-kitchen-living.webp'
+const LEGACY_DEFAULT_WORKING_HOURS = [
+  'Thứ 2 đến Thứ 7: 08:00 đến 18:00',
+  'Thứ 2 – Thứ 7, 08:00 – 18:00',
+  'Thứ 2 - Thứ 7: 08:00 - 18:00',
+]
 
 export function mergeSiteSettings(remoteVal) {
   if (!remoteVal || typeof remoteVal !== 'object') {
@@ -427,11 +831,24 @@ export function mergeSiteSettings(remoteVal) {
     }
   }
   const merged = { ...DEFAULT_SITE_SETTINGS, ...remoteVal }
+  if (!String(merged.heroImage || '').trim() || String(merged.heroImage).trim() === LEGACY_DEFAULT_HERO_IMAGE) {
+    merged.heroImage = DEFAULT_SITE_SETTINGS.heroImage
+    if (!String(remoteVal.heroImageAlt || '').trim() || String(remoteVal.heroImageAlt).includes('phòng khách bếp')) {
+      merged.heroImageAlt = DEFAULT_SITE_SETTINGS.heroImageAlt
+    }
+  }
+  merged.heroImageFocal = normalizeImageFocal(remoteVal.heroImageFocal, DEFAULT_HERO_IMAGE_FOCAL)
   if (!String(merged.address || '').trim() || String(merged.address).trim() === LEGACY_PLACEHOLDER_ADDRESS) {
     merged.address = DEFAULT_SITE_SETTINGS.address
   }
   if (!String(merged.serviceArea || '').trim() || String(merged.serviceArea).trim() === LEGACY_PLACEHOLDER_AREA) {
     merged.serviceArea = DEFAULT_SITE_SETTINGS.serviceArea
+  }
+  if (
+    !String(merged.workingHours || '').trim() ||
+    LEGACY_DEFAULT_WORKING_HOURS.includes(String(merged.workingHours).trim())
+  ) {
+    merged.workingHours = DEFAULT_SITE_SETTINGS.workingHours
   }
   if (remoteVal.socialLinksManaged) {
     merged.socialLinks = normalizeSocialLinks(remoteVal.socialLinks)
@@ -442,6 +859,21 @@ export function mergeSiteSettings(remoteVal) {
   merged.blogAuthors = normalizeBlogAuthors(remoteVal.blogAuthors, Boolean(remoteVal.blogAuthorsManaged))
   merged.blogAuthorsManaged = Boolean(remoteVal.blogAuthorsManaged)
   merged.blogSidebarConfig = normalizeBlogSidebarConfig(remoteVal.blogSidebarConfig)
+  merged.testimonialsManaged = Boolean(remoteVal.testimonialsManaged)
+  merged.testimonials = normalizeTestimonials(remoteVal.testimonials, merged.testimonialsManaged)
+  merged.showTestimonialProofStrip = remoteVal.showTestimonialProofStrip !== false
+  merged.fieldVideos = normalizeArrayField(remoteVal.fieldVideos)
+  merged.teamMembersManaged = Boolean(remoteVal.teamMembersManaged)
+  merged.teamMembers = normalizeTeamMembers(remoteVal.teamMembers, merged.teamMembersManaged)
+  merged.partnersManaged = Boolean(remoteVal.partnersManaged)
+  merged.partners = normalizePartners(remoteVal.partners, merged.partnersManaged)
+  merged.studioGallery = normalizeArrayField(remoteVal.studioGallery)
+  merged.pageBanners = normalizePageBanners(remoteVal.pageBanners)
+  merged.projectDeliverablesManaged = Boolean(remoteVal.projectDeliverablesManaged)
+  merged.projectDeliverables = normalizeProjectDeliverables(
+    remoteVal.projectDeliverables,
+    merged.projectDeliverablesManaged,
+  )
   return merged
 }
 
@@ -566,11 +998,29 @@ export const DEFAULT_SITE_SETTINGS = {
   email: 'contact@ph47design.vn',
   address: '163 Nguyễn Huệ, Tuy Hòa, tỉnh Đắk Lắk (khu vực TP. Tuy Hòa, tỉnh Phú Yên cũ)',
   serviceArea: 'Tuy Hòa, Phú Yên, Đắk Lắk và các tỉnh thành toàn quốc',
-  workingHours: 'Thứ 2 đến Thứ 7: 08:00 đến 18:00',
+  workingHours: '24/24 (Tất cả các ngày trong tuần)',
   mapLink:
     'https://www.google.com/maps/place/PH47+DESIGN/data=!4m2!3m1!1s0x0:0xb2be10f90f90c4e1?sa=X&ved=1t:2428&hl=vi&ictx=111',
   mapEmbedUrl: '',
+  googleReviewsUrl: '',
   showFooterMap: true,
+  legalEntityName: '',
+  taxId: '',
+  legalRepresentative: '',
+  practiceLicense: '',
+  metaPixelId: '',
+  testimonialsManaged: false,
+  showTestimonialProofStrip: true,
+  testimonials: DEFAULT_TESTIMONIALS,
+  fieldVideos: [],
+  teamMembersManaged: false,
+  teamMembers: DEFAULT_TEAM_MEMBERS,
+  partnersManaged: false,
+  partners: DEFAULT_PARTNERS,
+  studioGallery: [],
+  pageBanners: normalizePageBanners(),
+  projectDeliverablesManaged: false,
+  projectDeliverables: normalizeProjectDeliverables(),
   facebookUrl: '',
   instagramUrl: '',
   youtubeUrl: '',
@@ -589,8 +1039,9 @@ export const DEFAULT_SITE_SETTINGS = {
   heroTitle: 'Tư vấn thiết kế kiến trúc, nội thất nhà ở tại Tuy Hòa, Phú Yên, Đắk Lắk và toàn quốc.',
   heroSubtitle:
     'PH47 DESIGN tư vấn thiết kế kiến trúc, nội thất nhà ở và thi công trọn gói chuẩn tỷ lệ, tối ưu thông gió chiếu sáng tự nhiên và kiểm soát chặt dự toán.',
-  heroImage: '/images/project-modern-kitchen-living.webp',
-  heroImageAlt: 'Không gian phòng khách bếp hiện đại tông xám kem do PH47 DESIGN thiết kế',
+  heroImage: '/images/mau-nha-dep-villa-bien-hoa-01.webp',
+  heroImageAlt: 'Phối cảnh biệt thự 2 tầng hiện đại mái Nhật tông trắng xám kết hợp ban công xanh do PH47 DESIGN thiết kế',
+  heroImageFocal: { ...DEFAULT_HERO_IMAGE_FOCAL },
   defaultShareImage: '/images/og-default.webp',
   defaultShareImageAlt: 'PH47 DESIGN | Tư vấn thiết kế kiến trúc, nội thất và nhà ở',
   logoUrl: '/images/ph47-logo.svg',
@@ -611,7 +1062,7 @@ export const DEFAULT_SITE_SETTINGS = {
     { value: '120+', label: 'Công trình thiết kế & thi công' },
     { value: '08+', label: 'Năm kinh nghiệm kiến trúc' },
     { value: '100%', label: 'Bản vẽ 3D khớp thực tế thi công' },
-    { value: '24/7', label: 'Đồng hành giám sát tác giả' },
+    { value: '24/24', label: 'Hỗ trợ tư vấn & đồng hành tác giả' },
   ],
 }
 

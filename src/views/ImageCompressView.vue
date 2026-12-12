@@ -1,25 +1,27 @@
 <template>
   <div class="ic-page">
     <!-- Compact Dark Architectural Contrast Banner -->
-    <section class="page-banner ic-banner">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
-          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
-          <span class="sep">›</span>
-          <span>{{ t('navCompress') }}</span>
-        </nav>
+    <PageBanner
+      :image="bannerMedia.image"
+      :image-focal="bannerMedia.focal"
+      extra-class="ic-banner"
+    >
+      <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
+        <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+        <span class="sep">›</span>
+        <span>{{ t('navCompress') }}</span>
+      </nav>
 
-        <span class="eyebrow" v-reveal="{ delay: 60, y: 12 }">
-          {{ pageMeta.eyebrow }}
-        </span>
-        <h1 v-reveal="{ delay: 110, y: 16 }">
-          {{ pageMeta.title }}
-        </h1>
-        <p v-reveal="{ delay: 160, y: 14 }">
-          {{ pageMeta.subtitle }}
-        </p>
-      </div>
-    </section>
+      <span class="eyebrow" v-reveal="{ delay: 60, y: 12 }">
+        {{ pageMeta.eyebrow }}
+      </span>
+      <h1 v-reveal="{ delay: 110, y: 16 }">
+        {{ pageMeta.title }}
+      </h1>
+      <p v-reveal="{ delay: 160, y: 14 }">
+        {{ pageMeta.subtitle }}
+      </p>
+    </PageBanner>
 
     <!-- Main Interactive Workspace (100% Neutral Public Mode) -->
     <section class="section ic-workspace-section">
@@ -60,6 +62,7 @@
 import { computed, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ChevronDown } from 'lucide-vue-next'
+import PageBanner from '../components/PageBanner.vue'
 import ImageForgeWorkspace from '../components/ImageForgeWorkspace.vue'
 import { useSiteStore } from '../services/cmsService.js'
 import { useI18n } from '../composables/useI18n.js'
@@ -71,6 +74,11 @@ const store = useSiteStore()
 const { lang, t, lp } = useI18n()
 
 const pageMeta = computed(() => getImageCompressMeta(lang.value))
+
+const bannerMedia = computed(() => {
+  const custom = store.settings.pageBanners?.compress
+  return custom?.image ? { image: custom.image, focal: custom.focal || null } : { image: '', focal: null }
+})
 
 watchEffect(() => {
   const m = pageMeta.value

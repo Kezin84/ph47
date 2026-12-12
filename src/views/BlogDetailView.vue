@@ -1,37 +1,43 @@
 <template>
   <div v-if="post" class="blog-detail-page">
     <article class="blog-article">
-      <header class="blog-header">
-        <div class="container" :class="hasSidebar ? 'blog-wide' : 'blog-narrow'">
-          <nav class="breadcrumb breadcrumb--detail" aria-label="Breadcrumb">
-            <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+      <PageBanner
+        as="header"
+        :image="bannerMedia.image"
+        :image-focal="bannerMedia.focal"
+        :ambient="true"
+        :detail="true"
+        extra-class="blog-header"
+        :container-class="hasSidebar ? 'blog-wide' : 'blog-narrow'"
+      >
+        <nav class="breadcrumb breadcrumb--detail" aria-label="Breadcrumb">
+          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+          <span class="sep">›</span>
+          <RouterLink :to="lp('/blog')">{{ t('navBlog') }}</RouterLink>
+          <template v-if="post.Category_Slug">
             <span class="sep">›</span>
-            <RouterLink :to="lp('/blog')">{{ t('navBlog') }}</RouterLink>
-            <template v-if="post.Category_Slug">
-              <span class="sep">›</span>
-              <RouterLink :to="lp(`/blog/danh-muc/${post.Category_Slug}`)">{{ post.Category_Name }}</RouterLink>
-            </template>
-            <span class="sep breadcrumb__current-sep">›</span>
-            <span class="breadcrumb__current">{{ locTitle }}</span>
-          </nav>
+            <RouterLink :to="lp(`/blog/danh-muc/${post.Category_Slug}`)">{{ post.Category_Name }}</RouterLink>
+          </template>
+          <span class="sep breadcrumb__current-sep">›</span>
+          <span class="breadcrumb__current">{{ locTitle }}</span>
+        </nav>
 
-          <RouterLink
-            v-if="post.Category_Slug"
-            :to="lp(`/blog/danh-muc/${post.Category_Slug}`)"
-            class="cat-pill"
-          >
-            {{ post.Category_Name }}
-          </RouterLink>
+        <RouterLink
+          v-if="post.Category_Slug"
+          :to="lp(`/blog/danh-muc/${post.Category_Slug}`)"
+          class="cat-pill"
+        >
+          {{ post.Category_Name }}
+        </RouterLink>
 
-          <h1 class="article-h1">{{ locTitle }}</h1>
+        <h1 class="article-h1">{{ locTitle }}</h1>
 
-          <div class="article-meta">
-            <span><User :size="14" /> {{ resolvedAuthor.name }}</span>
-            <span><Calendar :size="14" /> {{ t('updatedAt') }}: {{ formatDateVi(post.Updated_at || post.Published_at) }}</span>
-            <span><Clock :size="14" /> ~{{ readingMinutes }} {{ t('readMin') }}</span>
-          </div>
+        <div class="article-meta">
+          <span><User :size="14" /> {{ resolvedAuthor.name }}</span>
+          <span><Calendar :size="14" /> {{ t('updatedAt') }}: {{ formatDateVi(post.Updated_at || post.Published_at) }}</span>
+          <span><Clock :size="14" /> ~{{ readingMinutes }} {{ t('readMin') }}</span>
         </div>
-      </header>
+      </PageBanner>
 
       <div class="container blog-body-wrap" :class="hasSidebar ? 'blog-wide' : 'blog-narrow'">
         <div class="blog-detail-grid" :class="{ 'has-sidebar': hasSidebar }">
@@ -447,6 +453,7 @@
 import { ref, computed, watch, watchEffect, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { User, Calendar, Clock, ListTree, ChevronDown, ExternalLink, ArrowRight } from 'lucide-vue-next'
+import PageBanner from '../components/PageBanner.vue'
 import { useSiteStore, openConsultation, ensureBlogPostFull } from '../services/cmsService.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
 import { applyPageHead, getEffectiveOrigin } from '../composables/useHead.js'
@@ -479,6 +486,18 @@ const articleColRef = ref(null)
 const post = computed(
   () => store.blogPosts.find((p) => p.Slug === String(route.params.slug || '')) || null,
 )
+
+const bannerMedia = computed(() => {
+  const p = post.value
+  if (p?.Featured_Image) {
+    return { image: p.Featured_Image, focal: p.Featured_Focal || null }
+  }
+  const custom = store.settings.pageBanners?.blog
+  if (custom?.image) {
+    return { image: custom.image, focal: custom.focal || null }
+  }
+  return { image: store.settings.heroImage || '', focal: store.settings.heroImageFocal || null }
+})
 
 const locTitle = computed(() => field(post.value, 'Title'))
 const locExcerpt = computed(() => field(post.value, 'Excerpt'))
@@ -738,11 +757,13 @@ watchEffect(() => {
 </script>
 
 <style scoped>
-.blog-narrow {
+.blog-narrow,
+:deep(.blog-narrow) {
   max-width: 860px;
 }
 
-.blog-wide {
+.blog-wide,
+:deep(.blog-wide) {
   max-width: 1180px;
 }
 
@@ -1232,29 +1253,34 @@ watchEffect(() => {
   color: var(--taupe);
 }
 
-.blog-header {
-  padding: calc(var(--header-h) + 46px) 0 34px;
-  background: linear-gradient(180deg, var(--bg-cream-alt) 0%, var(--bg-cream) 100%);
-  border-bottom: 1px solid var(--border);
-}
-
 .cat-pill {
   display: inline-block;
   padding: 5px 13px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: var(--band-dark);
-  color: var(--ink-on-dark);
+  background: rgba(212, 176, 130, 0.16);
+  color: var(--bronze-bright);
+  border: 1px solid rgba(212, 176, 130, 0.44);
+  backdrop-filter: blur(6px);
   border-radius: 6px;
   margin-bottom: 14px;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.cat-pill:hover {
+  background: rgba(212, 176, 130, 0.28);
+  border-color: var(--bronze-bright);
+  color: #fff;
 }
 
 .article-h1 {
-  font-size: clamp(2rem, 4vw, 3.1rem);
-  line-height: 1.15;
+  font-size: clamp(2rem, 3.8vw, 3rem);
+  line-height: 1.16;
   margin-bottom: 18px;
+  color: var(--ink-on-dark);
+  max-width: 860px;
 }
 
 .article-meta {
@@ -1262,13 +1288,17 @@ watchEffect(() => {
   flex-wrap: wrap;
   gap: 18px;
   font-size: 0.85rem;
-  color: var(--ink-muted);
+  color: var(--ink-on-dark-muted);
 }
 
 .article-meta span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.article-meta svg {
+  color: var(--bronze-bright);
 }
 
 .blog-body-wrap {
@@ -1555,7 +1585,8 @@ watchEffect(() => {
 }
 
 @media (max-width: 1080px) {
-  .blog-wide {
+  .blog-wide,
+  :deep(.blog-wide) {
     max-width: 860px;
   }
   .blog-detail-grid.has-sidebar {
@@ -1571,8 +1602,9 @@ watchEffect(() => {
 }
 
 @media (max-width: 720px) {
-  .blog-header {
-    padding: calc(var(--header-h) + 12px) 0 18px;
+  .blog-header,
+  :deep(.blog-header.has-banner-bg) {
+    padding: calc(var(--header-h) + 14px) 0 20px;
   }
   .cat-pill {
     padding: 3px 9px;

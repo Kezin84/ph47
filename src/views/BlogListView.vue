@@ -1,23 +1,21 @@
 <template>
   <div>
-    <section class="page-banner">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
-          <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+    <PageBanner :image="bannerMedia.image" :image-focal="bannerMedia.focal">
+      <nav class="breadcrumb" aria-label="Breadcrumb" v-reveal="{ delay: 20, y: 10 }">
+        <RouterLink :to="lp('/')">{{ t('navHome') }}</RouterLink>
+        <span class="sep">›</span>
+        <RouterLink v-if="activeCategory" :to="lp('/blog')">{{ t('navBlog') }}</RouterLink>
+        <span v-else>{{ t('navBlog') }}</span>
+        <template v-if="activeCategory">
           <span class="sep">›</span>
-          <RouterLink v-if="activeCategory" :to="lp('/blog')">{{ t('navBlog') }}</RouterLink>
-          <span v-else>{{ t('navBlog') }}</span>
-          <template v-if="activeCategory">
-            <span class="sep">›</span>
-            <span>{{ activeCategory.Name }}</span>
-          </template>
-        </nav>
+          <span>{{ activeCategory.Name }}</span>
+        </template>
+      </nav>
 
-        <span class="eyebrow" data-cms-field="blogPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
-        <h1 data-cms-field="blogPage.title" v-reveal="{ delay: 130, y: 16 }">{{ activeCategory ? activeCategory.Name : pg.title }}</h1>
-        <p data-cms-field="blogPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ activeCategory ? activeCategory.Description : pg.subtitle }}</p>
-      </div>
-    </section>
+      <span class="eyebrow" data-cms-field="blogPage.eyebrow" v-reveal="{ delay: 70, y: 12 }">{{ pg.eyebrow }}</span>
+      <h1 data-cms-field="blogPage.title" v-reveal="{ delay: 130, y: 16 }">{{ activeCategory ? activeCategory.Name : pg.title }}</h1>
+      <p data-cms-field="blogPage.subtitle" v-reveal="{ delay: 190, y: 14 }">{{ activeCategory ? activeCategory.Description : pg.subtitle }}</p>
+    </PageBanner>
 
     <section class="section">
       <div class="container">
@@ -43,7 +41,13 @@
               rel="noopener noreferrer"
               class="arch-card__media"
             >
-              <img :src="toCardThumbUrl(post.Featured_Image, 720)" :alt="post.Featured_Alt || field(post, 'Title')" loading="lazy" decoding="async" />
+              <img
+                :src="toCardThumbUrl(post.Featured_Image, 720)"
+                :alt="post.Featured_Alt || field(post, 'Title')"
+                :style="buildImageFrameStyle(post.Featured_Focal)"
+                loading="lazy"
+                decoding="async"
+              />
               <span class="arch-card__badge">
                 {{ post.Pinned ? '★ ' : '' }}{{ post.Category_Name }}
               </span>
@@ -103,6 +107,7 @@ import { ref, computed, watchEffect } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import CategoryFilterBar from '../components/CategoryFilterBar.vue'
+import PageBanner from '../components/PageBanner.vue'
 import LazyLoadMore from '../components/LazyLoadMore.vue'
 import { useLazyList } from '../composables/useLazyList.js'
 import { useSiteStore } from '../services/cmsService.js'
@@ -116,6 +121,7 @@ import {
 } from '../../shared/blogSeo.js'
 import { resolvePostAuthor } from '../../shared/siteDefaults.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
+import { buildImageFrameStyle } from '../../shared/imageFraming.js'
 
 const route = useRoute()
 const store = useSiteStore()
@@ -164,6 +170,24 @@ const {
   totalCount,
   loadMore,
 } = useLazyList(filteredPosts, { initial: 12, step: 12, resetDeps: [categorySlug, query] })
+
+const bannerMedia = computed(() => {
+  const custom = store.settings.pageBanners?.blog
+  if (activeCategory.value) {
+    const firstInCat = filteredPosts.value.find((p) => String(p.Featured_Image || '').trim())
+    if (firstInCat) {
+      return { image: firstInCat.Featured_Image, focal: firstInCat.Featured_Focal || null }
+    }
+  }
+  if (custom?.image) {
+    return { image: custom.image, focal: custom.focal || null }
+  }
+  const firstAny = publishedPosts.value.find((p) => String(p.Featured_Image || '').trim())
+  if (firstAny) {
+    return { image: firstAny.Featured_Image, focal: firstAny.Featured_Focal || null }
+  }
+  return { image: store.settings.heroImage || '', focal: store.settings.heroImageFocal || null }
+})
 
 watchEffect(() => {
   const origin = getEffectiveOrigin(store.settings)

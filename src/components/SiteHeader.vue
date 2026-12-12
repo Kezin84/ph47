@@ -52,7 +52,7 @@
           type="button"
           class="btn btn--sm header-cta-btn"
           :class="isHeroTransparent ? 'btn--bronze' : 'btn--primary'"
-          @click="openConsultation(t('ctaConsult'))"
+          @click="onHeaderConsultClick"
         >
           {{ t('ctaConsult') }}
         </button>
@@ -67,6 +67,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import { Globe, ChevronDown } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import { openConsultation } from '../services/cmsService.js'
+import { trackEvent } from '../utils/tracking.js'
 import { useI18n } from '../composables/useI18n.js'
 import { useSiteTheme } from '../composables/useTheme.js'
 
@@ -87,6 +88,11 @@ const logoHeight = computed(() => (isCompact.value ? 34 : 42))
 function selectLang(code) {
   langOpen.value = false
   switchLang(code)
+}
+
+function onHeaderConsultClick() {
+  trackEvent('open_consult_modal', { source: 'header_cta' })
+  openConsultation(t('ctaConsult'))
 }
 
 function onScroll() {

@@ -39,6 +39,7 @@
                 <img
                   :src="item.thumb"
                   :alt="item.alt"
+                  :style="buildImageFrameStyle(item.focal)"
                   loading="lazy"
                   decoding="async"
                 />
@@ -47,7 +48,7 @@
                 </span>
               </div>
               <div class="reel-card__body">
-                <h3>{{ item.title }}</h3>
+                <div class="reel-card__title">{{ item.title }}</div>
                 <div class="reel-card__meta">
                   <strong v-if="item.kind === 'product'" class="reel-card__price">{{ item.meta }}</strong>
                   <span v-else>{{ item.meta }}</span>
@@ -71,6 +72,7 @@
                 <img
                   :src="item.thumb"
                   alt=""
+                  :style="buildImageFrameStyle(item.focal)"
                   loading="lazy"
                   decoding="async"
                 />
@@ -79,7 +81,7 @@
                 </span>
               </div>
               <div class="reel-card__body">
-                <h3>{{ item.title }}</h3>
+                <div class="reel-card__title">{{ item.title }}</div>
                 <div class="reel-card__meta">
                   <strong v-if="item.kind === 'product'" class="reel-card__price">{{ item.meta }}</strong>
                   <span v-else>{{ item.meta }}</span>
@@ -101,6 +103,7 @@ import { ArrowUpRight } from 'lucide-vue-next'
 import { useI18n } from '../composables/useI18n.js'
 import { formatPriceVnd } from '../../shared/blogSeo.js'
 import { toCardThumbUrl } from '../../shared/perfHelpers.js'
+import { buildImageFrameStyle } from '../../shared/imageFraming.js'
 
 const props = defineProps({
   projects: { type: Array, default: () => [] },
@@ -125,6 +128,7 @@ const projectCards = computed(() =>
       to: `/du-an/${prj.slug}`,
       thumb: toCardThumbUrl(prj.coverImage, 540),
       alt: prj.coverAlt || field(prj, 'title'),
+      focal: prj.coverFocal || null,
       badge: prj.categoryName || props.projectsBadge,
       title: field(prj, 'title'),
       meta: [prj.location, prj.area, prj.style].filter(Boolean).slice(0, 2).join(' · ') || prj.scale || props.projectsBadge,
@@ -141,6 +145,7 @@ const productCards = computed(() =>
       to: `/san-pham/${prd.slug}`,
       thumb: toCardThumbUrl(prd.coverImage, 500),
       alt: prd.coverAlt || field(prd, 'name'),
+      focal: prd.coverFocal || null,
       badge: prd.categoryName || props.productsBadge,
       title: field(prd, 'name'),
       meta: formatPriceVnd(prd.price, prd.priceText, lang.value),
@@ -177,8 +182,8 @@ const trackDuration = computed(() => Math.max(36, loopItems.value.length * 4.4))
 .showcase-reel-sec {
   position: relative;
   z-index: 1;
-  padding: 32px 0 34px;
-  background: var(--sec-greige-bg);
+  padding: 34px 0 36px;
+  background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
   border-bottom: 1px solid var(--border);
   overflow: hidden;
 }
@@ -325,7 +330,7 @@ const trackDuration = computed(() => Math.max(36, loopItems.value.length * 4.4))
   gap: 6px;
 }
 
-.reel-card__body h3 {
+.reel-card__title {
   font-family: var(--font-display);
   font-size: 1.04rem;
   font-weight: 500;
@@ -337,7 +342,7 @@ const trackDuration = computed(() => Math.max(36, loopItems.value.length * 4.4))
   transition: color 0.22s ease;
 }
 
-.reel-card:hover .reel-card__body h3 {
+.reel-card:hover .reel-card__title {
   color: var(--taupe);
 }
 
@@ -410,7 +415,7 @@ const trackDuration = computed(() => Math.max(36, loopItems.value.length * 4.4))
   .reel-card__body {
     padding: 10px 12px 11px;
   }
-  .reel-card__body h3 {
+  .reel-card__title {
     font-size: 0.95rem;
   }
 }

@@ -1046,6 +1046,17 @@ function resolveRouteSeo(pathname, data, origin) {
         ? settings.seoDescription
         : pg.home.heroSubtitle
 
+  const homeFaqs =
+    isHome && pg.home.visible?.faq !== false && Array.isArray(pg.home.faqs)
+      ? pg.home.faqs.filter((f) => f && String(f.q || '').trim() && String(f.a || '').trim())
+      : []
+
+  const homeFaqSsrHtml = homeFaqs.length
+    ? `<h2>${escapeHtml(pg.home.faqTitle || 'Câu hỏi thường gặp')}</h2><dl>${homeFaqs
+        .map((f) => `<dt><strong>${escapeHtml(f.q)}</strong></dt><dd>${escapeHtml(f.a)}</dd>`)
+        .join('')}</dl>`
+    : ''
+
   const targetBase = isAbout ? '/gioi-thieu' : isContact ? '/lien-he' : '/'
   const ssrHtml = isHome
     ? `<div class="seo-ssr-shell is-home">
@@ -1079,6 +1090,7 @@ function resolveRouteSeo(pathname, data, origin) {
             `<li><a href="${escapeHtml(lp(`/blog/${p.Slug}`))}">${escapeHtml(pickLocalized(p, 'Title', lang))}</a></li>`,
         )
         .join('')}</ul>
+      ${homeFaqSsrHtml}
     </div>
   </div>`
     : `<div class="seo-ssr-shell">
@@ -1096,7 +1108,7 @@ function resolveRouteSeo(pathname, data, origin) {
     robots: 'index, follow',
     ogType: 'website',
     image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, origin),
-    jsonLd: buildHomeJsonLd(settings, origin, lang),
+    jsonLd: buildHomeJsonLd(settings, origin, lang, { faqs: homeFaqs }),
     ssrHtml,
   }
 }

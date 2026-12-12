@@ -31,7 +31,7 @@ function buildPublicRoutes(prefix = '', suffix = '') {
     // Projects Silo
     { path: p('/du-an'), name: n('projects'), component: ProjectsView, meta: { hasDarkHero: true } },
     { path: p('/du-an/danh-muc/:categorySlug'), name: n('projects-category'), component: ProjectsView, meta: { hasDarkHero: true } },
-    { path: p('/du-an/:slug'), name: n('project-detail'), component: ProjectDetailView },
+    { path: p('/du-an/:slug'), name: n('project-detail'), component: ProjectDetailView, meta: { hasDarkHero: true } },
 
     // Products Silo
     { path: p('/san-pham'), name: n('products'), component: ProductsView, meta: { hasDarkHero: true } },
@@ -41,7 +41,7 @@ function buildPublicRoutes(prefix = '', suffix = '') {
     // Blog Silo (Exact 3 routes per seo-geo-master)
     { path: p('/blog'), name: n('blog'), component: BlogListView, meta: { hasDarkHero: true } },
     { path: p('/blog/danh-muc/:categorySlug'), name: n('blog-category'), component: BlogListView, meta: { hasDarkHero: true } },
-    { path: p('/blog/:slug'), name: n('blog-detail'), component: BlogDetailView },
+    { path: p('/blog/:slug'), name: n('blog-detail'), component: BlogDetailView, meta: { hasDarkHero: true } },
 
     // Entity / Feng Shui Silo (Hub + 3 SEO Purpose Spokes) / Contact pages
     { path: p('/gioi-thieu'), name: n('about'), component: AboutView, meta: { hasDarkHero: true } },
@@ -103,17 +103,22 @@ const router = createRouter({
   ],
 })
 
-// Single centralized GA4 SPA page_view tracking (skips /admin & /login)
+import { trackMetaPageView } from '../utils/tracking.js'
+
+// Single centralized GA4 + Meta Pixel SPA page_view tracking (skips /admin & /login)
 router.afterEach((to) => {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  if (typeof window === 'undefined') return
   const p = String(to.path || '')
   if (p === '/admin' || p.startsWith('/admin/') || p === '/login' || to.meta?.hideChrome) return
   window.requestAnimationFrame(() => {
-    window.gtag('event', 'page_view', {
-      page_title: document.title || 'PH47 DESIGN',
-      page_location: window.location.href,
-      page_path: to.fullPath || p,
-    })
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'page_view', {
+        page_title: document.title || 'PH47 DESIGN',
+        page_location: window.location.href,
+        page_path: to.fullPath || p,
+      })
+    }
+    trackMetaPageView()
   })
 })
 

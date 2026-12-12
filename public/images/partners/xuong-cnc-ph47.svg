@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 72" fill="none">
+  <g transform="translate(12 7) scale(0.9)">
+    <rect width="64" height="64" rx="12" fill="#182538"/>
+    <g stroke-linecap="square" stroke-linejoin="miter" stroke-width="2.6">
+      <path d="M12 50H52" stroke="#F4F0E8"/>
+      <path d="M16 50V29L20 26V20L32 11L44 20V25H48V50" stroke="#F4F0E8"/>
+      <path d="M32 11V33H48" stroke="#F4F0E8"/>
+      <path d="M20 40L29 27V50" stroke="#F4F0E8"/>
+      <path d="M16 40H32" stroke="#F4F0E8"/>
+      <path d="M36 50L44 33" stroke="#F4F0E8"/>
+      <path d="M40 42H48" stroke="#F4F0E8"/>
+      <path d="M23 32V22L30 17" stroke="#D4B082"/>
+      <path d="M34 17L41 22V25" stroke="#D4B082"/>
+      <path d="M35 29H44" stroke="#D4B082"/>
+      <path d="M32 37H39L33 48" stroke="#D4B082"/>
+      <path d="M44 38V48" stroke="#D4B082"/>
+      <path d="M19 45H26V48" stroke="#D4B082"/>
+    </g>
+  </g>
+  <text x="82" y="36" fill="#182538" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18.5" font-weight="800" letter-spacing="1.2">XƯỞNG CNC PH47</text>
+  <text x="83" y="52" fill="#9A7248" font-family="'Segoe UI', Arial, sans-serif" font-size="8.6" font-weight="700" letter-spacing="2.4">BESPOKE INTERIOR MILLWORK</text>
+</svg>
