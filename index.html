@@ -53,26 +53,80 @@
         min-height: 100vh;
         background: #f4f0e8;
         color: #1b2027;
-        padding: 96px 24px 72px;
-        max-width: 1180px;
-        margin: 0 auto;
         line-height: 1.7;
       }
       .seo-ssr-shell.is-home {
-        max-width: none;
-        padding: 0;
         background: #0d1622;
         color: #f4f0e8;
       }
+      .seo-ssr-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(13, 22, 34, 0.94);
+        border-bottom: 1px solid rgba(212, 176, 130, 0.22);
+      }
+      .seo-ssr-header-inner {
+        max-width: 1204px;
+        margin: 0 auto;
+        padding: 16px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .seo-ssr-logo {
+        height: 30px;
+        width: auto;
+        display: block;
+      }
+      .seo-ssr-nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .seo-ssr-nav a {
+        color: #f4f0e8;
+        text-decoration: none;
+      }
+      .seo-ssr-main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 40px 24px 64px;
+      }
+      .seo-ssr-shell.is-home .seo-ssr-main {
+        max-width: none;
+        padding: 0;
+      }
       .seo-ssr-hero {
-        min-height: 88vh;
+        position: relative;
+        overflow: hidden;
+        min-height: 82vh;
         display: flex;
         align-items: flex-end;
-        padding: 120px 28px 88px;
-        background: linear-gradient(106deg, rgba(11, 19, 30, 0.94) 0%, rgba(17, 28, 43, 0.82) 55%, rgba(17, 28, 43, 0.56) 100%),
-          url('/images/mau-nha-dep-villa-bien-hoa-01.webp') center/cover no-repeat;
+        padding: 96px 28px 80px;
+        background: #0d1622;
+      }
+      .seo-ssr-hero-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 60%;
+      }
+      .seo-ssr-hero-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(106deg, rgba(11, 19, 30, 0.9) 0%, rgba(17, 28, 43, 0.72) 55%, rgba(17, 28, 43, 0.44) 100%);
       }
       .seo-ssr-hero-inner {
+        position: relative;
+        z-index: 2;
         max-width: 1204px;
         width: 100%;
         margin: 0 auto;
@@ -88,13 +142,29 @@
       .seo-ssr-shell h1 {
         font-family: 'Playfair Display', Georgia, serif;
         font-weight: 500;
-        font-size: clamp(2.1rem, 4.8vw, 4rem);
-        line-height: 1.12;
+        font-size: clamp(2rem, 4.4vw, 3.6rem);
+        line-height: 1.14;
         margin: 0 0 18px;
-        max-width: 700px;
+        max-width: 740px;
       }
-      .seo-ssr-shell.is-home h1 { color: #f4f0e8; }
-      .seo-ssr-shell p { max-width: 580px; margin: 0 0 20px; opacity: 0.88; }
+      .seo-ssr-shell.is-home .seo-ssr-hero h1,
+      .seo-ssr-shell.is-home .seo-ssr-hero p { color: #f4f0e8; }
+      .seo-ssr-shell p { max-width: 680px; margin: 0 0 18px; opacity: 0.9; }
+      .seo-ssr-hero-actions {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-top: 22px;
+      }
+      .seo-ssr-hero-actions a {
+        padding: 11px 22px;
+        border-radius: 6px;
+        background: #b88e5c;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
       .seo-ssr-links {
         max-width: 1204px;
         margin: 0 auto;
@@ -102,8 +172,66 @@
         background: #f4f0e8;
         color: #142030;
       }
+      .seo-ssr-breadcrumb,
+      .seo-ssr-cats {
+        font-size: 13px;
+        margin-bottom: 18px;
+        color: #6d645b;
+      }
       .seo-ssr-shell a { color: #73573d; text-decoration: none; }
-      .seo-ssr-shell ul { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 8px; }
+      .seo-ssr-cards {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 28px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 18px;
+      }
+      .seo-ssr-card {
+        background: #faf7f2;
+        border: 1px solid #dfd7cb;
+        border-radius: 10px;
+        overflow: hidden;
+        padding: 12px;
+      }
+      .seo-ssr-card-img img,
+      .seo-ssr-cover img,
+      .seo-ssr-gallery img,
+      .seo-ssr-inline-banner {
+        width: 100%;
+        max-height: 420px;
+        object-fit: cover;
+        border-radius: 8px;
+        display: block;
+        margin-bottom: 10px;
+      }
+      .seo-ssr-card-img img { aspect-ratio: 16 / 10; }
+      .seo-ssr-card-meta { font-size: 13px; color: #5b534b; margin: 6px 0 0; }
+      .seo-ssr-gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 14px;
+        margin: 20px 0;
+      }
+      .seo-ssr-gallery figure,
+      .seo-ssr-cover { margin: 0 0 18px; }
+      .seo-ssr-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+      .seo-ssr-footer {
+        background: #0d1622;
+        color: #e8e1d6;
+        border-top: 1px solid rgba(212, 176, 130, 0.22);
+      }
+      .seo-ssr-footer-inner {
+        max-width: 1204px;
+        margin: 0 auto;
+        padding: 36px 28px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 24px;
+        font-size: 13px;
+      }
+      .seo-ssr-footer a { color: #e5c99f; }
+      .seo-ssr-footer ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
     </style>
 
     <!-- Google Fonts: Playfair Display (Interior Architecture Editorial Serif) + Manrope (Architectural Geometric Sans) -->

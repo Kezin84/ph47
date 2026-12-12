@@ -3,6 +3,10 @@ import {
   FIREBASE_RTDB_URL,
   mergeSiteSettings,
   getActiveSocialLinks,
+  normalizeTeamMembers,
+  normalizePartners,
+  resolveBrandLogoUrl,
+  resolvePostAuthor,
 } from '../shared/siteDefaults.js'
 import { resolveThemeConfig, buildThemeStyleCss } from '../shared/themes.js'
 import {
@@ -250,11 +254,114 @@ function buildRobotsTxt(origin) {
   return `# Explicit allow for AI Search & Citation Crawlers (GEO + RFC 9309 compliant)\n${botBlocks}\n\nUser-agent: *\n${commonRules}\n\nSitemap: ${origin}/sitemap_index.xml\n`
 }
 
-function toIsoDate(ts) {
+const FALLBACK_SITE_LASTMOD_ISO = '2026-12-12T00:00:00.000Z'
+const FALLBACK_SITE_LASTMOD_MS = Date.parse(FALLBACK_SITE_LASTMOD_ISO)
+
+function toTimestampMs(val) {
+  if (val === null || val === undefined || val === '') return 0
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val) || val <= 0) return 0
+    return val < 1e12 ? Math.round(val * 1000) : Math.round(val)
+  }
+  const num = Number(val)
+  if (Number.isFinite(num) && num > 0) {
+    return num < 1e12 ? Math.round(num * 1000) : Math.round(num)
+  }
+  const parsed = Date.parse(String(val))
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+}
+
+function maxTimestampMs(values = [], fallbackMs = FALLBACK_SITE_LASTMOD_MS) {
+  let max = 0
+  for (const v of values) {
+    const ts = toTimestampMs(v)
+    if (ts > max) max = ts
+  }
+  return max || fallbackMs
+}
+
+function toIsoDate(ts, fallbackIso = FALLBACK_SITE_LASTMOD_ISO) {
+  const ms = toTimestampMs(ts)
+  if (!ms) return fallbackIso
   try {
-    return new Date(ts || Date.now()).toISOString()
+    return new Date(ms).toISOString()
   } catch {
-    return new Date().toISOString()
+    return fallbackIso
+  }
+}
+
+function computeSitemapMeta(data) {
+  const settingsTs = toTimestampMs(data.settings?.updatedAt)
+  const latestProjectTs = maxTimestampMs(
+    data.projects.map((p) => p.updatedAt || p.createdAt),
+    settingsTs || FALLBACK_SITE_LASTMOD_MS,
+  )
+  const latestProductTs = maxTimestampMs(
+    data.products.map((p) => p.updatedAt || p.createdAt),
+    settingsTs || FALLBACK_SITE_LASTMOD_MS,
+  )
+  const latestPostTs = maxTimestampMs(
+    data.blogPosts.map((p) => p.Updated_at || p.Published_at || p.Created_at),
+    settingsTs || FALLBACK_SITE_LASTMOD_MS,
+  )
+  const siteLatestTs = maxTimestampMs(
+    [settingsTs, latestProjectTs, latestProductTs, latestPostTs],
+    FALLBACK_SITE_LASTMOD_MS,
+  )
+  const staticPageTs = settingsTs || FALLBACK_SITE_LASTMOD_MS
+
+  const projectCatLastmod = new Map()
+  for (const c of data.projectCategories) {
+    const items = data.projects.filter((p) => p.categorySlug === c.slug)
+    projectCatLastmod.set(
+      c.slug,
+      maxTimestampMs(
+        [c.updatedAt, c.createdAt, ...items.map((p) => p.updatedAt || p.createdAt)],
+        latestProjectTs,
+      ),
+    )
+  }
+
+  const productCatLastmod = new Map()
+  for (const c of data.productCategories) {
+    const items = data.products.filter((p) => p.categorySlug === c.slug)
+    productCatLastmod.set(
+      c.slug,
+      maxTimestampMs(
+        [c.updatedAt, c.createdAt, ...items.map((p) => p.updatedAt || p.createdAt)],
+        latestProductTs,
+      ),
+    )
+  }
+
+  const blogCatLastmod = new Map()
+  for (const c of data.blogCategories) {
+    const items = data.blogPosts.filter((p) => p.Category_Slug === c.Slug)
+    blogCatLastmod.set(
+      c.Slug,
+      maxTimestampMs(
+        [c.Updated_at, c.Created_at, ...items.map((p) => p.Updated_at || p.Published_at || p.Created_at)],
+        latestPostTs,
+      ),
+    )
+  }
+
+  const categoryMaxTs = maxTimestampMs(
+    [...projectCatLastmod.values(), ...productCatLastmod.values(), ...blogCatLastmod.values()],
+    siteLatestTs,
+  )
+
+  return {
+    settingsTs,
+    staticPageTs,
+    latestProjectTs,
+    latestProductTs,
+    latestPostTs,
+    siteLatestTs,
+    categoryMaxTs,
+    projectCatLastmod,
+    productCatLastmod,
+    blogCatLastmod,
   }
 }
 
@@ -351,19 +458,19 @@ function buildSitemapXsl() {
 </xsl:stylesheet>`
 }
 
-function buildSitemapIndexXml(origin) {
-  const now = new Date().toISOString()
+function buildSitemapIndexXml(origin, data) {
+  const sm = computeSitemapMeta(data)
   const children = [
-    'page-sitemap.xml',
-    'category-sitemap.xml',
-    'project-sitemap.xml',
-    'product-sitemap.xml',
-    'post-sitemap.xml',
+    { name: 'page-sitemap.xml', lastmod: sm.siteLatestTs },
+    { name: 'category-sitemap.xml', lastmod: sm.categoryMaxTs },
+    { name: 'project-sitemap.xml', lastmod: sm.latestProjectTs },
+    { name: 'product-sitemap.xml', lastmod: sm.latestProductTs },
+    { name: 'post-sitemap.xml', lastmod: sm.latestPostTs },
   ]
   const body = children
     .map(
-      (name) =>
-        `  <sitemap>\n    <loc>${xmlEscape(`${origin}/${name}`)}</loc>\n    <lastmod>${now}</lastmod>\n  </sitemap>`,
+      (item) =>
+        `  <sitemap>\n    <loc>${xmlEscape(`${origin}/${item.name}`)}</loc>\n    <lastmod>${toIsoDate(item.lastmod)}</lastmod>\n  </sitemap>`,
     )
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>`
@@ -476,6 +583,142 @@ function buildLlmsTxt(data, origin, full = false) {
   return lines.join('\n')
 }
 
+function renderSsrImg(rawUrl, alt, origin, opts = {}) {
+  const src = normalizeImageUrl(rawUrl, origin)
+  if (!src) return ''
+  const cls = opts.className ? ` class="${escapeHtml(opts.className)}"` : ''
+  const dims =
+    (opts.width ? ` width="${escapeHtml(String(opts.width))}"` : '') +
+    (opts.height ? ` height="${escapeHtml(String(opts.height))}"` : '')
+  const loading = opts.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy" decoding="async"'
+  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt || 'PH47 DESIGN')}"${cls}${dims}${loading} />`
+}
+
+function buildSsrBreadcrumb(items = []) {
+  if (!items.length) return ''
+  return `<nav class="seo-ssr-breadcrumb" aria-label="Breadcrumb">${items
+    .map((it, i) =>
+      it.href && i < items.length - 1
+        ? `<a href="${escapeHtml(it.href)}">${escapeHtml(it.label)}</a>`
+        : `<span>${escapeHtml(it.label)}</span>`,
+    )
+    .join(' <span aria-hidden="true">›</span> ')}</nav>`
+}
+
+function buildSsrHeader(settings, lang, lp, origin) {
+  const logoSrc = resolveBrandLogoUrl(settings, true)
+  const logoImg = renderSsrImg(logoSrc, settings.logoAlt || settings.brandName || 'PH47 DESIGN', origin, {
+    className: 'seo-ssr-logo',
+    width: 120,
+    height: 32,
+    eager: true,
+  })
+  const navItems = [
+    { path: '/', label: tUi(lang, 'navHome') },
+    { path: '/du-an', label: tUi(lang, 'navProjects') },
+    { path: '/san-pham', label: tUi(lang, 'navProducts') },
+    { path: '/blog', label: tUi(lang, 'navBlog') },
+    { path: '/gioi-thieu', label: tUi(lang, 'navAbout') },
+    { path: '/phong-thuy', label: tUi(lang, 'navFengShui') },
+    { path: '/nen-hinh', label: tUi(lang, 'navCompress') },
+    { path: '/lien-he', label: tUi(lang, 'navContact') },
+  ]
+  const linksHtml = navItems
+    .map((n) => `<a href="${escapeHtml(lp(n.path))}">${escapeHtml(n.label)}</a>`)
+    .join('')
+  return `<header class="seo-ssr-header"><div class="seo-ssr-header-inner"><a class="seo-ssr-brand" href="${escapeHtml(lp('/'))}">${logoImg || escapeHtml(settings.brandName)}</a><nav class="seo-ssr-nav" aria-label="Primary Navigation">${linksHtml}</nav></div></header>`
+}
+
+function buildSsrFooter(data, lang, lp, basePath, origin) {
+  const { settings, projectCategories, blogCategories } = data
+  const socials = getActiveSocialLinks(settings)
+  const navLinks = [
+    { path: '/du-an', label: tUi(lang, 'navProjects') },
+    { path: '/san-pham', label: tUi(lang, 'navProducts') },
+    { path: '/blog', label: tUi(lang, 'navBlog') },
+    { path: '/gioi-thieu', label: tUi(lang, 'navAbout') },
+    { path: '/phong-thuy', label: tUi(lang, 'navFengShui') },
+    { path: '/nen-hinh', label: tUi(lang, 'navCompress') },
+    { path: '/lien-he', label: tUi(lang, 'navContact') },
+  ]
+    .map((n) => `<li><a href="${escapeHtml(lp(n.path))}">${escapeHtml(n.label)}</a></li>`)
+    .join('')
+
+  const catLinks = [
+    ...projectCategories
+      .slice(0, 6)
+      .map(
+        (c) =>
+          `<li><a href="${escapeHtml(lp(`/du-an/danh-muc/${c.slug}`))}">${escapeHtml(pickLocalized(c, 'name', lang))}</a></li>`,
+      ),
+    ...blogCategories
+      .slice(0, 4)
+      .map(
+        (c) => `<li><a href="${escapeHtml(lp(`/blog/danh-muc/${c.Slug}`))}">${escapeHtml(c.Name)}</a></li>`,
+      ),
+  ].join('')
+
+  const socialHtml = socials
+    .map(
+      (s) =>
+        `<li><a href="${escapeHtml(s.url)}" rel="noopener noreferrer">${escapeHtml(s.label || s.platform)}</a></li>`,
+    )
+    .join('')
+
+  const langLinks = SUPPORTED_LANGS.map(
+    (code) =>
+      `<a href="${escapeHtml(localizePath(basePath || '/', code))}" hreflang="${escapeHtml(LANG_META[code].htmlLang)}">${escapeHtml(LANG_META[code].short)}</a>`,
+  ).join(' · ')
+
+  const phoneClean = String(settings.hotlineRaw || settings.hotline || '').replace(/[^0-9+]/g, '')
+  return `<footer class="seo-ssr-footer"><div class="seo-ssr-footer-inner">
+    <div class="seo-ssr-footer-col">
+      <p><strong>${escapeHtml(settings.brandName)}</strong> — ${escapeHtml(settings.tagline || '')}</p>
+      <p>${escapeHtml(settings.address || '')}</p>
+      <p>${
+        settings.hotline
+          ? `Hotline: <a href="tel:${escapeHtml(phoneClean)}">${escapeHtml(settings.hotline)}</a>`
+          : ''
+      }${
+        settings.email
+          ? ` · Email: <a href="mailto:${escapeHtml(settings.email)}">${escapeHtml(settings.email)}</a>`
+          : ''
+      }${settings.workingHours ? ` · ${escapeHtml(settings.workingHours)}` : ''}</p>
+      ${
+        settings.mapLink
+          ? `<p><a href="${escapeHtml(settings.mapLink)}" rel="noopener noreferrer">Google Maps — ${escapeHtml(settings.brandName)}</a></p>`
+          : ''
+      }
+    </div>
+    <div class="seo-ssr-footer-col">
+      <ul>${navLinks}</ul>
+    </div>
+    ${catLinks ? `<div class="seo-ssr-footer-col"><ul>${catLinks}</ul></div>` : ''}
+    <div class="seo-ssr-footer-col">
+      ${socialHtml ? `<ul>${socialHtml}</ul>` : ''}
+      <p><a href="${escapeHtml(`${origin}/sitemap_index.xml`)}">Sitemap</a> · <a href="${escapeHtml(`${origin}/llms.txt`)}">LLMs.txt</a></p>
+      <p>${langLinks}</p>
+    </div>
+  </div></footer>`
+}
+
+function wrapSsrPage({ data, lang, lp, basePath, origin, mainHtml, isHome = false }) {
+  const headerHtml = buildSsrHeader(data.settings, lang, lp, origin)
+  const footerHtml = buildSsrFooter(data, lang, lp, basePath, origin)
+  return `<div class="seo-ssr-shell${isHome ? ' is-home' : ''}">${headerHtml}<main class="seo-ssr-main">${mainHtml}</main>${footerHtml}</div>`
+}
+
+function renderSsrCardList(items = []) {
+  if (!items.length) return ''
+  return `<ul class="seo-ssr-cards">${items
+    .map((it) => {
+      const img = it.imgHtml ? `<div class="seo-ssr-card-img">${it.imgHtml}</div>` : ''
+      const meta = it.meta ? `<p class="seo-ssr-card-meta">${escapeHtml(it.meta)}</p>` : ''
+      return `<li class="seo-ssr-card"><a href="${escapeHtml(it.href)}">${img}<strong>${escapeHtml(it.title)}</strong></a>${meta}</li>`
+    })
+    .join('')}</ul>`
+}
+
 function resolveRouteSeo(pathname, data, origin) {
   const { settings, projectCategories, projects, productCategories, products, blogCategories, blogPosts } = data
   const rawClean = pathname.replace(/\/+$/, '') || '/'
@@ -510,6 +753,8 @@ function resolveRouteSeo(pathname, data, origin) {
     ogLocale: langMeta.ogLocale,
     hreflangLinks,
   }
+  const wrap = (mainHtml, opts = {}) =>
+    wrapSsrPage({ data, lang, lp, basePath: opts.basePath || basePath, origin, mainHtml, isHome: Boolean(opts.isHome) })
 
   // Blog Detail: /blog/:slug
   const blogDetailMatch = basePath.match(/^\/blog\/(?!danh-muc\/)([^/]+)$/)
@@ -548,19 +793,32 @@ function resolveRouteSeo(pathname, data, origin) {
             .map((r) => `<li><a href="${escapeHtml(r.url)}" rel="noopener noreferrer">${escapeHtml(r.label)}</a></li>`)
             .join('')}</ul></section>`
         : ''
-      const authorHtml = `<section><h3>${escapeHtml(post.Author || settings.brandName)}</h3><p>${escapeHtml(
-        post.Author_Role || '',
-      )}</p><p>${escapeHtml(post.Author_Bio || '')}</p></section>`
+      const authorInfo = resolvePostAuthor(post, settings)
+      const authorAvatarHtml = authorInfo.avatar
+        ? renderSsrImg(authorInfo.avatar, `${authorInfo.name} — ${authorInfo.role || settings.brandName}`, origin, {
+            className: 'seo-ssr-avatar',
+            width: 64,
+            height: 64,
+          })
+        : ''
+      const authorHtml = `<section class="seo-ssr-author">${authorAvatarHtml}<h3>${escapeHtml(
+        authorInfo.name || settings.brandName,
+      )}</h3><p>${escapeHtml(authorInfo.role || '')}</p><p>${escapeHtml(authorInfo.bio || '')}</p></section>`
 
       const sbCfg = normalizeBlogSidebarConfig(settings?.blogSidebarConfig)
       const effectiveSb = resolveEffectiveBlogSidebar(post, blogPosts, sbCfg)
       const featuredAsideHtml = effectiveSb.featured.visible
-        ? `<section><h2>${escapeHtml(effectiveSb.featured.title)}</h2><ul>${effectiveSb.featured.items
-            .map(
-              (fp) =>
-                `<li><a href="${escapeHtml(lp(`/blog/${fp.Slug}`))}">${escapeHtml(pickLocalized(fp, 'Title', lang))}</a></li>`,
-            )
-            .join('')}</ul></section>`
+        ? `<section><h2>${escapeHtml(effectiveSb.featured.title)}</h2>${renderSsrCardList(
+            effectiveSb.featured.items.map((fp) => ({
+              href: lp(`/blog/${fp.Slug}`),
+              title: pickLocalized(fp, 'Title', lang),
+              imgHtml: renderSsrImg(
+                fp.Featured_Image,
+                fp.Featured_Alt || pickLocalized(fp, 'Title', lang),
+                origin,
+              ),
+            })),
+          )}</section>`
         : ''
       const resolvedBlogCats = resolveSidebarBlogCategories(
         effectiveSb.categories,
@@ -581,6 +839,23 @@ function resolveRouteSeo(pathname, data, origin) {
           ? `<aside aria-label="Bài viết nổi bật và chuyên mục">${featuredAsideHtml}${catsAsideHtml}</aside>`
           : ''
 
+      const coverHtml = post.Featured_Image
+        ? `<figure class="seo-ssr-cover">${renderSsrImg(
+            post.Featured_Image,
+            post.Featured_Alt || locTitle,
+            origin,
+            { eager: true },
+          )}</figure>`
+        : ''
+      const breadcrumbHtml = buildSsrBreadcrumb([
+        { label: tUi(lang, 'navHome'), href: lp('/') },
+        { label: tUi(lang, 'navBlog'), href: lp('/blog') },
+        ...(post.Category_Slug
+          ? [{ label: post.Category_Name, href: lp(`/blog/danh-muc/${post.Category_Slug}`) }]
+          : []),
+        { label: locTitle },
+      ])
+
       return {
         ...common,
         title: locSeoTitle,
@@ -600,13 +875,11 @@ function resolveRouteSeo(pathname, data, origin) {
           origin,
           lang,
         ),
-        ssrHtml: `<div class="seo-ssr-shell"><article><nav><a href="${escapeHtml(lp('/'))}">${escapeHtml(
-          tUi(lang, 'navHome'),
-        )}</a> › <a href="${escapeHtml(lp('/blog'))}">${escapeHtml(tUi(lang, 'navBlog'))}</a> › <a href="${escapeHtml(
-          lp(`/blog/danh-muc/${post.Category_Slug}`),
-        )}">${escapeHtml(post.Category_Name)}</a></nav><h1>${escapeHtml(locTitle)}</h1><p>${escapeHtml(
-          locExcerpt,
-        )}</p>${tocHtml}${htmlWithIds}${faqHtml}${refHtml}${authorHtml}</article>${asideHtml}</div>`,
+        ssrHtml: wrap(
+          `<article>${breadcrumbHtml}<h1>${escapeHtml(locTitle)}</h1><p>${escapeHtml(
+            locExcerpt,
+          )}</p>${coverHtml}${tocHtml}${htmlWithIds}${faqHtml}${refHtml}${authorHtml}</article>${asideHtml}`,
+        ),
       }
     }
     return {
@@ -621,7 +894,10 @@ function resolveRouteSeo(pathname, data, origin) {
       ogType: 'website',
       image: normalizeImageUrl(settings.defaultShareImage, origin),
       jsonLd: null,
-      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy bài viết</h1><p><a href="${escapeHtml(lp('/blog'))}">Quay lại Blog ${escapeHtml(settings.brandName)}</a></p></div>`,
+      ssrHtml: wrap(
+        `<h1>404 — Không tìm thấy bài viết</h1><p><a href="${escapeHtml(lp('/blog'))}">Quay lại Blog ${escapeHtml(settings.brandName)}</a></p>`,
+        { basePath: '/blog' },
+      ),
     }
   }
 
@@ -634,6 +910,26 @@ function resolveRouteSeo(pathname, data, origin) {
       const catPosts = blogPosts.filter((p) => p.Category_Slug === cSlug)
       const title = `${cat.Name} | ${tUi(lang, 'navBlog')} ${settings.brandName}`
       const catBasePath = `/blog/danh-muc/${cat.Slug}`
+      const breadcrumbHtml = buildSsrBreadcrumb([
+        { label: tUi(lang, 'navHome'), href: lp('/') },
+        { label: tUi(lang, 'navBlog'), href: lp('/blog') },
+        { label: cat.Name },
+      ])
+      const catNavHtml = blogCategories.length
+        ? `<nav class="seo-ssr-cats" aria-label="Chuyên mục Blog">${blogCategories
+            .map(
+              (c) => `<a href="${escapeHtml(lp(`/blog/danh-muc/${c.Slug}`))}">${escapeHtml(c.Name)}</a>`,
+            )
+            .join(' · ')}</nav>`
+        : ''
+      const listHtml = renderSsrCardList(
+        catPosts.map((p) => ({
+          href: lp(`/blog/${p.Slug}`),
+          title: pickLocalized(p, 'Title', lang),
+          meta: pickLocalized(p, 'Excerpt', lang),
+          imgHtml: renderSsrImg(p.Featured_Image, p.Featured_Alt || pickLocalized(p, 'Title', lang), origin),
+        })),
+      )
       return {
         ...common,
         title,
@@ -655,14 +951,9 @@ function resolveRouteSeo(pathname, data, origin) {
           brandName: settings.brandName,
           lang,
         }),
-        ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(cat.Name)}</h1><p>${escapeHtml(
-          cat.Description,
-        )}</p><ul>${catPosts
-          .map(
-            (p) =>
-              `<li><a href="${escapeHtml(lp(`/blog/${p.Slug}`))}">${escapeHtml(pickLocalized(p, 'Title', lang))}</a></li>`,
-          )
-          .join('')}</ul></div>`,
+        ssrHtml: wrap(
+          `${breadcrumbHtml}<h1>${escapeHtml(cat.Name)}</h1><p>${escapeHtml(cat.Description)}</p>${catNavHtml}${listHtml}`,
+        ),
       }
     }
     return {
@@ -677,7 +968,10 @@ function resolveRouteSeo(pathname, data, origin) {
       ogType: 'website',
       image: normalizeImageUrl(settings.defaultShareImage, origin),
       jsonLd: null,
-      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy chuyên mục</h1><p><a href="${escapeHtml(lp('/blog'))}">Quay lại Blog ${escapeHtml(settings.brandName)}</a></p></div>`,
+      ssrHtml: wrap(
+        `<h1>404 — Không tìm thấy chuyên mục</h1><p><a href="${escapeHtml(lp('/blog'))}">Quay lại Blog ${escapeHtml(settings.brandName)}</a></p>`,
+        { basePath: '/blog' },
+      ),
     }
   }
 
@@ -685,6 +979,25 @@ function resolveRouteSeo(pathname, data, origin) {
   if (basePath === '/blog') {
     const title = pg.blogPage.seoTitle || pg.blogPage.title
     const description = pg.blogPage.seoDescription || pg.blogPage.subtitle
+    const breadcrumbHtml = buildSsrBreadcrumb([
+      { label: tUi(lang, 'navHome'), href: lp('/') },
+      { label: tUi(lang, 'navBlog') },
+    ])
+    const catNavHtml = blogCategories.length
+      ? `<nav class="seo-ssr-cats" aria-label="Chuyên mục Blog">${blogCategories
+          .map(
+            (c) => `<a href="${escapeHtml(lp(`/blog/danh-muc/${c.Slug}`))}">${escapeHtml(c.Name)}</a>`,
+          )
+          .join(' · ')}</nav>`
+      : ''
+    const listHtml = renderSsrCardList(
+      blogPosts.map((p) => ({
+        href: lp(`/blog/${p.Slug}`),
+        title: pickLocalized(p, 'Title', lang),
+        meta: pickLocalized(p, 'Excerpt', lang),
+        imgHtml: renderSsrImg(p.Featured_Image, p.Featured_Alt || pickLocalized(p, 'Title', lang), origin),
+      })),
+    )
     return {
       ...common,
       title,
@@ -705,14 +1018,9 @@ function resolveRouteSeo(pathname, data, origin) {
         brandName: settings.brandName,
         lang,
       }),
-      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(pg.blogPage.title)}</h1><p>${escapeHtml(
-        pg.blogPage.subtitle,
-      )}</p><ul>${blogPosts
-        .map(
-          (p) =>
-            `<li><a href="${escapeHtml(lp(`/blog/${p.Slug}`))}">${escapeHtml(pickLocalized(p, 'Title', lang))}</a></li>`,
-        )
-        .join('')}</ul></div>`,
+      ssrHtml: wrap(
+        `${breadcrumbHtml}<h1>${escapeHtml(pg.blogPage.title)}</h1><p>${escapeHtml(pg.blogPage.subtitle)}</p>${catNavHtml}${listHtml}`,
+      ),
     }
   }
 
@@ -727,6 +1035,81 @@ function resolveRouteSeo(pathname, data, origin) {
       const locDescHtml = pickLocalized(prj, 'descriptionHtml', lang)
       const locSeoTitle = pickLocalized(prj, 'seoTitle', lang) || `${locTitle} | ${settings.brandName}`
       const locSeoDesc = pickLocalized(prj, 'seoDescription', lang) || locSummary
+      const prjCat = projectCategories.find((c) => c.slug === prj.categorySlug)
+      const breadcrumbHtml = buildSsrBreadcrumb([
+        { label: tUi(lang, 'navHome'), href: lp('/') },
+        { label: tUi(lang, 'navProjects'), href: lp('/du-an') },
+        ...(prjCat
+          ? [{ label: pickLocalized(prjCat, 'name', lang), href: lp(`/du-an/danh-muc/${prjCat.slug}`) }]
+          : []),
+        { label: locTitle },
+      ])
+      const coverHtml = prj.coverImage
+        ? `<figure class="seo-ssr-cover">${renderSsrImg(
+            prj.coverImage,
+            prj.coverAlt || locTitle,
+            origin,
+            { eager: true },
+          )}</figure>`
+        : ''
+      const specsPairs = [
+        prj.location ? `<li><strong>Địa điểm:</strong> ${escapeHtml(prj.location)}</li>` : '',
+        prj.area ? `<li><strong>Diện tích:</strong> ${escapeHtml(prj.area)}</li>` : '',
+        prj.style ? `<li><strong>Phong cách:</strong> ${escapeHtml(prj.style)}</li>` : '',
+        prj.year ? `<li><strong>Năm thực hiện:</strong> ${escapeHtml(String(prj.year))}</li>` : '',
+        prj.budgetRange ? `<li><strong>Ngân sách tham khảo:</strong> ${escapeHtml(prj.budgetRange)}</li>` : '',
+      ].filter(Boolean)
+      const specsHtml = specsPairs.length ? `<ul class="seo-ssr-specs">${specsPairs.join('')}</ul>` : ''
+      const briefHtml = prj.clientBrief
+        ? `<blockquote><p>${escapeHtml(prj.clientBrief)}</p></blockquote>`
+        : ''
+      const compare3d = prj.compare3dUrl || prj.compare3dImage || ''
+      const compareReal = prj.compareRealUrl || prj.compareRealImage || ''
+      const compareHtml =
+        compare3d && compareReal
+          ? `<section><h2>So sánh Phối cảnh 3D &amp; Thực tế Thi công</h2><div class="seo-ssr-gallery"><figure>${renderSsrImg(
+              compare3d,
+              `${locTitle} — Phối cảnh 3D thiết kế`,
+              origin,
+            )}<figcaption>Phối cảnh 3D thiết kế</figcaption></figure><figure>${renderSsrImg(
+              compareReal,
+              `${locTitle} — Ảnh thực tế thi công`,
+              origin,
+            )}<figcaption>Ảnh thực tế thi công</figcaption></figure></div></section>`
+          : ''
+      const rawPrjImgs = Array.isArray(prj.images) && prj.images.length ? prj.images : Array.isArray(prj.gallery) ? prj.gallery : []
+      const galleryList = rawPrjImgs
+        .map((item) => (typeof item === 'string' ? { url: item, alt: '' } : item))
+        .filter((item) => item && item.url && item.url !== prj.coverImage)
+        .slice(0, 10)
+      const galleryHtml = galleryList.length
+        ? `<section><h2>Bộ ảnh công trình ${escapeHtml(locTitle)}</h2><div class="seo-ssr-gallery">${galleryList
+            .map(
+              (g, gIdx) =>
+                `<figure>${renderSsrImg(
+                  g.url,
+                  g.alt || `${locTitle} — Góc nhìn ${gIdx + 2}`,
+                  origin,
+                )}${g.alt ? `<figcaption>${escapeHtml(g.alt)}</figcaption>` : ''}</figure>`,
+            )
+            .join('')}</div></section>`
+        : ''
+      const relatedProjects = [
+        ...projects.filter((p) => p.slug !== prj.slug && p.categorySlug === prj.categorySlug),
+        ...projects.filter((p) => p.slug !== prj.slug && p.categorySlug !== prj.categorySlug),
+      ].slice(0, 4)
+      const relatedHtml = relatedProjects.length
+        ? `<section><h2>Công trình liên quan</h2>${renderSsrCardList(
+            relatedProjects.map((rp) => ({
+              href: lp(`/du-an/${rp.slug}`),
+              title: pickLocalized(rp, 'title', lang),
+              meta: [rp.area, rp.location].filter(Boolean).join(' · '),
+              imgHtml: renderSsrImg(rp.coverImage, rp.coverAlt || pickLocalized(rp, 'title', lang), origin),
+            })),
+          )}</section>`
+        : ''
+      const ctaHtml = `<p><a href="${escapeHtml(lp('/lien-he'))}">Nhận tư vấn &amp; báo giá mẫu ${escapeHtml(locTitle)}</a></p>`
+
       return {
         ...common,
         title: locSeoTitle,
@@ -741,9 +1124,13 @@ function resolveRouteSeo(pathname, data, origin) {
           origin,
           lang,
         ),
-        ssrHtml: `<div class="seo-ssr-shell"><article><h1>${escapeHtml(locTitle)}</h1><p>${escapeHtml(
-          locSummary,
-        )}</p>${sanitizeBlogHtml(locDescHtml || '')}</article></div>`,
+        ssrHtml: wrap(
+          `<article>${breadcrumbHtml}<h1>${escapeHtml(locTitle)}</h1><p>${escapeHtml(
+            locSummary,
+          )}</p>${coverHtml}${specsHtml}${briefHtml}${sanitizeBlogHtml(
+            locDescHtml || '',
+          )}${compareHtml}${galleryHtml}${ctaHtml}</article>${relatedHtml}`,
+        ),
       }
     }
     return {
@@ -758,7 +1145,10 @@ function resolveRouteSeo(pathname, data, origin) {
       ogType: 'website',
       image: normalizeImageUrl(settings.defaultShareImage, origin),
       jsonLd: null,
-      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy dự án</h1><p><a href="${escapeHtml(lp('/du-an'))}">Xem danh sách dự án</a></p></div>`,
+      ssrHtml: wrap(
+        `<h1>404 — Không tìm thấy dự án</h1><p><a href="${escapeHtml(lp('/du-an'))}">Xem danh sách dự án</a></p>`,
+        { basePath: '/du-an' },
+      ),
     }
   }
 
@@ -782,13 +1172,38 @@ function resolveRouteSeo(pathname, data, origin) {
         ogType: 'website',
         image: normalizeImageUrl(settings.defaultShareImage, origin),
         jsonLd: null,
-        ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy danh mục dự án</h1><p><a href="${escapeHtml(lp('/du-an'))}">Xem tất cả dự án</a></p></div>`,
+        ssrHtml: wrap(
+          `<h1>404 — Không tìm thấy danh mục dự án</h1><p><a href="${escapeHtml(lp('/du-an'))}">Xem tất cả dự án</a></p>`,
+          { basePath: '/du-an' },
+        ),
       }
     }
     const list = cat ? projects.filter((p) => p.categorySlug === cat.slug) : projects
     const title = cat ? `${pickLocalized(cat, 'name', lang)} | ${settings.brandName}` : pg.projectsPage.seoTitle || pg.projectsPage.title
     const description = cat ? pickLocalized(cat, 'description', lang) : pg.projectsPage.seoDescription || pg.projectsPage.subtitle
     const urlPath = cat ? `/du-an/danh-muc/${cat.slug}` : '/du-an'
+    const breadcrumbHtml = buildSsrBreadcrumb([
+      { label: tUi(lang, 'navHome'), href: lp('/') },
+      ...(cat
+        ? [{ label: tUi(lang, 'navProjects'), href: lp('/du-an') }, { label: pickLocalized(cat, 'name', lang) }]
+        : [{ label: tUi(lang, 'navProjects') }]),
+    ])
+    const catNavHtml = projectCategories.length
+      ? `<nav class="seo-ssr-cats" aria-label="Danh mục Dự án"><a href="${escapeHtml(lp('/du-an'))}">${escapeHtml(tUi(lang, 'navProjects'))}</a> · ${projectCategories
+          .map(
+            (c) =>
+              `<a href="${escapeHtml(lp(`/du-an/danh-muc/${c.slug}`))}">${escapeHtml(pickLocalized(c, 'name', lang))}</a>`,
+          )
+          .join(' · ')}</nav>`
+      : ''
+    const listHtml = renderSsrCardList(
+      list.map((p) => ({
+        href: lp(`/du-an/${p.slug}`),
+        title: pickLocalized(p, 'title', lang),
+        meta: [p.area, p.location, pickLocalized(p, 'summary', lang)].filter(Boolean).join(' · '),
+        imgHtml: renderSsrImg(p.coverImage, p.coverAlt || pickLocalized(p, 'title', lang), origin),
+      })),
+    )
     return {
       ...common,
       title,
@@ -810,14 +1225,11 @@ function resolveRouteSeo(pathname, data, origin) {
         brandName: settings.brandName,
         lang,
       }),
-      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(cat ? pickLocalized(cat, 'name', lang) : pg.projectsPage.title)}</h1><p>${escapeHtml(
-        description,
-      )}</p><ul>${list
-        .map(
-          (p) =>
-            `<li><a href="${escapeHtml(lp(`/du-an/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'title', lang))}</a></li>`,
-        )
-        .join('')}</ul></div>`,
+      ssrHtml: wrap(
+        `${breadcrumbHtml}<h1>${escapeHtml(cat ? pickLocalized(cat, 'name', lang) : pg.projectsPage.title)}</h1><p>${escapeHtml(
+          description,
+        )}</p>${catNavHtml}${listHtml}`,
+      ),
     }
   }
 
@@ -832,6 +1244,49 @@ function resolveRouteSeo(pathname, data, origin) {
       const locDescHtml = pickLocalized(prd, 'descriptionHtml', lang)
       const locSeoTitle = pickLocalized(prd, 'seoTitle', lang) || `${locName} | ${settings.brandName}`
       const locSeoDesc = pickLocalized(prd, 'seoDescription', lang) || locSummary
+      const prdCat = productCategories.find((c) => c.slug === prd.categorySlug)
+      const breadcrumbHtml = buildSsrBreadcrumb([
+        { label: tUi(lang, 'navHome'), href: lp('/') },
+        { label: tUi(lang, 'navProducts'), href: lp('/san-pham') },
+        ...(prdCat
+          ? [{ label: pickLocalized(prdCat, 'name', lang), href: lp(`/san-pham/danh-muc/${prdCat.slug}`) }]
+          : []),
+        { label: locName },
+      ])
+      const coverHtml = prd.coverImage
+        ? `<figure class="seo-ssr-cover">${renderSsrImg(
+            prd.coverImage,
+            prd.coverAlt || locName,
+            origin,
+            { eager: true },
+          )}</figure>`
+        : ''
+      const rawPrdImgs = Array.isArray(prd.images) && prd.images.length ? prd.images : Array.isArray(prd.gallery) ? prd.gallery : []
+      const galleryList = rawPrdImgs
+        .map((item) => (typeof item === 'string' ? { url: item, alt: '' } : item))
+        .filter((item) => item && item.url && item.url !== prd.coverImage)
+        .slice(0, 6)
+      const galleryHtml = galleryList.length
+        ? `<div class="seo-ssr-gallery">${galleryList
+            .map(
+              (g, gIdx) =>
+                `<figure>${renderSsrImg(g.url, g.alt || `${locName} — Hình ${gIdx + 2}`, origin)}</figure>`,
+            )
+            .join('')}</div>`
+        : ''
+      const relatedProducts = products.filter((p) => p.slug !== prd.slug).slice(0, 4)
+      const relatedHtml = relatedProducts.length
+        ? `<section><h2>Sản phẩm nội thất liên quan</h2>${renderSsrCardList(
+            relatedProducts.map((rp) => ({
+              href: lp(`/san-pham/${rp.slug}`),
+              title: pickLocalized(rp, 'name', lang),
+              meta: formatPriceVnd(rp.price, rp.priceText, lang),
+              imgHtml: renderSsrImg(rp.coverImage, rp.coverAlt || pickLocalized(rp, 'name', lang), origin),
+            })),
+          )}</section>`
+        : ''
+      const ctaHtml = `<p><a href="${escapeHtml(lp('/lien-he'))}">Đặt đóng theo kích thước thực tế — ${escapeHtml(locName)}</a></p>`
+
       return {
         ...common,
         title: locSeoTitle,
@@ -846,11 +1301,13 @@ function resolveRouteSeo(pathname, data, origin) {
           origin,
           lang,
         ),
-        ssrHtml: `<div class="seo-ssr-shell"><article><h1>${escapeHtml(locName)}</h1><p><strong>${escapeHtml(
-          formatPriceVnd(prd.price, prd.priceText, lang),
-        )}</strong></p><p>${escapeHtml(locSummary)}</p>${sanitizeBlogHtml(
-          locDescHtml || '',
-        )}</article></div>`,
+        ssrHtml: wrap(
+          `<article>${breadcrumbHtml}<h1>${escapeHtml(locName)}</h1><p><strong>${escapeHtml(
+            formatPriceVnd(prd.price, prd.priceText, lang),
+          )}</strong></p><p>${escapeHtml(locSummary)}</p>${coverHtml}${sanitizeBlogHtml(
+            locDescHtml || '',
+          )}${galleryHtml}${ctaHtml}</article>${relatedHtml}`,
+        ),
       }
     }
     return {
@@ -865,7 +1322,10 @@ function resolveRouteSeo(pathname, data, origin) {
       ogType: 'website',
       image: normalizeImageUrl(settings.defaultShareImage, origin),
       jsonLd: null,
-      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy sản phẩm</h1><p><a href="${escapeHtml(lp('/san-pham'))}">Xem danh sách sản phẩm</a></p></div>`,
+      ssrHtml: wrap(
+        `<h1>404 — Không tìm thấy sản phẩm</h1><p><a href="${escapeHtml(lp('/san-pham'))}">Xem danh sách sản phẩm</a></p>`,
+        { basePath: '/san-pham' },
+      ),
     }
   }
 
@@ -889,13 +1349,38 @@ function resolveRouteSeo(pathname, data, origin) {
         ogType: 'website',
         image: normalizeImageUrl(settings.defaultShareImage, origin),
         jsonLd: null,
-        ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Không tìm thấy danh mục sản phẩm</h1><p><a href="${escapeHtml(lp('/san-pham'))}">Xem tất cả sản phẩm</a></p></div>`,
+        ssrHtml: wrap(
+          `<h1>404 — Không tìm thấy danh mục sản phẩm</h1><p><a href="${escapeHtml(lp('/san-pham'))}">Xem tất cả sản phẩm</a></p>`,
+          { basePath: '/san-pham' },
+        ),
       }
     }
     const list = cat ? products.filter((p) => p.categorySlug === cat.slug) : products
     const title = cat ? `${pickLocalized(cat, 'name', lang)} | ${settings.brandName}` : pg.productsPage.seoTitle || pg.productsPage.title
     const description = cat ? pickLocalized(cat, 'description', lang) : pg.productsPage.seoDescription || pg.productsPage.subtitle
     const urlPath = cat ? `/san-pham/danh-muc/${cat.slug}` : '/san-pham'
+    const breadcrumbHtml = buildSsrBreadcrumb([
+      { label: tUi(lang, 'navHome'), href: lp('/') },
+      ...(cat
+        ? [{ label: tUi(lang, 'navProducts'), href: lp('/san-pham') }, { label: pickLocalized(cat, 'name', lang) }]
+        : [{ label: tUi(lang, 'navProducts') }]),
+    ])
+    const catNavHtml = productCategories.length
+      ? `<nav class="seo-ssr-cats" aria-label="Danh mục Sản phẩm"><a href="${escapeHtml(lp('/san-pham'))}">${escapeHtml(tUi(lang, 'navProducts'))}</a> · ${productCategories
+          .map(
+            (c) =>
+              `<a href="${escapeHtml(lp(`/san-pham/danh-muc/${c.slug}`))}">${escapeHtml(pickLocalized(c, 'name', lang))}</a>`,
+          )
+          .join(' · ')}</nav>`
+      : ''
+    const listHtml = renderSsrCardList(
+      list.map((p) => ({
+        href: lp(`/san-pham/${p.slug}`),
+        title: pickLocalized(p, 'name', lang),
+        meta: formatPriceVnd(p.price, p.priceText, lang),
+        imgHtml: renderSsrImg(p.coverImage, p.coverAlt || pickLocalized(p, 'name', lang), origin),
+      })),
+    )
     return {
       ...common,
       title,
@@ -917,14 +1402,11 @@ function resolveRouteSeo(pathname, data, origin) {
         brandName: settings.brandName,
         lang,
       }),
-      ssrHtml: `<div class="seo-ssr-shell"><h1>${escapeHtml(cat ? pickLocalized(cat, 'name', lang) : pg.productsPage.title)}</h1><p>${escapeHtml(
-        description,
-      )}</p><ul>${list
-        .map(
-          (p) =>
-            `<li><a href="${escapeHtml(lp(`/san-pham/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'name', lang))}</a></li>`,
-        )
-        .join('')}</ul></div>`,
+      ssrHtml: wrap(
+        `${breadcrumbHtml}<h1>${escapeHtml(cat ? pickLocalized(cat, 'name', lang) : pg.productsPage.title)}</h1><p>${escapeHtml(
+          description,
+        )}</p>${catNavHtml}${listHtml}`,
+      ),
     }
   }
 
@@ -952,6 +1434,18 @@ function resolveRouteSeo(pathname, data, origin) {
           pickLang(fp.shortDesc, lang),
         )}</li>`,
     ).join('')
+    const breadcrumbHtml = buildSsrBreadcrumb([
+      { label: tUi(lang, 'navHome'), href: lp('/') },
+      ...(spoke
+        ? [{ label: tUi(lang, 'navFengShui'), href: lp('/phong-thuy') }, { label: pickLang(spoke.shortLabel, lang) }]
+        : [{ label: tUi(lang, 'navFengShui') }]),
+    ])
+    const heroImg = renderSsrImg(
+      settings.pageBanners?.fengshui?.image || settings.heroImage,
+      `${pageTitle} — ${settings.brandName}`,
+      origin,
+      { className: 'seo-ssr-inline-banner' },
+    )
     const seoPageData = {
       ...fsPg,
       title: pageTitle,
@@ -973,13 +1467,10 @@ function resolveRouteSeo(pathname, data, origin) {
         basePath: fsRouteMeta.basePath,
         purposeLabel: spoke ? pickLang(spoke.shortLabel, lang) : '',
       }),
-      ssrHtml: `<div class="seo-ssr-shell">
-        <h1>${escapeHtml(pageTitle)}</h1>
-        <p>${escapeHtml(pageSubtitle)}</p>
-        <ul>${siloLinksHtml}</ul>
-        ${faqHtml}
-        <p><strong>${escapeHtml(settings.brandName)}</strong> · ${escapeHtml(settings.address)}</p>
-      </div>`,
+      ssrHtml: wrap(
+        `${breadcrumbHtml}<h1>${escapeHtml(pageTitle)}</h1><p>${escapeHtml(pageSubtitle)}</p>${heroImg}<ul>${siloLinksHtml}</ul>${faqHtml}<p><a href="${escapeHtml(lp('/du-an'))}">${escapeHtml(tUi(lang, 'ctaExploreProjects'))}</a> · <a href="${escapeHtml(lp('/lien-he'))}">${escapeHtml(tUi(lang, 'navContact'))}</a></p>`,
+        { basePath: fsRouteMeta.basePath },
+      ),
     }
   }
 
@@ -991,6 +1482,16 @@ function resolveRouteSeo(pathname, data, origin) {
       .filter((f) => f && f.q && f.a)
       .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
       .join('')
+    const breadcrumbHtml = buildSsrBreadcrumb([
+      { label: tUi(lang, 'navHome'), href: lp('/') },
+      { label: tUi(lang, 'navCompress') },
+    ])
+    const bannerImg = renderSsrImg(
+      settings.pageBanners?.compress?.image || settings.heroImage,
+      `${icMeta.title} — ${settings.brandName}`,
+      origin,
+      { className: 'seo-ssr-inline-banner' },
+    )
     return {
       ...common,
       hreflangLinks: buildHreflangLinks('/nen-hinh', origin),
@@ -1001,13 +1502,10 @@ function resolveRouteSeo(pathname, data, origin) {
       ogType: 'website',
       image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, origin),
       jsonLd: buildImageCompressJsonLd(icMeta, settings, origin, lang),
-      ssrHtml: `<div class="seo-ssr-shell">
-        <h1>${escapeHtml(icMeta.title)}</h1>
-        <p>${escapeHtml(icMeta.subtitle)}</p>
-        <ul>${specsHtml}</ul>
-        ${faqHtml}
-        <p><strong>${escapeHtml(settings.brandName)}</strong> · ${escapeHtml(settings.address)}</p>
-      </div>`,
+      ssrHtml: wrap(
+        `${breadcrumbHtml}<h1>${escapeHtml(icMeta.title)}</h1><p>${escapeHtml(icMeta.subtitle)}</p>${bannerImg}<ul>${specsHtml}</ul>${faqHtml}<p><a href="${escapeHtml(lp('/du-an'))}">${escapeHtml(tUi(lang, 'ctaExploreProjects'))}</a> · <a href="${escapeHtml(lp('/lien-he'))}">${escapeHtml(tUi(lang, 'navContact'))}</a></p>`,
+        { basePath: '/nen-hinh' },
+      ),
     }
   }
 
@@ -1028,7 +1526,10 @@ function resolveRouteSeo(pathname, data, origin) {
       ogType: 'website',
       image: normalizeImageUrl(settings.defaultShareImage, origin),
       jsonLd: null,
-      ssrHtml: `<div class="seo-ssr-shell"><h1>404 — Trang không tồn tại</h1><p><a href="${escapeHtml(lp('/'))}">Về trang chủ ${escapeHtml(settings.brandName)}</a></p></div>`,
+      ssrHtml: wrap(
+        `<h1>404 — Trang không tồn tại</h1><p><a href="${escapeHtml(lp('/'))}">Về trang chủ ${escapeHtml(settings.brandName)}</a></p>`,
+        { basePath: '/' },
+      ),
     }
   }
   const title = isAbout
@@ -1052,52 +1553,171 @@ function resolveRouteSeo(pathname, data, origin) {
       : []
 
   const homeFaqSsrHtml = homeFaqs.length
-    ? `<h2>${escapeHtml(pg.home.faqTitle || 'Câu hỏi thường gặp')}</h2><dl>${homeFaqs
+    ? `<section><h2>${escapeHtml(pg.home.faqTitle || 'Câu hỏi thường gặp')}</h2><dl>${homeFaqs
         .map((f) => `<dt><strong>${escapeHtml(f.q)}</strong></dt><dd>${escapeHtml(f.a)}</dd>`)
-        .join('')}</dl>`
+        .join('')}</dl></section>`
+    : ''
+
+  const teamMembers = normalizeTeamMembers(settings.teamMembers, Boolean(settings.teamMembersManaged)).filter(
+    (m) => m && m.enabled !== false && m.name,
+  )
+  const partners = normalizePartners(settings.partners, Boolean(settings.partnersManaged)).filter(
+    (p) => p && p.enabled !== false && (p.name || p.logo),
+  )
+
+  const teamSsrHtml = teamMembers.length
+    ? `<section><h2>${escapeHtml(isAbout ? pg.about.teamTitle : pg.home.teamTitle || 'Đội ngũ Kiến trúc sư')}</h2><ul class="seo-ssr-cards">${teamMembers
+        .map(
+          (m) =>
+            `<li class="seo-ssr-card">${
+              m.avatar
+                ? `<div class="seo-ssr-card-img">${renderSsrImg(
+                    m.avatar,
+                    `${m.name} — ${m.role || settings.brandName}`,
+                    origin,
+                  )}</div>`
+                : ''
+            }<strong>${escapeHtml(m.name)}</strong><p class="seo-ssr-card-meta">${escapeHtml(
+              [m.role, m.experience].filter(Boolean).join(' · '),
+            )}</p>${m.bio ? `<p>${escapeHtml(m.bio)}</p>` : ''}</li>`,
+        )
+        .join('')}</ul></section>`
+    : ''
+
+  const partnersSsrHtml = partners.length
+    ? `<section><h2>${escapeHtml(isAbout ? pg.about.partnersTitle : pg.home.partnersTitle || 'Đối tác & Thương hiệu chính hãng')}</h2><ul class="seo-ssr-cards">${partners
+        .map((p) => {
+          const logo = p.logo ? renderSsrImg(p.logo, `${p.name} — ${p.category || 'Đối tác PH47 DESIGN'}`, origin) : ''
+          const inner = `${logo ? `<div class="seo-ssr-card-img">${logo}</div>` : ''}<strong>${escapeHtml(p.name)}</strong>`
+          const linkOrSpan = /^https?:\/\//i.test(String(p.url || ''))
+            ? `<a href="${escapeHtml(p.url)}" rel="noopener noreferrer">${inner}</a>`
+            : inner
+          return `<li class="seo-ssr-card">${linkOrSpan}${
+            p.category ? `<p class="seo-ssr-card-meta">${escapeHtml(p.category)}</p>` : ''
+          }</li>`
+        })
+        .join('')}</ul></section>`
     : ''
 
   const targetBase = isAbout ? '/gioi-thieu' : isContact ? '/lien-he' : '/'
-  const ssrHtml = isHome
-    ? `<div class="seo-ssr-shell is-home">
+  let mainHtml = ''
+  if (isHome) {
+    const heroImgHtml = renderSsrImg(
+      settings.heroImage || '/images/mau-nha-dep-villa-bien-hoa-01.webp',
+      settings.heroImageAlt || pg.home.heroTitle || settings.brandName,
+      origin,
+      { className: 'seo-ssr-hero-img', eager: true },
+    )
+    const projectsGridHtml = renderSsrCardList(
+      projects.slice(0, 12).map((p) => ({
+        href: lp(`/du-an/${p.slug}`),
+        title: pickLocalized(p, 'title', lang),
+        meta: [p.area, p.location].filter(Boolean).join(' · '),
+        imgHtml: renderSsrImg(p.coverImage, p.coverAlt || pickLocalized(p, 'title', lang), origin),
+      })),
+    )
+    const productsGridHtml = renderSsrCardList(
+      products.slice(0, 6).map((p) => ({
+        href: lp(`/san-pham/${p.slug}`),
+        title: pickLocalized(p, 'name', lang),
+        meta: formatPriceVnd(p.price, p.priceText, lang),
+        imgHtml: renderSsrImg(p.coverImage, p.coverAlt || pickLocalized(p, 'name', lang), origin),
+      })),
+    )
+    const postsGridHtml = renderSsrCardList(
+      blogPosts.slice(0, 6).map((p) => ({
+        href: lp(`/blog/${p.Slug}`),
+        title: pickLocalized(p, 'Title', lang),
+        meta: pickLocalized(p, 'Excerpt', lang),
+        imgHtml: renderSsrImg(p.Featured_Image, p.Featured_Alt || pickLocalized(p, 'Title', lang), origin),
+      })),
+    )
+    mainHtml = `
     <section class="seo-ssr-hero">
+      ${heroImgHtml}
+      <div class="seo-ssr-hero-scrim" aria-hidden="true"></div>
       <div class="seo-ssr-hero-inner">
         <div class="seo-ssr-eyebrow">${escapeHtml(pg.home.heroEyebrow || 'PH47 DESIGN')}</div>
         <h1>${escapeHtml(pg.home.heroTitle)}</h1>
         <p>${escapeHtml(pg.home.heroSubtitle || description)}</p>
+        <div class="seo-ssr-hero-actions">
+          <a href="${escapeHtml(lp(pg.home.heroPrimaryLink || '/du-an'))}">${escapeHtml(pg.home.heroPrimaryBtn || tUi(lang, 'ctaExploreProjects'))}</a>
+          <a href="${escapeHtml(lp(pg.home.heroSecondaryLink || '/lien-he'))}">${escapeHtml(pg.home.heroSecondaryBtn || tUi(lang, 'navContact'))}</a>
+        </div>
       </div>
     </section>
     <div class="seo-ssr-links">
-      <p><strong>${escapeHtml(settings.brandName)}</strong> · Hotline: ${escapeHtml(settings.hotline)} · ${escapeHtml(settings.address)}</p>
-      <h2>${escapeHtml(pg.home.projectsTitle)}</h2>
-      <ul>${projects
-        .map(
-          (p) =>
-            `<li><a href="${escapeHtml(lp(`/du-an/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'title', lang))}</a></li>`,
-        )
-        .join('')}</ul>
-      <h2>${escapeHtml(pg.home.productsTitle)}</h2>
-      <ul>${products
-        .map(
-          (p) =>
-            `<li><a href="${escapeHtml(lp(`/san-pham/${p.slug}`))}">${escapeHtml(pickLocalized(p, 'name', lang))}</a></li>`,
-        )
-        .join('')}</ul>
-      <h2>${escapeHtml(pg.home.blogTitle)}</h2>
-      <ul>${blogPosts
-        .map(
-          (p) =>
-            `<li><a href="${escapeHtml(lp(`/blog/${p.Slug}`))}">${escapeHtml(pickLocalized(p, 'Title', lang))}</a></li>`,
-        )
-        .join('')}</ul>
+      <section><h2>${escapeHtml(pg.home.projectsTitle)}</h2>${projectsGridHtml}</section>
+      <section><h2>${escapeHtml(pg.home.productsTitle)}</h2>${productsGridHtml}</section>
+      ${teamSsrHtml}
+      ${partnersSsrHtml}
+      <section><h2>${escapeHtml(pg.home.blogTitle)}</h2>${postsGridHtml}</section>
       ${homeFaqSsrHtml}
-    </div>
-  </div>`
-    : `<div class="seo-ssr-shell">
-    <h1>${escapeHtml(isAbout ? pg.about.title : pg.contactPage.title)}</h1>
-    <p>${escapeHtml(description)}</p>
-    <p><strong>${escapeHtml(settings.brandName)}</strong> · Hotline: ${escapeHtml(settings.hotline)} · ${escapeHtml(settings.address)}</p>
-  </div>`
+    </div>`
+  } else if (isAbout) {
+    const breadcrumbHtml = buildSsrBreadcrumb([
+      { label: tUi(lang, 'navHome'), href: lp('/') },
+      { label: tUi(lang, 'navAbout') },
+    ])
+    const aboutImg = renderSsrImg(
+      pg.about.image || '/images/project-neoclassical-villa.webp',
+      pg.about.imageAlt || pg.about.title,
+      origin,
+      { eager: true },
+    )
+    const valuesHtml =
+      Array.isArray(pg.about.values) && pg.about.values.length
+        ? `<ul>${pg.about.values.map((v) => `<li>${escapeHtml(v)}</li>`).join('')}</ul>`
+        : ''
+    const studioImgs = (Array.isArray(settings.studioGallery) ? settings.studioGallery : [])
+      .filter((g) => g && g.url)
+      .slice(0, 6)
+    const studioHtml = studioImgs.length
+      ? `<section><h2>${escapeHtml(pg.about.studioGalleryTitle || 'Không gian Studio & Xưởng CNC')}</h2><div class="seo-ssr-gallery">${studioImgs
+          .map(
+            (g) =>
+              `<figure>${renderSsrImg(g.url, g.alt || g.caption || 'PH47 DESIGN Studio', origin)}${
+                g.caption ? `<figcaption>${escapeHtml(g.caption)}</figcaption>` : ''
+              }</figure>`,
+          )
+          .join('')}</div></section>`
+      : ''
+    mainHtml = `${breadcrumbHtml}<h1>${escapeHtml(pg.about.title)}</h1><p>${escapeHtml(description)}</p><figure class="seo-ssr-cover">${aboutImg}</figure><h2>${escapeHtml(
+      pg.about.storyTitle || '',
+    )}</h2>${sanitizeBlogHtml(pg.about.storyHtml || '')}${valuesHtml}<p><a href="${escapeHtml(lp('/du-an'))}">${escapeHtml(
+      tUi(lang, 'ctaExploreProjects'),
+    )}</a> · <a href="${escapeHtml(lp('/lien-he'))}">${escapeHtml(tUi(lang, 'navContact'))}</a></p>${teamSsrHtml}${studioHtml}${partnersSsrHtml}`
+  } else {
+    const breadcrumbHtml = buildSsrBreadcrumb([
+      { label: tUi(lang, 'navHome'), href: lp('/') },
+      { label: tUi(lang, 'navContact') },
+    ])
+    const contactImg = renderSsrImg(
+      settings.pageBanners?.contact?.image || settings.heroImage,
+      `${pg.contactPage.title} — ${settings.brandName}`,
+      origin,
+      { className: 'seo-ssr-inline-banner' },
+    )
+    const phoneClean = String(settings.hotlineRaw || settings.hotline || '').replace(/[^0-9+]/g, '')
+    const socials = getActiveSocialLinks(settings)
+    const socialListHtml = socials.length
+      ? `<ul>${socials
+          .map(
+            (s) =>
+              `<li><a href="${escapeHtml(s.url)}" rel="noopener noreferrer">${escapeHtml(s.label || s.platform)}${
+                s.handle ? ` (${escapeHtml(s.handle)})` : ''
+              }</a></li>`,
+          )
+          .join('')}</ul>`
+      : ''
+    mainHtml = `${breadcrumbHtml}<h1>${escapeHtml(pg.contactPage.title)}</h1><p>${escapeHtml(description)}</p>${contactImg}<ul>
+      ${settings.hotline ? `<li><strong>Hotline:</strong> <a href="tel:${escapeHtml(phoneClean)}">${escapeHtml(settings.hotline)}</a></li>` : ''}
+      ${settings.email ? `<li><strong>Email:</strong> <a href="mailto:${escapeHtml(settings.email)}">${escapeHtml(settings.email)}</a></li>` : ''}
+      ${settings.address ? `<li><strong>Địa chỉ:</strong> ${escapeHtml(settings.address)}</li>` : ''}
+      ${settings.workingHours ? `<li><strong>Thời gian làm việc:</strong> ${escapeHtml(settings.workingHours)}</li>` : ''}
+      ${settings.mapLink ? `<li><a href="${escapeHtml(settings.mapLink)}" rel="noopener noreferrer">Chỉ đường Google Maps — ${escapeHtml(settings.brandName)}</a></li>` : ''}
+    </ul>${socialListHtml}<p><a href="${escapeHtml(lp('/du-an'))}">${escapeHtml(tUi(lang, 'ctaExploreProjects'))}</a> · <a href="${escapeHtml(lp('/san-pham'))}">${escapeHtml(tUi(lang, 'navProducts'))}</a> · <a href="${escapeHtml(lp('/blog'))}">${escapeHtml(tUi(lang, 'navBlog'))}</a></p>`
+  }
 
   return {
     ...common,
@@ -1109,7 +1729,7 @@ function resolveRouteSeo(pathname, data, origin) {
     ogType: 'website',
     image: normalizeImageUrl(settings.heroImage || settings.defaultShareImage, origin),
     jsonLd: buildHomeJsonLd(settings, origin, lang, { faqs: homeFaqs }),
-    ssrHtml,
+    ssrHtml: wrap(mainHtml, { basePath: targetBase, isHome }),
   }
 }
 
@@ -1691,23 +2311,23 @@ export default {
         const target = lowerCleanPath === '/sitemap_index.xml' ? '/sitemap_index.xml' : '/sitemap.xml'
         return Response.redirect(`${url.origin}${target}`, 301)
       }
-      return new Response(buildSitemapIndexXml(origin), {
+      return new Response(buildSitemapIndexXml(origin, data), {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
       })
     }
 
     if (lowerCleanPath === '/page-sitemap.xml') {
-      const now = Date.now()
+      const sm = computeSitemapMeta(data)
       const coreRoutes = [
-        { base: '/', priority: '1.0', image: normalizeImageUrl(data.settings.heroImage, origin) },
-        { base: '/du-an', priority: '0.9' },
-        { base: '/san-pham', priority: '0.9' },
-        { base: '/blog', priority: '0.9' },
-        { base: '/gioi-thieu', priority: '0.7' },
-        { base: '/phong-thuy', priority: '0.85' },
-        ...FENG_SHUI_PURPOSES.map((fp) => ({ base: fp.basePath, priority: '0.8' })),
-        { base: '/nen-hinh', priority: '0.85' },
-        { base: '/lien-he', priority: '0.7' },
+        { base: '/', priority: '1.0', lastmod: sm.siteLatestTs, image: normalizeImageUrl(data.settings.heroImage, origin) },
+        { base: '/du-an', priority: '0.9', lastmod: maxTimestampMs([sm.latestProjectTs, sm.settingsTs], sm.staticPageTs) },
+        { base: '/san-pham', priority: '0.9', lastmod: maxTimestampMs([sm.latestProductTs, sm.settingsTs], sm.staticPageTs) },
+        { base: '/blog', priority: '0.9', lastmod: maxTimestampMs([sm.latestPostTs, sm.settingsTs], sm.staticPageTs) },
+        { base: '/gioi-thieu', priority: '0.7', lastmod: sm.staticPageTs },
+        { base: '/phong-thuy', priority: '0.85', lastmod: sm.staticPageTs },
+        ...FENG_SHUI_PURPOSES.map((fp) => ({ base: fp.basePath, priority: '0.8', lastmod: sm.staticPageTs })),
+        { base: '/nen-hinh', priority: '0.85', lastmod: sm.staticPageTs },
+        { base: '/lien-he', priority: '0.7', lastmod: sm.staticPageTs },
       ]
       const pages = []
       for (const r of coreRoutes) {
@@ -1715,7 +2335,7 @@ export default {
         for (const langCode of SUPPORTED_LANGS) {
           pages.push({
             loc: `${origin}${localizePath(r.base, langCode)}`,
-            lastmod: now,
+            lastmod: r.lastmod,
             priority: langCode === DEFAULT_LANG ? r.priority : String(Math.max(0.5, Number(r.priority) - 0.1).toFixed(1)),
             image: r.image,
             alternates,
@@ -1728,23 +2348,23 @@ export default {
     }
 
     if (lowerCleanPath === '/category-sitemap.xml') {
-      const now = Date.now()
+      const sm = computeSitemapMeta(data)
       const entries = [
         ...data.projectCategories.map((c) => ({
           loc: `${origin}/du-an/danh-muc/${c.slug}`,
-          lastmod: now,
+          lastmod: sm.projectCatLastmod.get(c.slug) || sm.latestProjectTs,
           priority: '0.8',
           alternates: buildHreflangLinks(`/du-an/danh-muc/${c.slug}`, origin),
         })),
         ...data.productCategories.map((c) => ({
           loc: `${origin}/san-pham/danh-muc/${c.slug}`,
-          lastmod: now,
+          lastmod: sm.productCatLastmod.get(c.slug) || sm.latestProductTs,
           priority: '0.8',
           alternates: buildHreflangLinks(`/san-pham/danh-muc/${c.slug}`, origin),
         })),
         ...data.blogCategories.map((c) => ({
           loc: `${origin}/blog/danh-muc/${c.Slug}`,
-          lastmod: c.Updated_at || now,
+          lastmod: sm.blogCatLastmod.get(c.Slug) || sm.latestPostTs,
           priority: '0.8',
           alternates: buildHreflangLinks(`/blog/danh-muc/${c.Slug}`, origin),
         })),

@@ -373,7 +373,7 @@ export async function seedInitialDatabase() {
 
 export async function saveSettings(newSettings) {
   const { db, ref: dbRef, set } = await getAdminFirebaseDb()
-  const merged = { ...DEFAULT_SITE_SETTINGS, ...newSettings }
+  const merged = { ...DEFAULT_SITE_SETTINGS, ...newSettings, updatedAt: Date.now() }
   await set(dbRef(db, 'settings'), merged)
   state.settings = mergeSiteSettings(merged)
   state.usingSeedFallback = false
@@ -382,14 +382,17 @@ export async function saveSettings(newSettings) {
 export async function saveBlogAuthors(authorsList) {
   const { db, ref: dbRef, update } = await getAdminFirebaseDb()
   const cleaned = normalizeBlogAuthors(authorsList, true)
+  const updatedAt = Date.now()
   await update(dbRef(db, 'settings'), {
     blogAuthors: cleaned,
     blogAuthorsManaged: true,
+    updatedAt,
   })
   state.settings = mergeSiteSettings({
     ...state.settings,
     blogAuthors: cleaned,
     blogAuthorsManaged: true,
+    updatedAt,
   })
   state.usingSeedFallback = false
   return cleaned
@@ -398,12 +401,15 @@ export async function saveBlogAuthors(authorsList) {
 export async function saveBlogSidebarConfig(config) {
   const { db, ref: dbRef, update } = await getAdminFirebaseDb()
   const cleaned = normalizeBlogSidebarConfig(config)
+  const updatedAt = Date.now()
   await update(dbRef(db, 'settings'), {
     blogSidebarConfig: cleaned,
+    updatedAt,
   })
   state.settings = mergeSiteSettings({
     ...state.settings,
     blogSidebarConfig: cleaned,
+    updatedAt,
   })
   state.usingSeedFallback = false
   return cleaned

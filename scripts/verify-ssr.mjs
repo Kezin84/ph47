@@ -60,8 +60,11 @@ for (const p of urls) {
     const hreflangMatches = [...text.matchAll(/<link[^>]+rel="alternate"[^>]+hreflang="([^"]+)"/gi)].map((m) => m[1])
     const hasJsonLd = text.includes('application/ld+json')
     const hasSsr = text.includes('seo-ssr-shell')
+    const appSlice = (text.match(/<div id="app">[\s\S]*?<\/body>/i) || [''])[0]
+    const linkCount = (appSlice.match(/<a\b/gi) || []).length
+    const imgCount = (appSlice.match(/<img\b/gi) || []).length
 
-    info = `lang=${htmlLang} og=${ogLocale} hreflangs=${hreflangMatches.length} title="${title.slice(0, 34)}" canonical=${canonical} jsonld=${hasJsonLd} ssr=${hasSsr}`
+    info = `lang=${htmlLang} og=${ogLocale} hreflangs=${hreflangMatches.length} <a>=${linkCount} <img>=${imgCount} title="${title.slice(0, 28)}" jsonld=${hasJsonLd} ssr=${hasSsr}`
 
     if (EXPECTED_HTML_LANG[p] && htmlLang !== EXPECTED_HTML_LANG[p]) {
       console.error(`  [FAIL] ${p} expected html lang=${EXPECTED_HTML_LANG[p]}, got ${htmlLang}`)
@@ -82,8 +85,8 @@ for (const p of urls) {
       }
     } else {
       const allHreflangsPresent = EXPECTED_HREFLANGS.every((hl) => hreflangMatches.includes(hl))
-      if (!hasSsr || !hasJsonLd || !allHreflangsPresent) {
-        console.error(`  [FAIL] ${p} ssr=${hasSsr} jsonld=${hasJsonLd} hreflangs=${hreflangMatches.join(',')}`)
+      if (!hasSsr || !hasJsonLd || !allHreflangsPresent || linkCount === 0 || imgCount === 0) {
+        console.error(`  [FAIL] ${p} ssr=${hasSsr} jsonld=${hasJsonLd} <a>=${linkCount} <img>=${imgCount} hreflangs=${hreflangMatches.join(',')}`)
         okAll = false
       }
     }
